@@ -1,0 +1,24 @@
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: {{ include "bpms.name" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "bpms.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "bpms.selectorLabels" . | nindent 6 }}
+  rules:
+    - from:
+        - source:
+            notRequestPrincipals:
+              - '*'
+      to:
+        - operation:
+            notPaths:
+              - /actuator*
+              - /openapi
+              - /swagger-ui/*
+              - /v3*
+  action: DENY

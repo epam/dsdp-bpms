@@ -1,0 +1,20 @@
+{
+  "username": "5be6da054720ed166f4d65bb4f04299d7b60a3d3b1fd2485f32320b86562e135",
+  "enabled": true,
+  "firstName": "Іван Іванович",
+  "lastName": "Іванов",
+  "attributes": {
+    "edrpou": [
+      "12345678"
+    ],
+    "drfo": [
+      "1234567890"
+    ],
+    "fullName": [
+      "Іванов Іван Іванович"
+    ]
+  },
+  "realmRoles": [
+    "officer"
+  ]
+}

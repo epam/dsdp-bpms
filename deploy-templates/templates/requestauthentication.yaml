@@ -1,0 +1,22 @@
+kind: RequestAuthentication
+apiVersion: security.istio.io/v1beta1
+metadata:
+  name: {{ include "bpms.name" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "bpms.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "bpms.selectorLabels" . | nindent 6 }}
+  jwtRules:
+    - forwardOriginalToken: true
+      fromHeaders:
+        - name: X-Access-Token
+      issuer: {{ include "issuer.mygov-biz" . }}
+      jwksUri: {{ include "jwksUri.mygov-biz" . }}
+    - forwardOriginalToken: true
+      fromHeaders:
+        - name: X-Access-Token
+      issuer: {{ include "issuer.admin" . }}
+      jwksUri: {{ include "jwksUri.admin" . }}

@@ -1,0 +1,136 @@
+global:
+  deploymentMode: development
+
+config:
+  dds:
+    url: http://digital-document-service:8080
+
+  dso:
+    url: http://digital-signature-ops:8080
+
+  esa:
+    url: http://excerpt-service-api:8080
+
+  cleanup:
+    bp-end-listeners:
+      file-cleaner:
+        enabled: true
+      form-data-cleaner:
+        enabled: true
+      thread-pool-size: 10
+
+  camunda:
+    bpm:
+      database:
+        schemaUpdate: true
+      databaseHistoryLevel: ACTIVITY
+      historyLevel: AUDIT
+      jobExecution:
+        corePoolSize: 3
+        deploymentAware: false
+        maxJobsPerAcquisition: 3
+        maxPoolSize: 10
+        queueCapacity: 3
+
+  storage:
+    externalContext:
+      service:
+        baseUrl: http://application-external-context:8080/v1alpha/applications
+
+  datasource:
+    maxPoolSize: 10
+
+  observation:
+    enabled: true
+    tracing:
+      enabled: false
+      flush-rate: 30000
+      bp-service-name: ddm-bpm
+      engine:
+        enabled: true
+    metrics:
+      enabled: false
+
+  restTemplate:
+    sslCheckingEnabled: false
+
+  springOpenfeign:
+    default:
+      connectTimeout: 10000
+      readTimeout: 60000
+
+  tracing:
+    enabled: false
+    samplingProbability: 0.1
+
+
+kafka:
+  bootstrapServers: my-cluster-kafka-bootstrap.kafka:9092
+  secretName: kafka-secret-stub
+  clusterName: my-cluster
+  errorHandler:
+    initialInterval: 1500
+    maxElapsedTime: 6000
+    multiplier: 2
+  numPartitions: 15
+  replicationFactor: 1
+  ssl:
+    enabled: false
+
+s3:
+  host: "stub-host"  # MinIO host in format [address]:[port]/[address]
+  transportProtocol: "http"  # http/https - Java configuration wait for http/https
+  fileStorageBucket:
+    secretName: lowcode-file-storage  # [REQUIRED] Secret should be created in environment.
+
+sentinel:
+  host: "rfs-redis-sentinel"
+  port: "26379"
+  secretName: redis-auth
+
+postgres:
+  database: "camunda"
+  databaseOverwrite: "camunda"
+  integrationSecretName: "bpm-db-access"
+  host: "bpm-db"
+  port: "5432"
+
+image:
+  pullPolicy: Never
+  pullSecrets: []
+  repository: "bpms"
+  tag: "latest"
+
+istio:
+  sidecar:
+    enabled: false
+
+
+keycloak:
+  url: "http://keycloak.user-management:8080"
+  realms:
+    admin: admin
+  mygov-biz-client:
+    clientName: realm-admin
+    realm: mygov-biz-portal
+    secretName: keycloak-client-realm-admin-realm-mygov-biz-secret
+  systemUserClient:
+    clientName: system-user
+    public: false
+    secretName: keycloak-client-system-user-realm-mygov-biz-secret
+  cicdDeployer:
+    clientName: cicd-deployer
+    secretName: keycloak-client-cicd-deployer-realm-admin-secret
+  externalTaskUserClient:
+    clientName: external-task-user
+  officerPortal:
+    enable: true
+
+container:
+  extraEnvVars: |
+    - name: DB_URL_PROPERTIES
+      value: ""
+    - name: JAVA_OPTS
+      value: |
+        -Dcamunda.bpm.authorization.enabled=false
+        -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005

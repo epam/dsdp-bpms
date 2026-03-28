@@ -1,0 +1,17 @@
+{
+  "username": "dee7fda4487da26fa11e82cef89c33525dd6e961c694219e3bca915249778a6e",
+  "enabled": true,
+  "firstName": "Іван Іванович",
+  "lastName": "Іванов",
+  "attributes": {
+    "drfo": [
+      "1234567890"
+    ],
+    "fullName": [
+      "Іванов Іван Іванович"
+    ]
+  },
+  "realmRoles": [
+    "officer"
+  ]
+}

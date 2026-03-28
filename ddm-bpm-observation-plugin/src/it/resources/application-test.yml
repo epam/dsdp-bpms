@@ -1,0 +1,30 @@
+bpm:
+  observation:
+    enabled: true
+    metrics:
+      enabled: true
+    tracing:
+      enabled: true
+      flush-rate: 30
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: 'prometheus'
+  tracing:
+    sampling:
+      probability: 1.0
+
+spring:
+  liquibase:
+    enabled: false
+  jersey:
+    application-path: api
+
+camunda:
+  bpm:
+    job-execution:
+      enabled: false
+    authorization:
+      enabled: false

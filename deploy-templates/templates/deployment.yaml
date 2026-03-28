@@ -1,0 +1,355 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "bpms.name" . }}
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    configmap.reloader.stakater.com/reload: '{{ include "bpms.name" . }}'
+  labels:
+    {{- include "bpms.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.hpa.enabled }}
+  replicas: {{ .Values.replicas | default 1 }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "bpms.selectorLabels" . | nindent 6 }}
+  strategy:
+    type: {{ .Values.global.deploymentStrategy | default "RollingUpdate" }}
+  template:
+    metadata:
+      annotations:
+        {{- range $key, $value := .Values.podAnnotations }}
+        {{ $key }}: {{ $value | quote }}
+        {{- end }}
+        {{- if .Values.istio.sidecar.enabled }}
+        sidecar.istio.io/inject: 'true'
+        traffic.sidecar.istio.io/excludeOutboundPorts: '{{ include "traffic.excludeOutboundPorts" . }}'
+        {{- if .Values.istio.sidecar.requestsLimitsEnabled }}
+        {{- include "bpms.istioResources" . | nindent 8 }}
+        {{- else }}
+        inject.istio.io/templates: 'sidecar,emptyRequestsLimits'
+        {{- end }}
+        {{- end }}
+      labels:
+        {{- include "bpms.labels" . | nindent 8 }}
+    spec:
+      {{- if .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- range .Values.global.imagePullSecrets }}
+        - name: {{ . }}
+        {{- end }}
+      {{- else if .Values.image.pullSecrets }}
+      imagePullSecrets:
+        {{- range .Values.image.pullSecrets }}
+        - name: {{ . }}
+        {{- end }}
+      {{- end }}
+      {{- if .Values.serviceAccount.create }}
+      serviceAccountName: {{ include "bpms.serviceAccountName" . }}
+      {{- end }}
+      initContainers:
+        - name: dbchecker
+          image: "{{ .Values.global.imageRegistry | default "docker.io" }}/{{ .Values.dbchecker.image.repository }}:{{ .Values.dbchecker.image.tag }}"
+          imagePullPolicy: {{ .Values.dbchecker.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.dbchecker.securityContext | nindent 12 }}
+          command:
+            - sh
+            - -c
+            - |
+              echo 'Waiting for Database to become ready...'
+  
+              # Ensure environment variables are set
+              if [ -z "$PGHOST" ] || [ -z "$PGPORT" ]; then
+                echo "ERROR: PGHOST or PGPORT are not set properly."
+                exit 1
+              fi
+  
+              until printf "." && nc -z -w 2 "$PGHOST" "$PGPORT"; do
+                  sleep 2;
+              done;
+  
+              echo 'Database OK ✓'
+          resources:
+            {{- toYaml .Values.dbchecker.resources | nindent 12 }}
+          env:
+            - name: PGHOST
+              {{- if .Values.postgres.host }}
+              value: {{ .Values.postgres.host }}
+              {{- else }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.postgres.integrationSecretName }}
+                  key: address
+              {{- end }}
+            - name: PGPORT
+              {{- if .Values.postgres.port }}
+              value: {{ .Values.postgres.port | squote }}
+              {{- else }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.postgres.integrationSecretName }}
+                  key: port
+              {{- end }}
+        - name: update-history-level
+          image: "{{ .Values.global.imageRegistry | default "docker.io" }}/{{ .Values.initContainers.updateHistoryLevel.image.repository }}:{{ .Values.initContainers.updateHistoryLevel.image.tag }}"
+          env:
+            - name: PGUSER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.postgres.integrationSecretName }}
+                  key: username
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.postgres.integrationSecretName }}
+                  key: password
+            - name: PGHOST
+              {{- if .Values.postgres.host }}
+              value: {{ .Values.postgres.host }}
+              {{- else }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.postgres.integrationSecretName }}
+                  key: address
+              {{- end }}
+            - name: PGPORT
+              {{- if .Values.postgres.port }}
+              value: {{ .Values.postgres.port  | squote }}
+              {{- else }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.postgres.integrationSecretName }}
+                  key: port
+              {{- end }}
+            - name: PGDATABASE
+              value: {{ include "database.name" . }}
+              {{- with .Values.initContainers.updateHistoryLevel.extraEnvVars }}
+                {{- tpl . $ | nindent 12 }}
+              {{- end }}
+          imagePullPolicy: {{ .Values.initContainers.updateHistoryLevel.image.pullPolicy }}
+          command:
+          {{- if .Values.initContainers.updateHistoryLevel.commandOverwrite}}
+          {{ tpl .Values.initContainers.updateHistoryLevel.commandOverwrite . | nindent 12 }}
+          {{- else }}
+            - 'sh'
+            - '-c'
+            - >-
+              psql -f /app/update-history-level.sql
+          {{- end }}
+          volumeMounts:
+            {{- with .Values.initContainers.updateHistoryLevel.extraVolumeMounts }}
+              {{- tpl . $ | nindent 12 }}
+            {{- end }}
+            - name: update-history-level
+              mountPath: /app/update-history-level.sql
+              subPath: update-history-level.sql
+      {{- with .Values.extraInitContainers }}
+        {{- tpl . $ | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: {{ include "bpms.name" . }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          {{- with .Values.container.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          ports:
+            - containerPort: {{ .Values.container.port }}
+              name: api
+          {{- with .Values.container.livenessProbe }}
+          livenessProbe:
+            {{- tpl . $ | nindent 12 }}
+          {{- end }}
+          {{- with .Values.container.readinessProbe }}
+          readinessProbe:
+            {{- tpl . $ | nindent 12 }}
+          {{- end }}
+          {{- with .Values.container.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          env:
+          {{- with .Values.container.extraEnvVars }}
+            {{- tpl . $ | nindent 12 }}
+          {{- end }}
+            - name: DB_HOST
+            {{- if .Values.postgres.host }}
+              value: {{ .Values.postgres.host }}
+            {{- else }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.postgres.integrationSecretName }}
+                  key: address
+            {{- end }}
+            - name: DB_PORT
+            {{- if .Values.postgres.port }}
+              value: {{ .Values.postgres.port  | squote }}
+            {{- else }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.postgres.integrationSecretName }}
+                  key: port
+            {{- end }}
+            - name: DB_NAME
+              value: {{ include "database.name" . }}
+            - name: DB_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  key: username
+                  name: {{ .Values.postgres.integrationSecretName }}
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: password
+                  name: {{ .Values.postgres.integrationSecretName }}
+            - name: S3_HOST
+              value: {{ .Values.s3.host }}
+            - name: S3_TRANSPORT_PROTOCOL
+              value: {{ .Values.s3.transportProtocol }}
+            {{- if eq .Values.s3.transportProtocol "https" }}
+            - name: AWS_CA_BUNDLE
+              value: "/certs/public.crt"
+            {{- end }}
+            - name: S3_FILE_STORAGE_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.s3.fileStorageBucket.secretName }}
+                  key: AWS_ACCESS_KEY_ID
+            - name: S3_FILE_STORAGE_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.s3.fileStorageBucket.secretName }}
+                  key: AWS_SECRET_ACCESS_KEY
+            - name: SENTINEL_HOST
+              {{- if .Values.sentinel.host }}
+              value: {{ .Values.sentinel.host }}
+              {{- else }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.sentinel.secretName }}
+                  key: address
+              {{- end }}
+            - name: SENTINEL_PORT
+              {{- if .Values.sentinel.port }}
+              value: {{ .Values.sentinel.port | squote }}
+              {{- else }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.sentinel.secretName }}
+                  key: sentinel_port
+              {{- end }}
+            - name: SENTINEL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.sentinel.secretName }}
+                  key: password
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: {{ .Values.kafka.bootstrapServers }}
+            - name: KAFKA_USER_KEYSTORE_CERTIFICATE
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.kafka.secretName }}
+                  key: user.crt
+            - name: KAFKA_USER_KEYSTORE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.kafka.secretName }}
+                  key: user.key
+            - name: KAFKA_CLUSTER_TRUSTSTORE
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.kafka.secretName }}
+                  key: ca.crt
+            - name: MYGOV_BIZ_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  key: clientSecret
+                  name: {{ (index .Values.keycloak "mygov-biz-client").secretName }}
+            - name: SYSTEM_USER_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  key: clientSecret
+                  name: {{ .Values.keycloak.systemUserClient.secretName }}
+            {{- if .Values.keycloak.officerPortal.enable }}
+            - name: OFFICER_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  key: clientSecret
+                  name: {{ .Values.keycloak.officerClient.secretName }}
+            - name: OFFICER_SYSTEM_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  key: clientSecret
+                  name: {{ .Values.keycloak.systemUserClient.secretName }}
+            {{- end }}
+            - name: KUBERNETES_NAMESPACE_CURRENT
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: SPRING_CLOUD_BOOTSTRAP_ENABLED
+              value: 'true'
+          volumeMounts:
+            {{- with .Values.container.extraVolumeMounts }}
+              {{- tpl . $ | nindent 12 }}
+            {{- end }}
+            - name: application-config
+              mountPath: /app/config/main
+            - name: {{ include "bpms.name" . }}-camunda-global-system-vars
+              mountPath: /app/config/camunda
+            {{- if .Values.keycloak.officerPortal.enable }}
+            - name: officer-roles
+              mountPath: /app/config/registry-regulation/officer-roles
+            {{- end }}
+            - name: mygov-biz-roles
+              mountPath: /app/config/registry-regulation/mygov-biz-roles
+            - name: notification-blacklist-configuration
+              mountPath: /app/config/registry-regulation/notification-blacklist-configuration
+            {{- if eq .Values.s3.transportProtocol "https" }}
+            - name: minio-cert-secret-vol
+              mountPath: /certs
+            {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- tpl . $ | nindent 8 }}
+      {{- end }}
+      {{- if .Values.podSecurityContext }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      {{- end }}
+      volumes:
+        {{- with .Values.container.extraVolumes }}
+          {{- tpl . $ | nindent 8 }}
+        {{- end }}
+        - name: application-config
+          configMap:
+            name: {{ include "bpms.name" . }}
+        - name: {{ include "bpms.name" . }}-camunda-global-system-vars
+          configMap:
+            name: {{ include "bpms.name" . }}-camunda-global-system-vars
+        - name: mygov-biz-roles
+          configMap:
+            name: mygov-biz-roles
+            optional: true
+        {{- if .Values.keycloak.officerPortal.enable }}
+        - name: officer-roles
+          configMap:
+            name: officer-roles
+            optional: true
+        {{- end }}
+        - name: notification-blacklist-configuration
+          configMap:
+            name: notification-blacklist-configuration
+        - name: update-history-level
+          configMap:
+            name: update-history-level
+        {{- if eq .Values.s3.transportProtocol "https" }}
+        - name: minio-cert-secret-vol
+          secret:
+            secretName: {{ .Values.s3.certSecretName }}
+            items:
+              - key: {{ .Values.s3.certSecretKey }}
+                path: public.crt
+        {{- end }}

@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" id="Definitions_0s1qio9" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.8.0">
+  <bpmn:collaboration id="Collaboration_078117d">
+    <bpmn:participant id="Participant_06d8byb" name="Test generate excerpt" processRef="test_generate_excerpt" />
+    <bpmn:participant id="Participant_0bu38hs" name="Test generate excerpt with invalid language" processRef="test_generate_excerpt_invalid_language" />
+    <bpmn:participant id="Participant_0oulia9" name="Test generate excerpt without language" processRef="test_generate_excerpt_without_language" />
+  </bpmn:collaboration>
+  <bpmn:process id="test_generate_excerpt" name="Assert" isExecutable="true">
+    <bpmn:startEvent id="StartEvent_1" camunda:initiator="initiator">
+      <bpmn:outgoing>Flow_1oi0ew9</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:endEvent id="Event_1o6o6gp">
+      <bpmn:incoming>Flow_1ysx8zv</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="generate_excerpt_activity_id" name="Generate Excerpt" camunda:modelerTemplate="excerptConnectorGenerateDelegate" camunda:delegateExpression="${excerptConnectorGenerateDelegate}">
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="requiresSystemSignature">true</camunda:inputParameter>
+          <camunda:inputParameter name="excerptLanguage">en</camunda:inputParameter>
+          <camunda:inputParameter name="excerptType">subject-laboratories-accreditation-excerpt</camunda:inputParameter>
+          <camunda:inputParameter name="excerptInputData">${payload}</camunda:inputParameter>
+          <camunda:inputParameter name="x_access_token">${initiator().accessToken}</camunda:inputParameter>
+          <camunda:outputParameter name="response">${ response }</camunda:outputParameter>
+        </camunda:inputOutput>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_0yx7en0</bpmn:incoming>
+      <bpmn:outgoing>Flow_0swlvzi</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:scriptTask id="Activity_1gmvuxx" name="Assert" scriptFormat="groovy">
+      <bpmn:incoming>Flow_0swlvzi</bpmn:incoming>
+      <bpmn:outgoing>Flow_1ysx8zv</bpmn:outgoing>
+      <bpmn:script>assert response.responseBody.prop('excerptIdentifier').value().equals('d564f2ab-eec6-11eb-9efa-0a580a820439')</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:scriptTask id="Activity_1iskvcy" name="Prepare input data" scriptFormat="groovy" camunda:resultVariable="payload">
+      <bpmn:incoming>Flow_1oi0ew9</bpmn:incoming>
+      <bpmn:outgoing>Flow_0yx7en0</bpmn:outgoing>
+      <bpmn:script>def payload = [subjectId: "1234"]</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:sequenceFlow id="Flow_1oi0ew9" sourceRef="StartEvent_1" targetRef="Activity_1iskvcy" />
+    <bpmn:sequenceFlow id="Flow_1ysx8zv" sourceRef="Activity_1gmvuxx" targetRef="Event_1o6o6gp" />
+    <bpmn:sequenceFlow id="Flow_0yx7en0" sourceRef="Activity_1iskvcy" targetRef="generate_excerpt_activity_id" />
+    <bpmn:sequenceFlow id="Flow_0swlvzi" sourceRef="generate_excerpt_activity_id" targetRef="Activity_1gmvuxx" />
+  </bpmn:process>
+  <bpmn:process id="test_generate_excerpt_invalid_language" name="Test generate excerpt with invalid language" isExecutable="true">
+    <bpmn:startEvent id="Event_14b5uc1" camunda:initiator="initiator">
+      <bpmn:outgoing>Flow_1i2o7oq</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Activity_0mjeu2v" name="Generate Excerpt" camunda:modelerTemplate="excerptConnectorGenerateDelegate" camunda:delegateExpression="${excerptConnectorGenerateDelegate}">
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="requiresSystemSignature">true</camunda:inputParameter>
+          <camunda:inputParameter name="excerptType">subject-laboratories-accreditation-excerpt</camunda:inputParameter>
+          <camunda:inputParameter name="excerptInputData">${payload}</camunda:inputParameter>
+          <camunda:inputParameter name="x_access_token">${initiator().accessToken}</camunda:inputParameter>
+          <camunda:inputParameter name="excerptLanguage">non_iso_language</camunda:inputParameter>
+          <camunda:outputParameter name="response">${ response }</camunda:outputParameter>
+        </camunda:inputOutput>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_0frptq8</bpmn:incoming>
+      <bpmn:outgoing>Flow_1hpmw42</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:scriptTask id="Activity_1ig00jy" name="Prepare input data" scriptFormat="groovy" camunda:resultVariable="payload">
+      <bpmn:incoming>Flow_1i2o7oq</bpmn:incoming>
+      <bpmn:outgoing>Flow_0frptq8</bpmn:outgoing>
+      <bpmn:script>def payload = [subjectId: "1234"]</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:sequenceFlow id="Flow_1i2o7oq" sourceRef="Event_14b5uc1" targetRef="Activity_1ig00jy" />
+    <bpmn:sequenceFlow id="Flow_0frptq8" sourceRef="Activity_1ig00jy" targetRef="Activity_0mjeu2v" />
+    <bpmn:sequenceFlow id="Flow_1hpmw42" sourceRef="Activity_0mjeu2v" targetRef="Event_0v4wewi" />
+    <bpmn:endEvent id="Event_0v4wewi">
+      <bpmn:incoming>Flow_1hpmw42</bpmn:incoming>
+    </bpmn:endEvent>
+  </bpmn:process>
+  <bpmn:process id="test_generate_excerpt_without_language" name="Test generate excerpt without language" isExecutable="true">
+    <bpmn:startEvent id="Event_093vkxw" camunda:initiator="initiator">
+      <bpmn:outgoing>Flow_0iu7y9v</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:endEvent id="Event_0f5xplp">
+      <bpmn:incoming>Flow_1r4qw49</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="Activity_0glb4a2" name="Generate Excerpt" camunda:modelerTemplate="excerptConnectorGenerateDelegate" camunda:delegateExpression="${excerptConnectorGenerateDelegate}">
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="requiresSystemSignature">true</camunda:inputParameter>
+          <camunda:inputParameter name="excerptType">subject-laboratories-accreditation-excerpt</camunda:inputParameter>
+          <camunda:inputParameter name="excerptInputData">${payload}</camunda:inputParameter>
+          <camunda:inputParameter name="x_access_token">${initiator().accessToken}</camunda:inputParameter>
+          <camunda:inputParameter name="excerptLanguage" />
+          <camunda:outputParameter name="response">${ response }</camunda:outputParameter>
+        </camunda:inputOutput>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_1gutwch</bpmn:incoming>
+      <bpmn:outgoing>Flow_1j0ns8b</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:scriptTask id="Activity_1t8ny5i" name="Assert" scriptFormat="groovy">
+      <bpmn:incoming>Flow_1j0ns8b</bpmn:incoming>
+      <bpmn:outgoing>Flow_1r4qw49</bpmn:outgoing>
+      <bpmn:script>assert response.responseBody.prop('excerptIdentifier').value().equals('d564f2ab-eec6-11eb-9efa-0a580a820439')</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:scriptTask id="Activity_1ss0uco" name="Prepare input data" scriptFormat="groovy" camunda:resultVariable="payload">
+      <bpmn:incoming>Flow_0iu7y9v</bpmn:incoming>
+      <bpmn:outgoing>Flow_1gutwch</bpmn:outgoing>
+      <bpmn:script>def payload = [subjectId: "1234"]</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:sequenceFlow id="Flow_0iu7y9v" sourceRef="Event_093vkxw" targetRef="Activity_1ss0uco" />
+    <bpmn:sequenceFlow id="Flow_1r4qw49" sourceRef="Activity_1t8ny5i" targetRef="Event_0f5xplp" />
+    <bpmn:sequenceFlow id="Flow_1gutwch" sourceRef="Activity_1ss0uco" targetRef="Activity_0glb4a2" />
+    <bpmn:sequenceFlow id="Flow_1j0ns8b" sourceRef="Activity_0glb4a2" targetRef="Activity_1t8ny5i" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_078117d">
+      <bpmndi:BPMNShape id="Participant_06d8byb_di" bpmnElement="Participant_06d8byb" isHorizontal="true">
+        <dc:Bounds x="160" y="80" width="660" height="170" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="_BPMNShape_StartEvent_2" bpmnElement="StartEvent_1">
+        <dc:Bounds x="212" y="149" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_1o6o6gp_di" bpmnElement="Event_1o6o6gp">
+        <dc:Bounds x="762" y="149" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0vh92tp_di" bpmnElement="generate_excerpt_activity_id">
+        <dc:Bounds x="440" y="127" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0o26w5u_di" bpmnElement="Activity_1gmvuxx">
+        <dc:Bounds x="600" y="127" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1dy9qe3_di" bpmnElement="Activity_1iskvcy">
+        <dc:Bounds x="290" y="127" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_1oi0ew9_di" bpmnElement="Flow_1oi0ew9">
+        <di:waypoint x="248" y="167" />
+        <di:waypoint x="290" y="167" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1ysx8zv_di" bpmnElement="Flow_1ysx8zv">
+        <di:waypoint x="700" y="167" />
+        <di:waypoint x="762" y="167" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0yx7en0_di" bpmnElement="Flow_0yx7en0">
+        <di:waypoint x="390" y="167" />
+        <di:waypoint x="440" y="167" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0swlvzi_di" bpmnElement="Flow_0swlvzi">
+        <di:waypoint x="540" y="167" />
+        <di:waypoint x="600" y="167" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="BPMNShape_1ckze5h" bpmnElement="Participant_0bu38hs" isHorizontal="true">
+        <dc:Bounds x="160" y="300" width="520" height="170" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_1e4ar4m" bpmnElement="Event_14b5uc1">
+        <dc:Bounds x="212" y="369" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_0lenhmv" bpmnElement="Activity_0mjeu2v">
+        <dc:Bounds x="440" y="347" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_13gvzbc" bpmnElement="Activity_1ig00jy">
+        <dc:Bounds x="290" y="347" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_0eqa8mt" bpmnElement="Event_0v4wewi">
+        <dc:Bounds x="612" y="369" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="BPMNEdge_1pgyx1r" bpmnElement="Flow_1i2o7oq">
+        <di:waypoint x="248" y="387" />
+        <di:waypoint x="290" y="387" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_1u1rxp2" bpmnElement="Flow_0frptq8">
+        <di:waypoint x="390" y="387" />
+        <di:waypoint x="440" y="387" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_0eiso32" bpmnElement="Flow_1hpmw42">
+        <di:waypoint x="540" y="387" />
+        <di:waypoint x="612" y="387" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="BPMNShape_1rerycx" bpmnElement="Participant_0oulia9" isHorizontal="true">
+        <dc:Bounds x="160" y="530" width="660" height="170" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_0nzyqfj" bpmnElement="Event_093vkxw">
+        <dc:Bounds x="212" y="599" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_0721nt7" bpmnElement="Event_0f5xplp">
+        <dc:Bounds x="762" y="599" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_1xcnj8s" bpmnElement="Activity_0glb4a2">
+        <dc:Bounds x="440" y="577" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_0na6p70" bpmnElement="Activity_1t8ny5i">
+        <dc:Bounds x="600" y="577" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_158d9ak" bpmnElement="Activity_1ss0uco">
+        <dc:Bounds x="290" y="577" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="BPMNEdge_0rc86md" bpmnElement="Flow_0iu7y9v">
+        <di:waypoint x="248" y="617" />
+        <di:waypoint x="290" y="617" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_1ciprzi" bpmnElement="Flow_1r4qw49">
+        <di:waypoint x="700" y="617" />
+        <di:waypoint x="762" y="617" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_14iibjt" bpmnElement="Flow_1gutwch">
+        <di:waypoint x="390" y="617" />
+        <di:waypoint x="440" y="617" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_1p0am58" bpmnElement="Flow_1j0ns8b">
+        <di:waypoint x="540" y="617" />
+        <di:waypoint x="600" y="617" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

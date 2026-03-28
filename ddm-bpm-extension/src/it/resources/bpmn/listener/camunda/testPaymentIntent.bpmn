@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_0sbg2on" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.10.0" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.19.0">
+  <bpmn:collaboration id="Collaboration_03kj2rl">
+    <bpmn:participant id="Participant_testPaymentIntent" name="Test payment intent" processRef="testPaymentIntent" />
+    <bpmn:participant id="Participant_testPaymentIntentWithFormData" name="Test payment intent with form data" processRef="testPaymentIntentWithFormData" />
+  </bpmn:collaboration>
+  <bpmn:process id="testPaymentIntent" name="Test payment intent" isExecutable="true">
+    <bpmn:startEvent id="StartEvent_1" camunda:initiator="initiator">
+      <bpmn:outgoing>Flow_0hphzzv</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="Activity_form-without-payment" name="User task without payment" camunda:modelerTemplate="formUserTaskTemplate" camunda:formKey="form-without-payment" camunda:assignee="${initiator().userName}">
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="userTaskInputFormDataPrepopulate" />
+        </camunda:inputOutput>
+        <camunda:properties>
+          <camunda:property name="formVariables" value="" />
+        </camunda:properties>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_0hphzzv</bpmn:incoming>
+      <bpmn:outgoing>Flow_19mjubr</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="Event_1nccraq">
+      <bpmn:incoming>Flow_13gg9sh</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="Activity_form-with-payment" name="User task with payment" camunda:modelerTemplate="stripePaymentTaskTemplate" camunda:formKey="form-with-payment" camunda:assignee="${completer(&#39;Activity_form-without-payment&#39;).userName}">
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="userTaskInputFormDataPrepopulate" />
+          <camunda:inputParameter name="stripePaymentCurrency">usd</camunda:inputParameter>
+          <camunda:inputParameter name="stripePaymentChargeAmount">100</camunda:inputParameter>
+          <camunda:inputParameter name="stripePublishableKey">someKey</camunda:inputParameter>
+        </camunda:inputOutput>
+        <camunda:properties>
+          <camunda:property name="formVariables" value="" />
+          <camunda:property name="payment" value="true" />
+        </camunda:properties>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_19mjubr</bpmn:incoming>
+      <bpmn:outgoing>Flow_13gg9sh</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sequenceFlow id="Flow_0hphzzv" sourceRef="StartEvent_1" targetRef="Activity_form-without-payment" />
+    <bpmn:sequenceFlow id="Flow_19mjubr" sourceRef="Activity_form-without-payment" targetRef="Activity_form-with-payment" />
+    <bpmn:sequenceFlow id="Flow_13gg9sh" sourceRef="Activity_form-with-payment" targetRef="Event_1nccraq" />
+  </bpmn:process>
+  <bpmn:process id="testPaymentIntentWithFormData" name="Test payment intent with form data" isExecutable="true">
+    <bpmn:startEvent id="Event_01cvk41" camunda:initiator="initiator">
+      <bpmn:outgoing>Flow_0bin37r</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="Activity_form-with-payment-with-prepopulate" name="User task with payment" camunda:modelerTemplate="stripePaymentTaskTemplate" camunda:formKey="form-with-payment" camunda:assignee="someUser">
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="stripePaymentCurrency">usd</camunda:inputParameter>
+          <camunda:inputParameter name="stripePaymentChargeAmount">100</camunda:inputParameter>
+          <camunda:inputParameter name="userTaskInputFormDataPrepopulate">${formData}</camunda:inputParameter>
+          <camunda:inputParameter name="stripePublishableKey">someKey</camunda:inputParameter>
+        </camunda:inputOutput>
+        <camunda:properties>
+          <camunda:property name="formVariables" value="" />
+          <camunda:property name="payment" value="true" />
+        </camunda:properties>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_1er50bk</bpmn:incoming>
+      <bpmn:outgoing>Flow_08shshz</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:scriptTask id="Activity_0ui430u" name="User task without payment" scriptFormat="groovy">
+      <bpmn:extensionElements />
+      <bpmn:incoming>Flow_0bin37r</bpmn:incoming>
+      <bpmn:outgoing>Flow_1er50bk</bpmn:outgoing>
+      <bpmn:script>def formData = S(['property':'value'], "application/json");
+
+        set_transient_variable('formData', formData);</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:sequenceFlow id="Flow_0bin37r" sourceRef="Event_01cvk41" targetRef="Activity_0ui430u" />
+    <bpmn:sequenceFlow id="Flow_1er50bk" sourceRef="Activity_0ui430u" targetRef="Activity_form-with-payment-with-prepopulate" />
+    <bpmn:sequenceFlow id="Flow_08shshz" sourceRef="Activity_form-with-payment-with-prepopulate" targetRef="Activity_get-payment-details" />
+    <bpmn:sequenceFlow id="Flow_1s7izho" sourceRef="Activity_get-payment-details" targetRef="Activity_view-payment-details">
+      <bpmn:extensionElements>
+        <camunda:executionListener event="take">
+          <camunda:script scriptFormat="groovy">def formData = S(response, 'application/json');
+
+            set_transient_variable('paymentDetails', formData);</camunda:script>
+        </camunda:executionListener>
+      </bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:endEvent id="Event_0ts8chf">
+      <bpmn:incoming>Flow_1lhgmx5</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_1lhgmx5" sourceRef="Activity_view-payment-details" targetRef="Event_0ts8chf" />
+    <bpmn:serviceTask id="Activity_get-payment-details" name="Get payment details" camunda:modelerTemplate="searchStripePaymentIntentDetailsDelegate" camunda:delegateExpression="${searchStripePaymentIntentDetailsDelegate}">
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="activityId">Activity_form-with-payment-with-prepopulate</camunda:inputParameter>
+          <camunda:outputParameter name="response">${ response }</camunda:outputParameter>
+        </camunda:inputOutput>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_08shshz</bpmn:incoming>
+      <bpmn:outgoing>Flow_1s7izho</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="Activity_view-payment-details" name="View payment details" camunda:modelerTemplate="formUserTaskTemplate" camunda:formKey="view-payment-details" camunda:assignee="${completer(&#39;Activity_form-with-payment-with-prepopulate&#39;).userName}">
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="userTaskInputFormDataPrepopulate">${paymentDetails}</camunda:inputParameter>
+        </camunda:inputOutput>
+        <camunda:properties>
+          <camunda:property name="formVariables" value="" />
+        </camunda:properties>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_1s7izho</bpmn:incoming>
+      <bpmn:outgoing>Flow_1lhgmx5</bpmn:outgoing>
+    </bpmn:userTask>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_03kj2rl">
+      <bpmndi:BPMNShape id="Participant_0tgs3ci_di" bpmnElement="Participant_testPaymentIntent" isHorizontal="true">
+        <dc:Bounds x="142" y="85" width="518" height="250" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="_BPMNShape_StartEvent_2" bpmnElement="StartEvent_1">
+        <dc:Bounds x="192" y="192" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0dafnyv_di" bpmnElement="Activity_form-without-payment">
+        <dc:Bounds x="280" y="170" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_1nccraq_di" bpmnElement="Event_1nccraq">
+        <dc:Bounds x="602" y="192" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1rvfrxp_di" bpmnElement="Activity_form-with-payment">
+        <dc:Bounds x="440" y="170" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_0hphzzv_di" bpmnElement="Flow_0hphzzv">
+        <di:waypoint x="228" y="210" />
+        <di:waypoint x="280" y="210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_19mjubr_di" bpmnElement="Flow_19mjubr">
+        <di:waypoint x="380" y="210" />
+        <di:waypoint x="440" y="210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_13gg9sh_di" bpmnElement="Flow_13gg9sh">
+        <di:waypoint x="540" y="210" />
+        <di:waypoint x="602" y="210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="BPMNShape_1hpb1oc" bpmnElement="Participant_testPaymentIntentWithFormData" isHorizontal="true">
+        <dc:Bounds x="142" y="360" width="848" height="250" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_04fmjxy" bpmnElement="Event_01cvk41">
+        <dc:Bounds x="192" y="467" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_1b8gsfb" bpmnElement="Activity_form-with-payment-with-prepopulate">
+        <dc:Bounds x="440" y="445" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_07kuj2d_di" bpmnElement="Activity_0ui430u">
+        <dc:Bounds x="280" y="445" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_0ts8chf_di" bpmnElement="Event_0ts8chf">
+        <dc:Bounds x="922" y="467" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_012n50p_di" bpmnElement="Activity_get-payment-details">
+        <dc:Bounds x="600" y="445" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1ar7dr7_di" bpmnElement="Activity_view-payment-details">
+        <dc:Bounds x="760" y="445" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="BPMNEdge_1ejut3h" bpmnElement="Flow_0bin37r">
+        <di:waypoint x="228" y="485" />
+        <di:waypoint x="280" y="485" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_0k850hn" bpmnElement="Flow_1er50bk">
+        <di:waypoint x="380" y="485" />
+        <di:waypoint x="440" y="485" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_08shshz_di" bpmnElement="Flow_08shshz">
+        <di:waypoint x="540" y="485" />
+        <di:waypoint x="600" y="485" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1s7izho_di" bpmnElement="Flow_1s7izho">
+        <di:waypoint x="700" y="485" />
+        <di:waypoint x="760" y="485" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1lhgmx5_di" bpmnElement="Flow_1lhgmx5">
+        <di:waypoint x="860" y="485" />
+        <di:waypoint x="922" y="485" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

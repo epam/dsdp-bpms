@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_0wg0ogw" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.8.0" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.15.0">
+  <bpmn:collaboration id="Collaboration_14aihun">
+    <bpmn:participant id="Participant_03gq8eo" name="Test Send User Notification By Address Delegate" processRef="sendUserNotificationByAddressDelegate_key" />
+    <bpmn:participant id="Participant_1lbq30n" name="Test Send User Notification By Address Delegate With Language" processRef="sendUserNotificationByAddressDelegate_with_lang_key" />
+    <bpmn:participant id="Participant_14y6uyr" name="Test Send User Notification By Address Delegate With Invalid Language" processRef="sendUserNotificationByAddressDelegate_with_invalid_lang_key" />
+  </bpmn:collaboration>
+  <bpmn:process id="sendUserNotificationByAddressDelegate_key" name="Test Send User Notification By Address Delegate" isExecutable="true">
+    <bpmn:startEvent id="StartEvent_1">
+      <bpmn:outgoing>Flow_18kqrtx</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="send_exerpt_notification" name="Send User Notification By Address" camunda:modelerTemplate="sendUserNotificationByAddress" camunda:delegateExpression="${sendUserNotificationByAddressDelegate}">
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="notificationChannel">EMAIL</camunda:inputParameter>
+          <camunda:inputParameter name="notificationTemplateModel">${templateModel}</camunda:inputParameter>
+          <camunda:inputParameter name="notificationSubject">Send User Notification By Address</camunda:inputParameter>
+          <camunda:inputParameter name="notificationTemplate">specific_exerpt_generated</camunda:inputParameter>
+          <camunda:inputParameter name="notificationAddress">user@gmail.com</camunda:inputParameter>
+        </camunda:inputOutput>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_0u05j4q</bpmn:incoming>
+      <bpmn:outgoing>Flow_13ranlf</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="Event_0oulbca">
+      <bpmn:incoming>Flow_13ranlf</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:scriptTask id="Activity_1sqgxt8" name="prepare" scriptFormat="groovy">
+      <bpmn:incoming>Flow_18kqrtx</bpmn:incoming>
+      <bpmn:outgoing>Flow_0u05j4q</bpmn:outgoing>
+      <bpmn:script>var templateModel = [
+  'name': 'John'
+]
+
+execution.removeVariable('templateModel')
+set_transient_variable('templateModel', S(templateModel, 'application/json'))
+</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:sequenceFlow id="Flow_18kqrtx" sourceRef="StartEvent_1" targetRef="Activity_1sqgxt8" />
+    <bpmn:sequenceFlow id="Flow_0u05j4q" sourceRef="Activity_1sqgxt8" targetRef="send_exerpt_notification" />
+    <bpmn:sequenceFlow id="Flow_13ranlf" sourceRef="send_exerpt_notification" targetRef="Event_0oulbca" />
+  </bpmn:process>
+  <bpmn:process id="sendUserNotificationByAddressDelegate_with_lang_key" name="Test Send User Notification By Address Delegate With Language" isExecutable="true">
+    <bpmn:startEvent id="Event_0w9brqt">
+      <bpmn:outgoing>Flow_1d9d2z9</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="send_notification_lang" name="Send User Notification By Address" camunda:modelerTemplate="sendUserNotificationByAddress" camunda:delegateExpression="${sendUserNotificationByAddressDelegate}">
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="notificationChannel">EMAIL</camunda:inputParameter>
+          <camunda:inputParameter name="notificationTemplateModel">${templateModel}</camunda:inputParameter>
+          <camunda:inputParameter name="notificationSubject">Send User Notification By Address</camunda:inputParameter>
+          <camunda:inputParameter name="notificationTemplate">specific_exerpt_generated</camunda:inputParameter>
+          <camunda:inputParameter name="notificationAddress">user@gmail.com</camunda:inputParameter>
+          <camunda:inputParameter name="notificationLanguage">fr</camunda:inputParameter>
+        </camunda:inputOutput>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_0omeeni</bpmn:incoming>
+      <bpmn:outgoing>Flow_02lmqy9</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="Event_1dlih4v">
+      <bpmn:incoming>Flow_02lmqy9</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:scriptTask id="Activity_0lq0ayf" name="prepare" scriptFormat="groovy">
+      <bpmn:incoming>Flow_1d9d2z9</bpmn:incoming>
+      <bpmn:outgoing>Flow_0omeeni</bpmn:outgoing>
+      <bpmn:script>var templateModel = [
+  'name': 'John'
+]
+
+execution.removeVariable('templateModel')
+set_transient_variable('templateModel', S(templateModel, 'application/json'))
+</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:sequenceFlow id="Flow_1d9d2z9" sourceRef="Event_0w9brqt" targetRef="Activity_0lq0ayf" />
+    <bpmn:sequenceFlow id="Flow_0omeeni" sourceRef="Activity_0lq0ayf" targetRef="send_notification_lang" />
+    <bpmn:sequenceFlow id="Flow_02lmqy9" sourceRef="send_notification_lang" targetRef="Event_1dlih4v" />
+  </bpmn:process>
+  <bpmn:process id="sendUserNotificationByAddressDelegate_with_invalid_lang_key" name="Test Send User Notification By Address Delegate With Invalid Language" isExecutable="true">
+    <bpmn:startEvent id="Event_1cpdpfh">
+      <bpmn:outgoing>Flow_0wu84zj</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="Activity_0688xf8" name="Send User Notification By Address" camunda:modelerTemplate="sendUserNotificationByAddress" camunda:delegateExpression="${sendUserNotificationByAddressDelegate}">
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="notificationChannel">EMAIL</camunda:inputParameter>
+          <camunda:inputParameter name="notificationTemplateModel">${templateModel}</camunda:inputParameter>
+          <camunda:inputParameter name="notificationSubject">Send User Notification By Address</camunda:inputParameter>
+          <camunda:inputParameter name="notificationTemplate">specific_exerpt_generated</camunda:inputParameter>
+          <camunda:inputParameter name="notificationAddress">user@gmail.com</camunda:inputParameter>
+          <camunda:inputParameter name="notificationLanguage">non_iso_language</camunda:inputParameter>
+        </camunda:inputOutput>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_0onmjqo</bpmn:incoming>
+      <bpmn:outgoing>Flow_0qtfjra</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="Event_0lhh7a8">
+      <bpmn:incoming>Flow_0qtfjra</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:scriptTask id="Activity_1mi1tzw" name="prepare" scriptFormat="groovy">
+      <bpmn:incoming>Flow_0wu84zj</bpmn:incoming>
+      <bpmn:outgoing>Flow_0onmjqo</bpmn:outgoing>
+      <bpmn:script>var templateModel = [
+  'name': 'John'
+]
+
+execution.removeVariable('templateModel')
+set_transient_variable('templateModel', S(templateModel, 'application/json'))
+</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:sequenceFlow id="Flow_0wu84zj" sourceRef="Event_1cpdpfh" targetRef="Activity_1mi1tzw" />
+    <bpmn:sequenceFlow id="Flow_0onmjqo" sourceRef="Activity_1mi1tzw" targetRef="Activity_0688xf8" />
+    <bpmn:sequenceFlow id="Flow_0qtfjra" sourceRef="Activity_0688xf8" targetRef="Event_0lhh7a8" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_14aihun">
+      <bpmndi:BPMNShape id="Participant_03gq8eo_di" bpmnElement="Participant_03gq8eo" isHorizontal="true">
+        <dc:Bounds x="120" y="80" width="490" height="200" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="_BPMNShape_StartEvent_2" bpmnElement="StartEvent_1">
+        <dc:Bounds x="179" y="159" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1ux8km9_di" bpmnElement="send_exerpt_notification">
+        <dc:Bounds x="370" y="137" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_0oulbca_di" bpmnElement="Event_0oulbca">
+        <dc:Bounds x="502" y="159" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1sqgxt8_di" bpmnElement="Activity_1sqgxt8">
+        <dc:Bounds x="240" y="137" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_18kqrtx_di" bpmnElement="Flow_18kqrtx">
+        <di:waypoint x="215" y="177" />
+        <di:waypoint x="240" y="177" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0u05j4q_di" bpmnElement="Flow_0u05j4q">
+        <di:waypoint x="340" y="177" />
+        <di:waypoint x="370" y="177" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_13ranlf_di" bpmnElement="Flow_13ranlf">
+        <di:waypoint x="470" y="177" />
+        <di:waypoint x="502" y="177" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="BPMNShape_1jhf21g" bpmnElement="Participant_1lbq30n" isHorizontal="true">
+        <dc:Bounds x="120" y="320" width="490" height="200" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_15sx0s2" bpmnElement="Event_0w9brqt">
+        <dc:Bounds x="179" y="399" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_0yvy7z7" bpmnElement="send_notification_lang">
+        <dc:Bounds x="370" y="377" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_1n94hrf" bpmnElement="Event_1dlih4v">
+        <dc:Bounds x="502" y="399" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_1h6vgnl" bpmnElement="Activity_0lq0ayf">
+        <dc:Bounds x="240" y="377" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="BPMNEdge_15dpvyc" bpmnElement="Flow_1d9d2z9">
+        <di:waypoint x="215" y="417" />
+        <di:waypoint x="240" y="417" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_0dzsob1" bpmnElement="Flow_0omeeni">
+        <di:waypoint x="340" y="417" />
+        <di:waypoint x="370" y="417" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_1wculo0" bpmnElement="Flow_02lmqy9">
+        <di:waypoint x="470" y="417" />
+        <di:waypoint x="502" y="417" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="BPMNShape_1wio10t" bpmnElement="Participant_14y6uyr" isHorizontal="true">
+        <dc:Bounds x="120" y="560" width="490" height="200" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_1aqsis1" bpmnElement="Event_1cpdpfh">
+        <dc:Bounds x="179" y="639" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_0iu6v54" bpmnElement="Activity_0688xf8">
+        <dc:Bounds x="370" y="617" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_1uhtvh3" bpmnElement="Event_0lhh7a8">
+        <dc:Bounds x="502" y="639" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_1uhtlfz" bpmnElement="Activity_1mi1tzw">
+        <dc:Bounds x="240" y="617" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="BPMNEdge_1n9paz6" bpmnElement="Flow_0wu84zj">
+        <di:waypoint x="215" y="657" />
+        <di:waypoint x="240" y="657" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_0gid288" bpmnElement="Flow_0onmjqo">
+        <di:waypoint x="340" y="657" />
+        <di:waypoint x="370" y="657" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="BPMNEdge_0jif6ld" bpmnElement="Flow_0qtfjra">
+        <di:waypoint x="470" y="657" />
+        <di:waypoint x="502" y="657" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

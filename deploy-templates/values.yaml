@@ -1,0 +1,276 @@
+global:
+  imageRegistry: ""
+  imagePullSecrets: []
+  deploymentMode: null
+  deploymentStrategy: Recreate
+  language: en
+  region: global
+  supportedLanguages:
+    - en
+
+dnsWildcard: example.com
+clusterName: ""  # cluster to deploy
+replicas: ""  # Application replicas in environment
+
+config:
+  dds:
+    url: http://digital-document-service:8080
+
+  dso:
+    url: http://digital-signature-ops:8080
+
+  digitalSignature:
+    provider: nop
+
+  dataFactory:
+    enabled: false
+
+  esa:
+    url: http://excerpt-service-api:8080
+
+  cleanup:
+    bp-end-listeners:
+      file-cleaner:
+        enabled: true
+      form-data-cleaner:
+        enabled: true
+      thread-pool-size: 10
+
+  camunda:
+    bpm:
+      database:
+        schemaUpdate: false
+      databaseHistoryLevel: ACTIVITY
+      historyLevel: AUDIT
+      jobExecution:
+        corePoolSize: 3
+        deploymentAware: false
+        maxJobsPerAcquisition: 3
+        maxPoolSize: 10
+        queueCapacity: 3
+
+  datasource:
+    maxPoolSize: 10
+
+  observation:
+    enabled: true
+    tracing:
+      enabled: false
+      flush-rate: 30000
+      bp-service-name: ddm-bpm
+      engine:
+        enabled: true
+    metrics:
+      enabled: false
+
+  restTemplate:
+    sslCheckingEnabled: false
+
+  storage:
+    applicationContext:
+      type: external
+    externalContext:
+      service:
+        baseUrl: http://application-external-context:8080/v1alpha/applications
+
+  springOpenfeign:
+    default:
+      connectTimeout: 10000
+      readTimeout: 60000
+
+  tracing:
+    enabled: false
+    samplingProbability: 0.1
+
+
+initContainers:
+  updateHistoryLevel:
+    image:
+      pullPolicy: IfNotPresent
+      repository: postgres
+      tag: 14
+    extraVolumeMounts: ""   # ensure that volumes are exists in .Values.container.extraVolumes
+    extraEnvVars: ""
+    commandOverwrite: ""  # if set, default value will be overwritten
+
+container:
+  extraEnvVars: ""
+  extraVolumes: ""
+  extraVolumeMounts: ""
+
+  livenessProbe: |
+    httpGet:
+      path: /actuator/health/liveness
+      port: {{ .Values.container.port }}
+      httpHeaders:
+        - name: X-B3-Sampled
+          value: "0"
+    failureThreshold: 30
+    initialDelaySeconds: 55
+    periodSeconds: 10
+    successThreshold: 1
+    timeoutSeconds: 1
+  port: 8080
+  readinessProbe: |
+    httpGet:
+      path: /actuator/health/readiness
+      port: {{ .Values.container.port }}
+      httpHeaders:
+        - name: X-B3-Sampled
+          value: "0"
+    failureThreshold: 10
+    initialDelaySeconds: 65
+    periodSeconds: 10
+    successThreshold: 1
+    timeoutSeconds: 5
+  resources:
+    limits: {}
+    requests: {}
+  securityContext:
+    runAsUser: 1001
+
+
+kafka:
+  bootstrapServers: ""  # kafka-cluster-kafka-bootstrap:9093
+  secretName: ""  # [REQUIRED] Secret for kafka integration
+  clusterName: kafka-cluster
+  errorHandler:
+    initialInterval: 1500
+    maxElapsedTime: 6000
+    multiplier: 2
+  numPartitions: 15
+  replicationFactor: 1
+  ssl:
+    certType: PEM
+    enabled: true
+
+s3:
+  host: ""  # MinIO host in format [address]:[port]/[address]
+  transportProtocol: "http"  # http/https - Java configuration wait for http/https
+  certSecretName: ""
+  certSecretKey: ""
+  fileStorageBucket:
+    secretName: lowcode-file-storage  # [REQUIRED] Secret should be created in environment.
+
+sentinel:
+  host: ""  # by default host taken from secret key - address, will be used if set
+  port: ""  # by default host taken from secret key - port, will be used if set
+  secretName: redis-auth  # secret name for integration with Sentinel
+  ssl: {}
+
+postgres:
+  database: "camunda"
+  databaseOverwrite: ""  # If name not <.Values.clusterName>-< .Release.Namespace >-< .Values.postgres.database >
+  integrationSecretName: "postgresql-connection-details"
+  # optianoal parameters if secret does not include connection parameters
+  host: ""
+  port: ""
+
+dbchecker:
+  image:
+    pullPolicy: IfNotPresent
+    repository: busybox
+    tag: 1.32
+  securityContext:
+    allowPrivilegeEscalation: false
+    runAsGroup: 1000
+    runAsNonRoot: true
+    runAsUser: 1000
+
+externalTaskUserSetup:
+  image:
+    pullPolicy: IfNotPresent
+    repository: busybox
+    tag: 1.32
+  securityContext:
+    allowPrivilegeEscalation: false
+    runAsGroup: 1000
+    runAsNonRoot: true
+    runAsUser: 1000
+
+otelExporter:
+  endpoint: "http://jaeger-collector.opentelemetry-operator:4318/v1/traces"
+
+extraTrafficExcludeOutboundPorts: "6379,9093"
+
+fileStorageBucket:
+  name: lowcode-file-storage
+
+hpa:
+  enabled: false
+  maxReplicas: 3
+  minReplicas: 1
+
+image:
+  pullPolicy: IfNotPresent
+  pullSecrets:
+    - regcred
+  repository: ""
+  tag: ""
+
+ingress:
+  enabled: true
+  ingressClassName: ""
+
+istio:
+  sidecar:
+    enabled: true
+    requestsLimitsEnabled: true
+    resources:
+      limits: {}
+      requests: {}
+
+
+keycloak:
+  certificatesEndpoint: /protocol/openid-connect/certs
+  url: ""  # https://keycloak.example.com/auth
+  realms:
+    admin: admin
+  mygov-biz-client:
+    clientName: realm-admin
+    realm: mygov-biz-portal
+    secretName: keycloak-client-realm-admin-realm-mygov-biz-secret
+  systemUserClient:
+    clientName: system-user
+    public: false
+    secretName: keycloak-client-system-user-realm-mygov-biz-secret
+  cicdDeployer:
+    clientName: cicd-deployer
+    secretName: keycloak-client-cicd-deployer-realm-admin-secret
+  externalTaskUserClient:
+    clientName: external-task-user
+
+#  [?] Dependency on officer portal
+  officerPortal:
+    enable: false
+  # Delete when not used anymore
+  officerClient:
+    clientName: realm-admin
+    realm: officer-portal
+    secretName: keycloak-realm-admin-officer-client-secret
+  officerSystemClient:
+    clientName: user-attributes-management
+    realm: officer-portal
+    secretName: keycloak-realm-officer-user-attributes-management-client-secret
+
+nodeSelector: {}
+
+podSecurityContext:
+  fsGroup: 1001
+
+
+service:
+  port: 8080
+
+serviceAccount:
+  create: true
+
+serviceMonitor:
+  enabled: false
+  interval: 15s
+  scrapePath: /actuator/prometheus
+  kiali:
+    enabled: false
+    interval: 15s
+    scrapePath: /stats/prometheus
+    port: 15090

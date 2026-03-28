@@ -1,0 +1,4 @@
+bpm:
+  observation:
+    tracing:
+      service-name: ${spring.application.name:camunda-traces}

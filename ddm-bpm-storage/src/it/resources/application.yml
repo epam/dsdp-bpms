@@ -1,0 +1,29 @@
+spring:
+  datasource:
+    driver-class-name: org.h2.Driver
+    url: jdbc:h2:mem:db;DB_CLOSE_DELAY=-1
+    username: bpms
+    password: password
+
+data-platform:
+  kafka:
+    enabled: false
+
+storage:
+  message-payload:
+    type: external
+  application-context:
+    type: external
+  externalContext:
+    service:
+      base-url: http://localhost:8080/v1alpha/applications
+
+digital-document-service:
+  url: http://localhost:1111
+
+keycloak:
+  url: http://localhost:8200
+  system-user:
+    realm: test-realm
+    client-id: system-user-client-id
+    client-secret: system-user-client-secret

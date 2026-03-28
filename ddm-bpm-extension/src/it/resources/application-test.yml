@@ -1,0 +1,232 @@
+spring:
+  application:
+    name: ddm-bpm-extension
+  rest-template:
+    ssl-checking-enabled: false
+  cache:
+    type: caffeine
+    caffeine:
+      spec: expireAfterAccess=2h
+
+digital-signature:
+  provider: nop
+data-factory:
+  enabled: true
+
+registry-rest-api:
+  url: http://localhost:8877/mock-server
+dso:
+  url: http://localhost:8081
+
+storage:
+  message-payload:
+    type: external
+  application-context:
+    type: external
+  externalContext:
+    service:
+      base-url: http://localhost:8080/v1alpha/applications
+
+ceph:
+  http-endpoint: http://localhost:8100
+  access-key: access-key
+  secret-key: secret-key
+  bucket: bucket
+
+user-settings-service:
+  url: http://localhost:8878/user-settings-mock-server
+excerpt-service-api:
+  url: http://localhost:9999/excerpt-mock-service
+platform-gateway:
+  url: http://localhost:9779
+digital-document-service:
+  url: http://localhost:1111/digital-document-service-mock
+
+keycloak:
+  url: http://localhost:8200
+  citizen:
+    realm: citizen-realm
+    client-id: citizen-client-id
+    client-secret: citizen-client-secret
+  officer:
+    realm: officer-realm
+    client-id: officer-client-id
+    client-secret: officer-client-secret
+  system-user:
+    realm: system-user-realm
+    client-id: system-user-client-id
+    client-secret: system-user-client-secret
+  officer-system-client:
+    realm: officer-system-client-realm
+    client-id: officer-system-client-id
+    client-secret: officer-system-client-secret
+
+data-platform:
+  kafka:
+    bootstrap: ${spring.embedded.kafka.brokers}
+    consumer:
+      enabled: true
+      group-id: registry-kafka-api
+      key-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      trusted-packages:
+        - com.epam.digital.data.platform.bpms.extension.delegate.dto
+        - com.epam.digital.data.platform.notification.dto
+      custom-config:
+        "[spring.deserializer.key.delegate.class]": org.apache.kafka.common.serialization.StringDeserializer
+        "[spring.deserializer.value.delegate.class]": org.springframework.kafka.support.serializer.JsonDeserializer
+        "[isolation.level]": read_committed
+        "[enable.auto.commit]": false
+    producer:
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      enabled: true
+      custom-config:
+        "[spring.serializer.key.delegate.class]": org.apache.kafka.common.serialization.StringSerializer
+        "[spring.serializer.value.delegate.class]": org.springframework.kafka.support.serializer.JsonSerializer
+        "[enable.idempotence]": true
+    topic-properties:
+      creation:
+        enabled: true
+        num-partitions: 2
+        replication-factor: 1
+    topics:
+      user-notifications: user-notifications
+      data-load-csv-topic-inbound: data-load.csv.incoming
+      data-load-csv-topic-outbound: data-load.csv.outcoming
+      lowcode-file-storage-cleanup-topic: lowcode-file-storage-cleanup-topic
+    error-handler:
+      initial-interval: 1500
+      max-elapsed-time: 6000
+      multiplier: 2
+
+external-system:
+  url: http://localhost:8989
+
+external-systems:
+  stripe:
+    url: http://localhost:8765
+    auth:
+      secret:
+        token: test-secret
+  system1:
+    url: ${external-system.url}
+    protocol: REST
+    operations:
+      operation1:
+        resource-path: /api/get
+        method: GET
+      operation2:
+        resource-path: /api/post
+        method: POST
+    auth:
+      type: BASIC
+      secret:
+        username: user
+        password: cGFzcw
+  system-with-partner-token-auth:
+    url: ${external-system.url}
+    protocol: REST
+    operations:
+      operation1:
+        resource-path: /api/get
+        method: GET
+    auth:
+      type: AUTH_TOKEN+BEARER
+      auth-url: ${external-system.url}/api/auth/partner
+      access-token-json-path: $.token
+      secret:
+        token: token
+  system-with-partner-token-auth-relative-path:
+    url: ${external-system.url}
+    protocol: REST
+    operations:
+      operation1:
+        resource-path: /api/get
+        method: GET
+    auth:
+      type: AUTH_TOKEN+BEARER
+      auth-url: /api/auth/partner
+      access-token-json-path: $.token
+      secret:
+        token: token
+  system-with-bearer-auth:
+    url: ${external-system.url}
+    protocol: REST
+    operations:
+      operation1:
+        resource-path: /api/get-with-bearer
+        method: GET
+    auth:
+      type: BEARER
+      secret:
+        token: bearer-token
+  system-with-auth-token:
+    url: ${external-system.url}
+    protocol: REST
+    operations:
+      operation1:
+        resource-path: /api/get-with-auth-token
+        method: GET
+    auth:
+      type: AUTH_TOKEN
+      secret:
+        token: auth-token
+  system-basic-without-username:
+    url: ${external-system.url}
+    protocol: REST
+    operations:
+      operation1:
+        resource-path: /api/get
+        method: GET
+    auth:
+      type: BASIC
+      secret:
+        username:
+        password: cGFzcw==
+  system-bearer-without-secret:
+    url: ${external-system.url}
+    protocol: REST
+    operations:
+      operation1:
+        resource-path: /api/get
+        method: GET
+    auth:
+      type: BEARER
+  system-auth-token-without-token:
+    url: ${external-system.url}
+    protocol: REST
+    operations:
+      operation1:
+        resource-path: /api/get
+        method: GET
+    auth:
+      type: AUTH_TOKEN
+      secret:
+        token:
+  system-without-operations:
+    url: ${external-system.url}
+    protocol: REST
+    auth:
+      type: BEARER
+
+validation:
+  email:
+    blacklist:
+      domains:
+        - "mail.ru"
+        - "internet.ru"
+        - "list.ru"
+        - "bk.ru"
+        - "inbox.ru"
+        - "mail.ua"
+        - "mail.kz"
+        - "mail.md"
+        - "yandex.ru"
+        - "yandex.ua"
+        - "mail.yandex.ru"
+        - "mail.yandex.ua"
+        - "ya.ru"
+        - "ya.ua"
+        - "yandex.kz"
+        - "yandex.by"
+        - "yandex.com"

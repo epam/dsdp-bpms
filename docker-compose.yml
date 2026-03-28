@@ -1,0 +1,188 @@
+version: '3.1'
+
+services:
+  jaeger:
+    deploy:
+      replicas: 1
+    image: jaegertracing/all-in-one:1.51
+    environment:
+      COLLECTOR_ZIPKIN_HOST_PORT: 9411
+    ports:
+      - '16686:16686' # UI port
+    networks:
+      - registry-network
+
+  bpm-db:
+    image: postgres:17.7
+    container_name: bpm-db
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: camunda
+      POSTGRES_USER: bpms
+      POSTGRES_PASSWORD: password
+    networks:
+      - registry-network
+
+  kafka:
+    image: lensesio/fast-data-dev:3.3
+    container_name: kafka
+    ports:
+      - "2181:2181"
+      - "3030:3030"
+      - "9581-9585:9581-9585"
+      - "9092:9092"
+    networks:
+      - registry-network
+
+  redis-master:
+    image: redis:6.2.6-alpine
+    container_name: redis-master
+    volumes:
+      - "redis:/data"
+    ports:
+      - "6379:6379"
+    networks:
+      - registry-network
+
+  redis-slave:
+    image: redis:6.2.6-alpine
+    command: redis-server --slaveof redis-master 6379
+    container_name: redis-slave
+    links:
+      - redis-master
+    volumes:
+      - "redis:/data"
+    depends_on:
+      - redis-master
+    networks:
+      - registry-network
+
+  redis-sentinel:
+    image: redis:6.2.6-alpine
+    restart: always
+    ports:
+      - '26379-26381:26379'
+    command: redis-server /redis/sentinel.conf '--sentinel'
+    volumes:
+      - redis:/data
+      - ./docker-local/redis:/redis/
+    depends_on:
+      - redis-master
+    networks:
+      - registry-network
+
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    environment:
+      - REDIS_HOSTS=local:redis-master:6379
+      - HTTP_USER=root
+      - HTTP_PASSWORD=qwerty
+    ports:
+      - "8081:8081"
+    depends_on:
+      - redis-master
+    networks:
+      - registry-network
+
+  digital-signature-ops:
+    deploy:
+      replicas: 1
+    image: holomekc/wiremock-gui:latest
+    container_name: digital-signature-ops
+    ports:
+      - "8100:8080"
+    volumes:
+      - ./docker-local/digital-signature-ops-mock:/home/wiremock/mappings
+    networks:
+      - registry-network
+
+  registry-rest-api:
+    deploy:
+      replicas: 1
+    image: holomekc/wiremock-gui:latest
+    container_name: registry-rest-api
+    ports:
+      - "8877:8080"
+    networks:
+      - registry-network
+
+  excerpt-service-api:
+    deploy:
+      replicas: 1
+    image: holomekc/wiremock-gui:latest
+    container_name: excerpt-service-api
+    ports:
+      - "9999:8080"
+    networks:
+      - registry-network
+
+  external-context-service:
+    deploy:
+      replicas: 1
+    image: holomekc/wiremock-gui:latest
+    container_name: external-context-service
+    ports:
+      - "8181:8080"
+    networks:
+      - registry-network
+
+  keycloak:
+    deploy:
+      replicas: 1
+    image: holomekc/wiremock-gui:latest
+    container_name: keycloak
+    ports:
+      - "8200:8080"
+    networks:
+      - registry-network
+
+  digital-document-service:
+    deploy:
+      replicas: 1
+    image: holomekc/wiremock-gui:latest
+    container_name: digital-document-service
+    ports:
+      - "8082:8080"
+    networks:
+      - registry-network
+
+  business-process-management-service:
+    build: .
+    platform: linux/x86_64
+    container_name: business-process-management-service
+    user: root
+    ports:
+      - "8080:8080"
+      - "5005:5005"
+    environment:
+      JAVA_OPTS: "-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005 -Dspring.profiles.active=local"
+    depends_on:
+      - bpm-db
+      - redis-sentinel
+      - digital-document-service
+      - digital-signature-ops
+      - registry-rest-api
+      - excerpt-service-api
+      - keycloak
+    links:
+      - bpm-db
+      - redis-sentinel
+      - digital-document-service
+      - digital-signature-ops
+      - registry-rest-api
+      - excerpt-service-api
+      - keycloak
+      - jaeger
+    networks:
+      - registry-network
+    volumes:
+      - ./docker-local/add-on-jars:/home/add-on-jars
+
+volumes:
+  redis:
+    driver: local
+
+networks:
+  registry-network:
+    external: true

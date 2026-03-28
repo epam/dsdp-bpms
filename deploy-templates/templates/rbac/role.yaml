@@ -1,0 +1,14 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "bpms.name" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "bpms.labels" . | nindent 4 }}
+rules:
+  - verbs:
+      - get
+    apiGroups:
+      - ''
+    resources:
+      - secrets

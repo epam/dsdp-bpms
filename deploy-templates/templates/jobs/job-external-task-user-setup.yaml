@@ -1,0 +1,70 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "bpms.name" . }}-external-task-user-setup
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    "helm.sh/hook": post-install
+    "helm.sh/hook-delete-policy": hook-succeeded
+  labels:
+    {{- include "bpms.labels" . | nindent 4 }}
+spec:
+  template:
+    spec:
+      restartPolicy: OnFailure
+      {{- if .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- range .Values.global.imagePullSecrets }}
+        - name: {{ . }}
+        {{- end }}
+      {{- end }}
+      containers:
+        - name: external-task-user-setup
+          image: {{ .Values.global.imageRegistry | default "docker.io" }}/curlimages/curl:8.7.1
+          env:
+            - name: KEYCLOAK_URL
+              value: {{ .Values.keycloak.url }}
+            - name: REALM
+              value: {{ include "keycloak.admin-target-realm" . }}
+            - name: CLIENT_NAME_CICD
+              value: {{ .Values.keycloak.cicdDeployer.clientName }}
+            - name: CLIENT_NAME_ETS
+              value: {{ .Values.keycloak.externalTaskUserClient.clientName }}
+            - name: CLIENT_SECRET_CICD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.keycloak.cicdDeployer.secretName }}
+                  key: clientSecret
+            - name: AUTH_URL
+              value: "http://{{ include "bpms.name" . }}:{{ .Values.service.port }}/api/authorization"
+          command:
+            - sh
+            - -c
+            - |
+              token_endpoint="$KEYCLOAK_URL/realms/$REALM/protocol/openid-connect/token"
+              token=$(curl --retry 5 --retry-delay 10 --retry-max-time 60 \
+                -H "Content-Type: application/x-www-form-urlencoded" \
+                --data "grant_type=client_credentials&client_id=$CLIENT_NAME_CICD&client_secret=$CLIENT_SECRET_CICD" \
+                --request POST \
+                "$token_endpoint" | sed -n 's/.*"access_token"[ ]*:[ ]*"\([^"]*\)".*/\1/p')
+
+              response=$(curl --retry 5 --retry-delay 10 --retry-max-time 60 \
+                -H "X-Access-Token: $token" \
+                -H "Content-Type: application/json" \
+                --silent --request GET \
+                "$AUTH_URL/count?userIdIn=service-account-$CLIENT_NAME_ETS")
+
+              count=$(printf "%s" "$response" | sed -E 's/.*"count":([0-9]+).*/\1/')
+
+              if [ "$count" -eq 0 ]; then
+                code=$(
+                  curl --write-out "%{http_code}" --output /dev/null \
+                  -H "X-Access-Token: $token" \
+                  -H "Content-Type: application/json" \
+                  --data '{"type":1,"permissions":["ALL"],"userId":"service-account-'"$CLIENT_NAME_ETS"'","resourceType":8,"resourceId":"*"}' \
+                  --silent --request POST "$AUTH_URL/create"
+                )
+                [ "$code" -eq 200 ] || exit 1
+              else
+                exit 0
+              fi

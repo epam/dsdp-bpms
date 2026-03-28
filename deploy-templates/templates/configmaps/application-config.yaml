@@ -1,0 +1,205 @@
+#TODO Remove ceph from s3 mentions
+#TODO Remove officer-portal mentions
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "bpms.name" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "bpms.labels" . | nindent 4 }}
+data:
+  application.yml: |-
+    spring:
+      autoconfigure:
+          exclude:
+            - org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration
+      {{- if eq .Values.s3.transportProtocol "https" }}
+      ssl:
+        bundle:
+          pem:
+            aws-ceph:
+              truststore:
+                certificate: ${AWS_CA_BUNDLE:}
+      {{- end }}
+      datasource:
+        driver-class-name: org.postgresql.Driver
+        url: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}${DB_URL_PROPERTIES}
+        username: ${DB_USERNAME}
+        password: ${DB_PASSWORD}
+        hikari:
+          maximum-pool-size: {{ .Values.config.datasource.maxPoolSize }}
+      rest-template:
+        ssl-checking-enabled: {{ .Values.config.restTemplate.sslCheckingEnabled }}
+      cloud:
+        openfeign:
+          client:
+            config:
+              default:
+                readTimeout: {{ .Values.config.springOpenfeign.default.readTimeout }}
+                connectTimeout: {{ .Values.config.springOpenfeign.default.connectTimeout }}
+
+    kubernetes:
+      namespace:
+        current: ${KUBERNETES_NAMESPACE_CURRENT}
+
+    dso:
+      url: {{ .Values.config.dso.url }}
+    excerpt-service-api:
+      url: {{ .Values.config.esa.url }}
+    digital-document-service:
+      url: {{ .Values.config.dds.url }}
+    digital-signature:
+      provider: {{ .Values.config.digitalSignature.provider }}
+    data-factory:
+     enabled: {{ .Values.config.dataFactory.enabled }}
+
+    keycloak:
+      url: {{ .Values.keycloak.url }}
+    #  [?] Rename citizen
+      citizen:
+        realm: {{ include "keycloak.mygov-biz-target-realm" . }}
+        client-id: {{ index .Values.keycloak "mygov-biz-client" "clientName" }}
+        client-secret: ${MYGOV_BIZ_CLIENT_SECRET}
+      system-user:
+        realm: {{ include "keycloak.mygov-biz-target-realm" . }}
+        client-id: {{ .Values.keycloak.systemUserClient.clientName }}
+        client-secret: ${SYSTEM_USER_CLIENT_SECRET}
+    #  [?] Remove officer dependency
+    {{- if .Values.keycloak.officerPortal.enable }}
+      officer:
+        realm: {{ include "keycloak.officerTargetRealm" . }}
+        client-id: {{ .Values.keycloak.officerClient.clientName }}
+        client-secret: ${OFFICER_CLIENT_SECRET}
+      officer-system-client:
+        realm: {{ include "keycloak.officerTargetRealm" . }}
+        client-id: {{ .Values.keycloak.officerSystemClient.clientName }}
+        client-secret: ${OFFICER_SYSTEM_CLIENT_SECRET}
+    {{- end }}
+
+    management:
+    {{- if eq .Values.global.deploymentMode "development" }}
+      endpoints:
+        web:
+          exposure:
+            include: '*'
+      tracing:
+        sampling:
+          probability: 1.0
+    {{- else }}
+      endpoints:
+        web:
+          exposure:
+            include: 'health, prometheus'
+      tracing:
+        sampling:
+          probability: {{ .Values.config.tracing.samplingProbability }}
+    {{- end }}
+      otlp:
+        tracing:
+          endpoint: {{ .Values.otelExporter.endpoint }}
+
+    storage:
+      file-data:
+        backend:
+          ceph:
+            access-key: ${S3_FILE_STORAGE_ACCESS_KEY_ID}
+            bucket: {{ template "s3.bucketName" (dict "namespace" .Release.Namespace "bucketName" .Values.fileStorageBucket.name ) }}
+            http-endpoint: ${S3_HOST}
+            secret-key: ${S3_FILE_STORAGE_SECRET_ACCESS_KEY}
+        type: ceph
+      message-payload:
+        type: {{ .Values.config.storage.applicationContext.type }}
+      application-context:
+        type: {{ .Values.config.storage.applicationContext.type }}
+      externalContext:
+        service:
+          base-url: {{ .Values.config.storage.externalContext.service.baseUrl }}
+    
+    #[?] duplicate ceph configuration, should be replaced with minio
+    ceph:
+      file-storage-access-key:  ${S3_FILE_STORAGE_ACCESS_KEY_ID}
+      file-storage-secreta-access-key: ${S3_FILE_STORAGE_SECRET_ACCESS_KEY}
+    s3:
+      config:
+        client:
+          protocol: ${S3_TRANSPORT_PROTOCOL}
+        options:
+          pathStyleAccess: true
+    data-platform:
+      kafka:
+        enabled: true
+        bootstrap: ${KAFKA_BOOTSTRAP_SERVERS}
+        topic-properties:
+          creation:
+            num-partitions: {{ .Values.kafka.numPartitions }}
+            replication-factor: {{ .Values.kafka.replicationFactor }}
+        ssl:
+          enabled: {{ .Values.kafka.ssl.enabled }}
+          keystore-certificate: ${KAFKA_USER_KEYSTORE_CERTIFICATE}
+          keystore-key: ${KAFKA_USER_KEYSTORE_KEY}
+          truststore-certificate: ${KAFKA_CLUSTER_TRUSTSTORE}
+          keystore-type: {{ .Values.kafka.ssl.certType }}
+          truststore-type: {{ .Values.kafka.ssl.certType }}
+        error-handler:
+          initial-interval: {{ .Values.kafka.errorHandler.initialInterval }}
+          max-elapsed-time: {{ .Values.kafka.errorHandler.maxElapsedTime }}
+          multiplier: {{ .Values.kafka.errorHandler.multiplier }}
+        topics:
+          history-process-instance-topic: {{ .Values.clusterName }}-{{ .Release.Namespace }}-bpm-history-process
+          history-task-topic: {{ .Values.clusterName }}-{{ .Release.Namespace }}-bpm-history-task
+          user-notifications: {{ .Values.clusterName }}-{{ .Release.Namespace }}-user-notifications
+          lowcode-file-storage-cleanup-topic: {{ .Values.clusterName }}-{{ .Release.Namespace }}-bpm-lowcode-file-storage-cleanup
+          data-load-csv-topic-inbound: {{ .Values.clusterName }}-{{ .Release.Namespace }}-data-load-csv-incoming
+          data-load-csv-topic-outbound: {{ .Values.clusterName }}-{{ .Release.Namespace }}-data-load-csv-outcoming
+
+    cleanup: {{ toYaml .Values.config.cleanup | nindent 6 }}
+    camunda:
+      bpm:
+        history-level: {{ .Values.config.camunda.bpm.historyLevel }}
+        database-history-level: {{ .Values.config.camunda.bpm.databaseHistoryLevel }}
+        database:
+          schema-update: {{ .Values.config.camunda.bpm.database.schemaUpdate }}
+        job-execution:
+            {{- with .Values.config.camunda.bpm.jobExecution }}
+          deployment-aware: {{ .deploymentAware }}
+          core-pool-size: {{ .corePoolSize }}
+          max-pool-size: {{ .maxPoolSize }}
+          max-jobs-per-acquisition: {{ .maxJobsPerAcquisition }}
+          queue-capacity: {{ .queueCapacity }}
+            {{- end }}
+    # Database call tracing
+    jdbc:
+      datasource-proxy:
+        enabled: false
+
+    bpm:
+      observation:
+        enabled: true
+        tracing:
+          enabled: {{ .Values.config.tracing.enabled }}
+          flush-rate: 30000
+          bp-service-name: ddm-bpm
+          engine:
+            enabled: true
+        metrics:
+          enabled: false
+
+    # Use logging.level.<logger-name> for setting the logging level for that logger.
+    # Possible values are ERROR, WARN, INFO, DEBUG or TRACE. Ordered from the least detailed log to the most.
+    logging:
+       level:
+         # Camunda Engine Specifics
+         org.camunda.bpm.engine.impl.persistence.entity.AuthorizationEntity: INFO
+         org.camunda.bpm.engine.impl.persistence.entity.JobEntity: INFO
+         org.camunda.bpm.engine.impl.persistence.entity.VariableInstanceEntity: INFO
+         # Broader Camunda Categories
+         org.camunda.bpm.engine.impl.persistence.entity: INFO
+         org.camunda.bpm.engine.impl.history.event: INFO
+         org.camunda.bpm.engine.history: INFO 
+         # Custom EPAM Starter Logger
+         com.epam.digital.data.platform.starter.logger.logbook.InfoHttpLogWriter: WARN
+
+    global:
+      language: {{ .Values.global.language }}
+      supported-languages: {{ join "," .Values.global.supportedLanguages }}
+      region: {{ .Values.global.region }}

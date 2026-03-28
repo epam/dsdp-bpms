@@ -1,0 +1,136 @@
+# Camunda engine configuration
+camunda:
+  bpm:
+    authorization:
+      enabled: false
+    job-execution:
+      deployment-aware: true
+    database:
+      schema-update: true
+    admin-user:
+      id: ${camunda.admin-user-id}
+      password: camunda
+    history-level: AUDIT
+    database-history-level: ACTIVITY
+
+# Kafka configuration
+data-platform:
+  kafka:
+    enabled: true
+    bootstrap: kafka:9092
+    consumer:
+      enabled: true
+    topic-properties:
+      creation:
+        num-partitions: 15
+        replication-factor: 1
+    ssl:
+      enabled: false
+    error-handler:
+      initial-interval: 1500
+      max-elapsed-time: 6000
+      multiplier: 2
+
+# Spring configuration
+spring:
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: jdbc:postgresql://bpm-db:5432/camunda
+    username: bpms
+    password: password
+  zipkin:
+    enabled: false
+
+# Platform-security config
+platform:
+  security:
+    enabled: false
+
+# Supported strategies 
+# dso - use digital-signature-ops service opts by default
+# nop - no system signature
+digital-signature:
+  provider: dso
+data-factory:
+  enabled: true
+
+# Digital-signature-ops service url
+dso:
+  url: http://digital-signature-ops:8080
+
+# Excerpt-service-api service url
+excerpt-service-api:
+  url: http://excerpt-service-api:8080
+
+# Digital-document-service url
+digital-document-service:
+  url: http://digital-document-service:8080
+
+# Url for registry-rest-api service
+registry-rest-api:
+  url: http://registry-rest-api:8080
+
+# Form-data storage configuration
+storage:
+  form-data:
+    type: redis
+  message-payload:
+    type: redis
+  backend:
+    redis:
+      sentinel:
+        master: mymaster
+        nodes: redis-sentinel:26379
+      keyspace: bpm-form-submissions
+  application-context:
+    type: external
+  externalContext:
+    service:
+      base-url: http://external-context-service:8181/v1alpha/applications
+
+# Keycloak service integration configuration
+keycloak:
+  url: http://keycloak:8080
+  citizen:
+    realm: citizenRealm
+    client-id: citizenClientId
+    client-secret: citizenClientSecret
+  officer:
+    realm: officerRealm
+    client-id: officerClientId
+    client-secret: officerClientSecret
+  system-user:
+    realm: systemUserRealm
+    client-id: systemUserClientId
+    client-secret: systemUserClientSecret
+
+# Micrometer
+management:
+  endpoints:
+    web:
+      exposure:
+        include: 'health'
+  endpoint:
+    health:
+      enabled: true
+      show-details: always
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState, db, redis
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+    kafka:
+      enabled: false
+  tracing:
+    sampling:
+      probability: 1.0
+
+# Stub for current kubernetes namespace name
+kubernetes:
+  namespace:
+    current: registry
