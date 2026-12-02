@@ -16,19 +16,13 @@
 
 package com.epam.digital.data.platform.bpm.it.bpmn;
 
-import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
-import static com.epam.digital.data.platform.bpm.it.util.TestUtils.getContent;
-
+import com.epam.digital.data.platform.bpm.it.BaseBpmnIT;
 import com.epam.digital.data.platform.bpm.it.dto.AssertWaitingActivityDto;
 import com.epam.digital.data.platform.bpm.it.dto.CompleteActivityDto;
 import com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil;
 import com.epam.digital.data.platform.dataaccessor.sysvar.CallerProcessInstanceIdVariable;
 import com.epam.digital.data.platform.dataaccessor.sysvar.StartMessagePayloadStorageKeyVariable;
 import com.epam.digital.data.platform.storage.form.dto.FormDataDto;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 import org.assertj.core.api.Assertions;
 import org.camunda.bpm.engine.test.Deployment;
 import org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests;
@@ -36,14 +30,21 @@ import org.json.JSONException;
 import org.junit.jupiter.api.Test;
 import org.skyscreamer.jsonassert.JSONAssert;
 
-public class StartProcessByMessageIT extends BaseBpmnIT {
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
+import static com.epam.digital.data.platform.bpm.it.util.TestUtils.getContent;
+
+class StartProcessByMessageIT extends BaseBpmnIT {
 
   private static final String PROCESS_DEFINITION_KEY = "processThatStartsAnotherProcessByMessage";
   private static final String TARGET_PROCESS_DEFINITION_KEY = "processThatIsStartedByAnotherProcessByMessage";
 
   @Test
   @Deployment(resources = "bpmn/start-process-by-message.bpmn")
-  public void test() throws JsonProcessingException, JSONException {
+  void test() throws JSONException {
     var processInstanceId = startProcessInstance(PROCESS_DEFINITION_KEY, testUserToken);
     var processInstance = processInstance(processInstanceId);
 
@@ -70,7 +71,7 @@ public class StartProcessByMessageIT extends BaseBpmnIT {
         .processDefinitionKey(TARGET_PROCESS_DEFINITION_KEY).list();
 
     Assertions.assertThat(processInstances).hasSize(1);
-    var newProcessInstance = processInstances.get(0);
+    var newProcessInstance = processInstances.getFirst();
     var newProcessInstanceId = newProcessInstance.getId();
 
     var messagePayloadStorageKey = BpmnAwareTests.runtimeService()
@@ -82,7 +83,8 @@ public class StartProcessByMessageIT extends BaseBpmnIT {
         .getValue().toString();
 
     JSONAssert.assertEquals(objectMapper.writeValueAsString(
-        messagePayloadStorageService.getMessagePayload(messagePayloadStorageKey).get()),
+        messagePayloadStorageService.getMessagePayload(
+            "processThatIsStartedByAnotherProcessByMessage", messagePayloadStorageKey).orElseThrow()),
         getContent("/json/start-process-by-message/expectedMessagePayload.json"),
         true);
 

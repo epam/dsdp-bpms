@@ -20,7 +20,7 @@ import com.epam.digital.data.platform.dataaccessor.utils.TestVariableScope;
 import lombok.RequiredArgsConstructor;
 import org.assertj.core.api.Assertions;
 import org.camunda.bpm.engine.delegate.DelegateExecution;
-import org.springframework.lang.NonNull;
+import org.jspecify.annotations.NonNull;
 
 /**
  * Test implementation of {@link NamedVariableAccessor} over test variable scope.
@@ -44,7 +44,7 @@ public class TestNamedVariableAccessor<T> implements NamedVariableAccessor<T> {
   @NonNull
   public NamedVariableReadAccessor<T> from(DelegateExecution execution) {
     Assertions.assertThat(execution).withFailMessage("Passed different delegateExecution to variableAccessor then test variable scope were created with.")
-        .isSameAs(testVariableScope.getDelegateExecution());
+        .isSameAs(testVariableScope.delegateExecution());
     return new TestNamedVariableReadAccessor<>(name, testVariableScope);
   }
 
@@ -53,7 +53,7 @@ public class TestNamedVariableAccessor<T> implements NamedVariableAccessor<T> {
   public NamedVariableWriteAccessor<T> on(DelegateExecution execution) {
     Assertions.assertThat(execution)
         .withFailMessage("Passed different delegateExecution to variableAccessor then test variable scope were created with.")
-        .isSameAs(testVariableScope.getDelegateExecution());
+        .isSameAs(testVariableScope.delegateExecution());
     return new TestNamedVariableWriteAccessor<>(name, isTransient, testVariableScope);
   }
 }

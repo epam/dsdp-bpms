@@ -55,8 +55,11 @@ public class ObservableAsyncResponseDecorator implements AsyncResponse {
   }
 
   private void stopObservationAndLogError(Throwable response) {
-    if (observationRegistry != null && observationRegistry.getCurrentObservation() != null) {
-      observationRegistry.getCurrentObservation().error(response).stop();
+    if (observationRegistry != null) {
+      var currentObservation = observationRegistry.getCurrentObservation();
+      if (currentObservation != null) {
+        currentObservation.error(response).stop();
+      }
     }
   }
 
@@ -134,8 +137,11 @@ public class ObservableAsyncResponseDecorator implements AsyncResponse {
   }
 
   private void stopObservation() {
-    if (observationRegistry != null && observationRegistry.getCurrentObservation() != null) {
-      observationRegistry.getCurrentObservation().stop();
+    if (observationRegistry != null) {
+      var currentObservation = observationRegistry.getCurrentObservation();
+      if (currentObservation != null) {
+        currentObservation.stop();
+      }
     }
   }
 }

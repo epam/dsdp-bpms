@@ -16,26 +16,22 @@
 
 package com.epam.digital.data.platform.bpms.client;
 
+import com.epam.digital.data.platform.bpms.api.dto.CountResultDto;
 import com.epam.digital.data.platform.bpms.api.dto.DdmProcessDefinitionQueryDto;
+import com.epam.digital.data.platform.bpms.api.dto.FormDto;
+import com.epam.digital.data.platform.bpms.api.dto.ProcessDefinitionDto;
+import com.epam.digital.data.platform.bpms.api.dto.ProcessInstanceDto;
+import com.epam.digital.data.platform.bpms.api.dto.ProcessInstanceWithVariablesDto;
+import com.epam.digital.data.platform.bpms.api.dto.StartProcessInstanceDto;
+import com.epam.digital.data.platform.bpms.api.dto.VariableValueDto;
 import com.epam.digital.data.platform.bpms.api.dto.enums.SortOrder;
 import com.epam.digital.data.platform.bpms.client.exception.ProcessDefinitionNotFoundException;
 import com.epam.digital.data.platform.starter.errorhandling.dto.SystemErrorDto;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import org.assertj.core.util.Lists;
-import org.camunda.bpm.engine.impl.persistence.entity.ExecutionEntity;
-import org.camunda.bpm.engine.impl.persistence.entity.ProcessDefinitionEntity;
-import org.camunda.bpm.engine.impl.persistence.entity.ProcessInstanceWithVariablesImpl;
-import org.camunda.bpm.engine.rest.dto.CountResultDto;
-import org.camunda.bpm.engine.rest.dto.repository.ProcessDefinitionDto;
-import org.camunda.bpm.engine.rest.dto.runtime.ProcessInstanceDto;
-import org.camunda.bpm.engine.rest.dto.runtime.ProcessInstanceWithVariablesDto;
-import org.camunda.bpm.engine.rest.dto.runtime.StartProcessInstanceDto;
-import org.camunda.bpm.engine.rest.dto.task.FormDto;
-import org.camunda.bpm.engine.variable.impl.VariableMapImpl;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-
 import java.util.Map;
+import org.assertj.core.util.Lists;
+import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalToJson;
@@ -52,7 +48,7 @@ class ProcessDefinitionRestClientIT extends BaseIT {
   private ProcessDefinitionRestClient processDefinitionRestClient;
 
   @Test
-  void shouldReturnProcessDefinitionCount() throws JsonProcessingException {
+  void shouldReturnProcessDefinitionCount() {
     restClientWireMock.stubFor(get(urlPathEqualTo("/api/process-definition/count"))
         .willReturn(aResponse()
             .withHeader("Content-Type", "application/json")
@@ -68,14 +64,14 @@ class ProcessDefinitionRestClientIT extends BaseIT {
   }
 
   @Test
-  void shouldReturnListOfProcessDefinitions() throws JsonProcessingException {
+  void shouldReturnListOfProcessDefinitions() {
     var requestDto = DdmProcessDefinitionQueryDto.builder().latestVersion(true)
         .sortBy(DdmProcessDefinitionQueryDto.SortByConstants.SORT_BY_NAME)
         .sortOrder(SortOrder.ASC.stringValue()).build();
 
-    var processDefinitionEntity = new ProcessDefinitionEntity();
-    processDefinitionEntity.setId("testId");
-    var processDefinitionDto = ProcessDefinitionDto.fromProcessDefinition(processDefinitionEntity);
+    var processDefinitionDto = new ProcessDefinitionDto();
+    processDefinitionDto.setId("testId");
+
     restClientWireMock.stubFor(post(urlPathEqualTo("/api/extended/process-definition"))
         .withRequestBody(equalToJson("{\"active\":false,\"latestVersion\":true,"
             + "\"suspended\":false,\"sortBy\":\"name\",\"sortOrder\":\"asc\","
@@ -93,10 +89,10 @@ class ProcessDefinitionRestClientIT extends BaseIT {
   }
 
   @Test
-  void shouldReturnOneProcessDefinition() throws JsonProcessingException {
-    var processDefinitionEntity = new ProcessDefinitionEntity();
-    processDefinitionEntity.setId("testId");
-    var processDefinitionDto = ProcessDefinitionDto.fromProcessDefinition(processDefinitionEntity);
+  void shouldReturnOneProcessDefinition() {
+    var processDefinitionDto = new ProcessDefinitionDto();
+    processDefinitionDto.setId("testId");
+
     restClientWireMock.stubFor(get(urlEqualTo("/api/process-definition/testId"))
         .willReturn(aResponse()
             .withHeader("Content-Type", "application/json")
@@ -110,11 +106,11 @@ class ProcessDefinitionRestClientIT extends BaseIT {
   }
 
   @Test
-  void shouldReturnOneProcessDefinitionByKey() throws JsonProcessingException {
-    var processDefinitionEntity = new ProcessDefinitionEntity();
-    processDefinitionEntity.setId("testId");
-    processDefinitionEntity.setKey("testKey");
-    var processDefinitionDto = ProcessDefinitionDto.fromProcessDefinition(processDefinitionEntity);
+  void shouldReturnOneProcessDefinitionByKey() {
+    var processDefinitionDto = new ProcessDefinitionDto();
+    processDefinitionDto.setId("testId");
+    processDefinitionDto.setKey("testKey");
+
     restClientWireMock.stubFor(get(urlEqualTo("/api/extended/process-definition/key/testKey"))
         .willReturn(aResponse()
             .withHeader("Content-Type", "application/json")
@@ -129,7 +125,7 @@ class ProcessDefinitionRestClientIT extends BaseIT {
   }
 
   @Test
-  void shouldReturn404OnMissingProcessDefinition() throws JsonProcessingException {
+  void shouldReturn404OnMissingProcessDefinition() {
     var errorDto = new SystemErrorDto("testTraceId", "type", "error", "error.msg", Map.of());
     restClientWireMock.stubFor(get(urlEqualTo("/api/process-definition/testId404"))
         .willReturn(aResponse()
@@ -148,19 +144,14 @@ class ProcessDefinitionRestClientIT extends BaseIT {
   }
 
   @Test
-  void shouldReturnProcessInstanceWithVariablesOnStartProcessDefinitionByKey()
-      throws JsonProcessingException {
-    var executionEntity = new ExecutionEntity();
-    executionEntity.setId("testInstanceId");
-    executionEntity.setProcessDefinitionId("testId");
-
-    var variableMap = new VariableMapImpl();
-    variableMap.put("var1", "value1");
-
-    var processInstanceWithVariables = new ProcessInstanceWithVariablesImpl(executionEntity,
-        variableMap);
-    var processInstanceWithVariablesDto = ProcessInstanceWithVariablesDto
-        .fromProcessInstance(processInstanceWithVariables);
+  void shouldReturnProcessInstanceWithVariablesOnStartProcessDefinitionByKey() {
+    var processInstanceWithVariablesDto = new ProcessInstanceWithVariablesDto();
+    processInstanceWithVariablesDto.setId("testInstanceId");
+    processInstanceWithVariablesDto.setDefinitionId("testId");
+    var variable = new VariableValueDto();
+    variable.setType("String");
+    variable.setValue("value1");
+    processInstanceWithVariablesDto.setVariables(Map.of("var1", variable));
     restClientWireMock.stubFor(post(urlEqualTo("/api/process-definition/key/testId/start"))
         .willReturn(aResponse()
             .withStatus(200)
@@ -176,11 +167,10 @@ class ProcessDefinitionRestClientIT extends BaseIT {
   }
 
   @Test
-  void shouldReturnProcessInstanceOnStartProcessDefinition() throws JsonProcessingException {
-    var executionEntity = new ExecutionEntity();
-    executionEntity.setId("testInstanceId");
-    executionEntity.setProcessDefinitionId("testId");
-    var processInstanceDto = ProcessInstanceDto.fromProcessInstance(executionEntity);
+  void shouldReturnProcessInstanceOnStartProcessDefinition() {
+    var processInstanceDto = new ProcessInstanceDto();
+    processInstanceDto.setId("testInstanceId");
+    processInstanceDto.setDefinitionId("testId");
     restClientWireMock.stubFor(post(urlEqualTo("/api/process-definition/testId/start"))
         .willReturn(aResponse()
             .withStatus(200)
@@ -195,12 +185,12 @@ class ProcessDefinitionRestClientIT extends BaseIT {
   }
 
   @Test
-  void shouldReturnActiveProcessDefinitions() throws JsonProcessingException {
+  void shouldReturnActiveProcessDefinitions() {
     var requestDto = DdmProcessDefinitionQueryDto.builder().active(true).build();
 
-    var processDefinitionEntity = new ProcessDefinitionEntity();
-    processDefinitionEntity.setId("testId");
-    var processDefinitionDto = ProcessDefinitionDto.fromProcessDefinition(processDefinitionEntity);
+    var processDefinitionDto = new ProcessDefinitionDto();
+    processDefinitionDto.setId("testId");
+
     restClientWireMock.stubFor(post(urlPathEqualTo("/api/extended/process-definition"))
         .withRequestBody(equalToJson("{\"active\":true,\"latestVersion\":false,"
             + "\"suspended\":false,\"sortBy\":null,\"sortOrder\":null,"
@@ -219,7 +209,7 @@ class ProcessDefinitionRestClientIT extends BaseIT {
   }
 
   @Test
-  void shouldReturnStartForm() throws JsonProcessingException {
+  void shouldReturnStartForm() {
     var formDto = new FormDto();
     formDto.setKey("testStartFormKey");
     restClientWireMock.stubFor(get(urlPathEqualTo("/api/process-definition/testId/startForm"))
@@ -235,7 +225,7 @@ class ProcessDefinitionRestClientIT extends BaseIT {
   }
 
   @Test
-  void shouldReturnStartFormByProcessDefinitionKey() throws JsonProcessingException {
+  void shouldReturnStartFormByProcessDefinitionKey() {
     var formDto = new FormDto();
     formDto.setKey("testStartFormKey");
     restClientWireMock.stubFor(get(urlPathEqualTo("/api/process-definition/key/testKey/startForm"))

@@ -26,17 +26,17 @@ import org.camunda.bpm.engine.runtime.ProcessInstance;
 import org.camunda.bpm.engine.test.Deployment;
 import org.junit.jupiter.api.Test;
 
-public class UserDataValidationErrorDelegateIT extends BaseIT {
+class UserDataValidationErrorDelegateIT extends BaseIT {
 
   @Test
   @Deployment(resources = {"bpmn/delegate/testBusinessValidationErrorDelegate.bpmn"})
-  public void shouldThrowUserDataValidationException() {
+  void shouldThrowUserDataValidationException() {
     var pdKey = "Process_0plk85h";
     ProcessInstance process = runtimeService
         .startProcessInstanceByKey(pdKey, "1", new HashMap<>());
 
     var tasks = engine.getTaskService().createTaskQuery().processInstanceId(process.getId()).list();
-    var taskId = tasks.get(0).getId();
+    var taskId = tasks.getFirst().getId();
     var ex = assertThrows(ValidationException.class, () -> taskService.complete(taskId));
 
     var expectedExceptionMsg = String.format(
@@ -49,7 +49,7 @@ public class UserDataValidationErrorDelegateIT extends BaseIT {
     var validationErrors = ex.getDetails().getErrors();
     assertThat(validationErrors).hasSize(2);
 
-    var validationErrorDto1 = validationErrors.get(0);
+    var validationErrorDto1 = validationErrors.getFirst();
     assertThat(validationErrorDto1.getMessage()).isEqualTo("test message");
     assertThat(validationErrorDto1.getField()).isEqualTo("taxPayerId");
     assertThat(validationErrorDto1.getValue()).isEqualTo("value");

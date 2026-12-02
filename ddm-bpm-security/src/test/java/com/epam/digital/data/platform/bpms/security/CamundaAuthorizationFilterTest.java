@@ -37,7 +37,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
-public class CamundaAuthorizationFilterTest {
+class CamundaAuthorizationFilterTest {
 
   @InjectMocks
   private CamundaAuthorizationFilter camundaAuthorizationFilter;
@@ -53,7 +53,7 @@ public class CamundaAuthorizationFilterTest {
   private PrintWriter writer;
 
   @Test
-  public void testAuthFilter() throws ServletException, IOException {
+  void testAuthFilter() throws ServletException, IOException {
     var auth = new UsernamePasswordAuthenticationToken("user", "access_token");
     SecurityContextHolder.getContext().setAuthentication(auth);
     when(httpServletRequest.getRequestURI()).thenReturn("/some/path");
@@ -66,7 +66,7 @@ public class CamundaAuthorizationFilterTest {
   }
 
   @Test
-  public void testNoRequiredRole() throws ServletException, IOException {
+  void testNoRequiredRole() throws ServletException, IOException {
     ReflectionTestUtils.setField(camundaAuthorizationFilter, "externalTaskUserRole", "external-task-fetcher");
     var auth = new UsernamePasswordAuthenticationToken("user", "access_token");
     SecurityContextHolder.getContext().setAuthentication(auth);

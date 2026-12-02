@@ -16,7 +16,7 @@
 
 package com.epam.digital.data.platform.bpms.storage;
 
-import com.epam.digital.data.platform.storage.form.model.ApplicationStepInfo;
+import com.epam.digital.data.platform.model.ApplicationStepInfo;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.camunda.bpm.engine.test.Deployment;

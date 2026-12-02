@@ -16,27 +16,28 @@
 
 package com.epam.digital.data.platform.bpm.it.bpmn;
 
-import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
-import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assertThat;
-
+import com.epam.digital.data.platform.bpm.it.BaseBpmnIT;
 import com.epam.digital.data.platform.bpm.it.builder.StubData;
 import com.epam.digital.data.platform.bpm.it.dto.AssertWaitingActivityDto;
 import com.epam.digital.data.platform.bpm.it.dto.CompleteActivityDto;
 import com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil;
 import com.epam.digital.data.platform.dataaccessor.sysvar.ProcessCompletionResultVariable;
-import java.io.IOException;
-import java.util.Map;
 import org.camunda.bpm.engine.test.Deployment;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 
-public class ReadLabDataIT extends BaseBpmnIT {
+import java.util.Map;
+
+import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
+import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assertThat;
+
+class ReadLabDataIT extends BaseBpmnIT {
 
   private static final String PROCESS_DEFINITION_ID = "read-lab";
 
   @Test
   @Deployment(resources = "bpmn/read-lab-data.bpmn")
-  public void happyPath() throws IOException {
+  void happyPath() {
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.GET)
         .headers(Map.of("X-Access-Token", testUserToken))

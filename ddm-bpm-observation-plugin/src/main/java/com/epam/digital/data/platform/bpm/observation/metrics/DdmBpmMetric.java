@@ -19,8 +19,8 @@ package com.epam.digital.data.platform.bpm.observation.metrics;
 import com.epam.digital.data.platform.bpm.observation.metrics.binder.CamundaMeterBinder;
 import java.util.function.ToDoubleFunction;
 import org.camunda.bpm.engine.ProcessEngine;
-import org.springframework.lang.NonNull;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Base class for all camunda metrics that are registered by

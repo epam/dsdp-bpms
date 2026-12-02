@@ -61,7 +61,8 @@ public class UserSettingsConnectorReadDelegate extends BaseJavaDelegate {
     log.debug("Start reading user settings");
     responseVariable.on(execution).set(ConnectorResponse.builder().build());
 
-    var headers = buildHeaders();
+    var headers = buildHeaders()
+        .toSingleValueMap();
     var settingsResponse = userSettingsFeignClient.performGet(headers);
     log.debug("User settings successfully read");
 

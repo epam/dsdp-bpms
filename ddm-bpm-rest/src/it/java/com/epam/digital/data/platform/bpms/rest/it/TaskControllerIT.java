@@ -17,24 +17,24 @@
 package com.epam.digital.data.platform.bpms.rest.it;
 
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 import com.epam.digital.data.platform.bpms.api.dto.DdmCompletedTaskDto;
-import com.epam.digital.data.platform.bpms.api.dto.DdmTaskExpandedDto;
 import com.epam.digital.data.platform.bpms.api.dto.DdmLightweightTaskDto;
 import com.epam.digital.data.platform.bpms.api.dto.DdmTaskDto;
+import com.epam.digital.data.platform.bpms.api.dto.DdmTaskExpandedDto;
 import com.epam.digital.data.platform.dso.api.dto.Subject;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import java.util.Map;
 import lombok.SneakyThrows;
 import org.camunda.bpm.engine.test.Deployment;
 import org.junit.jupiter.api.Test;
+
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 class TaskControllerIT extends BaseIT {
 
   @Test
   @Deployment(resources = "bpmn/testGetExtendedTasks.bpmn")
-  void shouldGetTaskWithProcessDefinitionName() throws Exception {
+  void shouldGetTaskWithProcessDefinitionName() {
     var startResult = postForObject("api/process-definition/key/testGetExtendedTasks_key/start",
         "{\"businessKey\":\"businessKey\"}", Map.class);
     var processId = (String) startResult.get("id");
@@ -53,8 +53,8 @@ class TaskControllerIT extends BaseIT {
   @Test
   @Deployment(resources = {"bpmn/testParent.bpmn", "bpmn/testSubprocess1.bpmn",
       "bpmn/testSubprocess2.bpmn"})
-  void shouldGetChildTaskWithParentProcessDefinitionName() throws JsonProcessingException {
-    var startResult = postForObject("api/process-definition/key/parent/start",
+  void shouldGetChildTaskWithParentProcessDefinitionName() {
+    postForObject("api/process-definition/key/parent/start",
         "{\"businessKey\":\"parent\"}", Map.class);
 
     var result = postForObject("api/extended/task",
@@ -69,15 +69,14 @@ class TaskControllerIT extends BaseIT {
   @Test
   @Deployment(resources = {"bpmn/testParent.bpmn", "bpmn/testSubprocess1.bpmn",
       "bpmn/testSubprocess2.bpmn"})
-  void shouldGetLightweightTasksWithCallActivities()
-      throws JsonProcessingException {
+  void shouldGetLightweightTasksWithCallActivities() {
     var startResult = postForObject("api/process-definition/key/parent/start",
         "{\"businessKey\":\"parent\"}", Map.class);
     var processId = (String) startResult.get("id");
 
     var result = postForObject("api/extended/task/lightweight",
         "{\"rootProcessInstanceId\": \"" + processId + "\"}",
-        DdmTaskDto[].class);
+        DdmLightweightTaskDto[].class);
 
     assertThat(result).isNotNull();
     assertThat(result.length).isOne();
@@ -88,15 +87,14 @@ class TaskControllerIT extends BaseIT {
   @Test
   @Deployment(resources = {"bpmn/testParentMultiInstance.bpmn", "bpmn/testMultiInstanceCall.bpmn",
       "bpmn/testSubprocess2.bpmn"})
-  void shouldGetLightweightTasksWithMultiInstanceCallActivity()
-      throws JsonProcessingException {
+  void shouldGetLightweightTasksWithMultiInstanceCallActivity() {
     var startResult = postForObject("api/process-definition/key/parent_multi_instance/start",
         "{\"businessKey\":\"parent\"}", Map.class);
     var processId = (String) startResult.get("id");
 
     var result = postForObject("api/extended/task/lightweight",
         "{\"rootProcessInstanceId\": \"" + processId + "\"}",
-        DdmTaskDto[].class);
+        DdmLightweightTaskDto[].class);
 
     assertThat(result).isNotNull().hasSize(2);
     assertThat(result[0].getId()).isNotEmpty();
@@ -107,7 +105,7 @@ class TaskControllerIT extends BaseIT {
 
   @Test
   @Deployment(resources = "bpmn/testGetExtendedTasks.bpmn")
-  void shouldGetLightweightTasksWithoutCallActivities() throws Exception {
+  void shouldGetLightweightTasksWithoutCallActivities() {
     var startResult = postForObject("api/process-definition/key/testGetExtendedTasks_key/start",
         "{\"businessKey\":\"businessKey\"}", Map.class);
     var processId = (String) startResult.get("id");
@@ -124,7 +122,7 @@ class TaskControllerIT extends BaseIT {
   @Test
   @Deployment(resources = {"bpmn/testParent.bpmn", "bpmn/testSubprocess1.bpmn",
       "bpmn/testSubprocess2.bpmn"})
-  void shouldCompleteTaskAndReturnCorrectRootProcessInstanceId() throws JsonProcessingException {
+  void shouldCompleteTaskAndReturnCorrectRootProcessInstanceId() {
     var startResult = postForObject("api/process-definition/key/parent/start",
         "{\"businessKey\":\"parent\"}", Map.class);
     var processId = (String) startResult.get("id");
@@ -141,11 +139,11 @@ class TaskControllerIT extends BaseIT {
   }
 
   @Test
-  void shouldGetTaskWithTaskProperties() throws Exception {
+  void shouldGetTaskWithTaskProperties() {
     var startResult = postForObject("api/process-definition/key/testGetExtendedTasks_key/start", "",
         Map.class);
     var processId = (String) startResult.get("id");
-    var task = taskService.createTaskQuery().processInstanceId(processId).list().get(0);
+    var task = taskService.createTaskQuery().processInstanceId(processId).list().getFirst();
     var taskId = task.getId();
 
     var result = getForObject("api/extended/task/" + taskId, DdmTaskExpandedDto.class);
@@ -158,11 +156,11 @@ class TaskControllerIT extends BaseIT {
   }
 
   @Test
-  void shouldGetTaskWithTaskPaymentProperty() throws Exception {
+  void shouldGetTaskWithTaskPaymentProperty() {
     var startResult = postForObject("api/process-definition/key/testUserTaskWithPayment/start", "",
         Map.class);
     var processId = (String) startResult.get("id");
-    var task = taskService.createTaskQuery().processInstanceId(processId).list().get(0);
+    var task = taskService.createTaskQuery().processInstanceId(processId).list().getFirst();
     var taskId = task.getId();
 
     var result = getForObject("api/extended/task/" + taskId, DdmTaskExpandedDto.class);
@@ -192,7 +190,7 @@ class TaskControllerIT extends BaseIT {
 
   @Deployment(resources = "bpmn/rootBpWith3Layers.bpmn")
   @Test
-  void shouldReturnRootProcessInstanceIdAndEndedOnTaskCompletion() throws JsonProcessingException {
+  void shouldReturnRootProcessInstanceIdAndEndedOnTaskCompletion() {
     var startResult = postForObject("api/process-definition/key/root_bp_with_3_layers/start", "",
         Map.class);
     var rootProcessInstanceId = (String) startResult.get("id");

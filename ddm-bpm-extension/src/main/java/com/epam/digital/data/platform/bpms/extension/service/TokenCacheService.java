@@ -18,17 +18,18 @@ package com.epam.digital.data.platform.bpms.extension.service;
 
 import com.google.common.annotations.VisibleForTesting;
 import com.nimbusds.jwt.SignedJWT;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+import org.springframework.cache.CacheManager;
+import org.springframework.stereotype.Service;
+
 import java.text.ParseException;
 import java.time.Instant;
 import java.util.Date;
 import java.util.Objects;
 import java.util.function.Supplier;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.cache.CacheManager;
-import org.springframework.lang.NonNull;
-import org.springframework.lang.Nullable;
-import org.springframework.stereotype.Service;
 
 /**
  * Service that is used for storing and accessing token in cache for its reusing.
@@ -60,7 +61,7 @@ public class TokenCacheService {
    */
   @Nullable
   public String getCachedTokenOrElse(@NonNull String cacheName, @NonNull String serviceName,
-      @NonNull Supplier<String> tokenSupplier) {
+                                     @NonNull Supplier<String> tokenSupplier) {
     log.debug("Getting token for service {} from cache {}", serviceName, cacheName);
     final var cache = Objects.requireNonNull(cacheManager.getCache(cacheName));
     final var cachedToken = cache.get(serviceName, String.class);

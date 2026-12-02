@@ -17,12 +17,13 @@
 package com.epam.digital.data.platform.dataaccessor.completer;
 
 import org.camunda.bpm.engine.delegate.DelegateExecution;
-import org.springframework.lang.NonNull;
+import org.jspecify.annotations.NullMarked;
 
 /**
  * Factory class that is used for creating {@link CompleterVariablesReadAccessor} and {@link
  * CompleterVariablesWriteAccessor}
  */
+@NullMarked
 public interface CompleterVariablesAccessor {
 
   /**
@@ -32,8 +33,7 @@ public interface CompleterVariablesAccessor {
    * @param delegateExecution variable storage
    * @return {@link CompleterVariablesReadAccessor} object
    */
-  @NonNull
-  CompleterVariablesReadAccessor from(@NonNull DelegateExecution delegateExecution);
+  CompleterVariablesReadAccessor from(DelegateExecution delegateExecution);
 
   /**
    * Create {@link CompleterVariablesWriteAccessor} that used {@link DelegateExecution} as a
@@ -42,6 +42,5 @@ public interface CompleterVariablesAccessor {
    * @param delegateExecution variable storage
    * @return {@link CompleterVariablesWriteAccessor} object
    */
-  @NonNull
-  CompleterVariablesWriteAccessor on(@NonNull DelegateExecution delegateExecution);
+  CompleterVariablesWriteAccessor on(DelegateExecution delegateExecution);
 }

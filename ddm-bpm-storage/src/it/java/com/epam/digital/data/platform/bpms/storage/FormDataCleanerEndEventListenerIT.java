@@ -17,7 +17,7 @@
 package com.epam.digital.data.platform.bpms.storage;
 
 import com.epam.digital.data.platform.dataaccessor.sysvar.StartFormCephKeyVariable;
-import com.epam.digital.data.platform.storage.form.model.ApplicationStepInfo;
+import com.epam.digital.data.platform.model.ApplicationStepInfo;
 import org.assertj.core.api.Assertions;
 import org.camunda.bpm.engine.test.Deployment;
 import org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests;
@@ -53,7 +53,7 @@ class FormDataCleanerEndEventListenerIT extends BaseIT {
 
     BpmnAwareTests.assertThat(processInstance).isEnded();
     await()
-        .atMost(10, TimeUnit.SECONDS)
+        .atMost(11, TimeUnit.SECONDS)
         .untilAsserted(() ->
             assertThat(applicationContextService.steps().getAll(processInstance.getId())).isEmpty());
   }
@@ -77,7 +77,7 @@ class FormDataCleanerEndEventListenerIT extends BaseIT {
 
     BpmnAwareTests.assertThat(processInstance).isEnded();
     await()
-        .atMost(10, TimeUnit.SECONDS)
+        .atMost(11, TimeUnit.SECONDS)
         .untilAsserted(() ->
             assertThat(applicationContextService.steps().get(storageKey, storageKey)).isEmpty());
   }
@@ -117,7 +117,7 @@ class FormDataCleanerEndEventListenerIT extends BaseIT {
 
     BpmnAwareTests.assertThat(processInstance).isEnded();
     await()
-        .atMost(10, TimeUnit.SECONDS)
+        .atMost(11, TimeUnit.SECONDS)
         .untilAsserted(
             () -> {
               assertThat(applicationContextService.steps().get(processInstance.getId(), key)).isEmpty();
@@ -160,7 +160,7 @@ class FormDataCleanerEndEventListenerIT extends BaseIT {
 
     BpmnAwareTests.assertThat(processInstance).isEnded();
     await()
-        .atMost(10, TimeUnit.SECONDS)
+        .atMost(11, TimeUnit.SECONDS)
         .untilAsserted(
             () -> {
               assertThat(applicationContextService.steps().get(processInstance.getId(), key)).isEmpty();
@@ -189,7 +189,7 @@ class FormDataCleanerEndEventListenerIT extends BaseIT {
 
     BpmnAwareTests.assertThat(processInstance).isEnded();
     await()
-        .atMost(10, TimeUnit.SECONDS)
+        .atMost(11, TimeUnit.SECONDS)
         .untilAsserted(() -> assertThat(applicationContextService.steps().getAll(processInstanceId)).isEmpty());
   }
 

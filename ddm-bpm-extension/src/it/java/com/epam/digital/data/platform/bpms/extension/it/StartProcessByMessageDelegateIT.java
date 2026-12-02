@@ -43,7 +43,7 @@ class StartProcessByMessageDelegateIT extends BaseIT {
     Assertions.assertThat(processInstances).hasSize(1);
 
     var processCaller = historyService.createHistoricVariableInstanceQuery()
-        .processInstanceId(processInstances.get(0).getId())
+        .processInstanceId(processInstances.getFirst().getId())
         .variableName(CallerProcessInstanceIdVariable.CALLER_PROCESS_INSTANCE_ID_VARIABLE_NAME)
         .singleResult();
 
@@ -51,7 +51,7 @@ class StartProcessByMessageDelegateIT extends BaseIT {
         .hasFieldOrPropertyWithValue("value", sendMessage.getId());
 
     var messagePayload = historyService.createHistoricVariableInstanceQuery()
-        .processInstanceId(processInstances.get(0).getId())
+        .processInstanceId(processInstances.getFirst().getId())
         .variableName(
             StartMessagePayloadStorageKeyVariable.START_MESSAGE_PAYLOAD_STORAGE_KEY_VARIABLE_NAME)
         .singleResult();

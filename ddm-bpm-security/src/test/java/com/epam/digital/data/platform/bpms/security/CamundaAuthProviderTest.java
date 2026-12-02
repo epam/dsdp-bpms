@@ -32,7 +32,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
 @ExtendWith(MockitoExtension.class)
-public class CamundaAuthProviderTest {
+class CamundaAuthProviderTest {
 
   @InjectMocks
   private CamundaAuthProvider camundaAuthProvider;
@@ -40,7 +40,7 @@ public class CamundaAuthProviderTest {
   private IdentityService identityService;
 
   @Test
-  public void testCreateAuthentication() {
+  void testCreateAuthentication() {
     var auth = new UsernamePasswordAuthenticationToken("user", "access_token",
         List.of(new SimpleGrantedAuthority("testRole")));
 
@@ -50,14 +50,14 @@ public class CamundaAuthProviderTest {
   }
 
   @Test
-  public void shouldNotCreateAuthentication() {
+  void shouldNotCreateAuthentication() {
     camundaAuthProvider.createAuthentication(null);
 
     verify(identityService, never()).setAuthentication(any(), any());
   }
 
   @Test
-  public void shouldClearAuthentication() {
+  void shouldClearAuthentication() {
     camundaAuthProvider.clearAuthentication();
 
     verify(identityService, times(1)).clearAuthentication();

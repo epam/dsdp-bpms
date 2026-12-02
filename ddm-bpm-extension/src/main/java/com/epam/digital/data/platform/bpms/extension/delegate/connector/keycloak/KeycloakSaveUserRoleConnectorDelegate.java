@@ -19,12 +19,13 @@ package com.epam.digital.data.platform.bpms.extension.delegate.connector.keycloa
 import com.epam.digital.data.platform.bpms.spi.api.delegate.BaseJavaDelegate;
 import com.epam.digital.data.platform.dataaccessor.annotation.SystemVariable;
 import com.epam.digital.data.platform.dataaccessor.named.NamedVariableAccessor;
-import java.util.List;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.camunda.bpm.engine.delegate.DelegateExecution;
 import org.keycloak.representations.idm.RoleRepresentation;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * The class represents an implementation of {@link BaseJavaDelegate} that is used to add a new
@@ -86,6 +87,6 @@ public class KeycloakSaveUserRoleConnectorDelegate extends BaseJavaDelegate {
       List<RoleRepresentation> keycloakRoles, List<String> rolesToAdd) {
     return keycloakRoles.stream()
         .filter(roleRepresentation -> rolesToAdd.contains(roleRepresentation.getName()))
-        .collect(Collectors.toList());
+        .toList();
   }
 }

@@ -16,20 +16,13 @@
 
 package com.epam.digital.data.platform.bpms.security;
 
-import static org.camunda.bpm.engine.authorization.Authorization.AUTH_TYPE_GRANT;
-
 import com.epam.digital.data.platform.starter.security.SystemRole;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.google.common.io.ByteStreams;
 import io.zonky.test.db.AutoConfigureEmbeddedDatabase;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.client.Client;
 import jakarta.ws.rs.client.Entity;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response.Status.Family;
-import java.io.IOException;
-import java.util.stream.Stream;
 import org.assertj.core.api.Assertions;
 import org.camunda.bpm.engine.AuthorizationService;
 import org.camunda.bpm.engine.HistoryService;
@@ -50,14 +43,20 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.util.CollectionUtils;
+import tools.jackson.databind.ObjectMapper;
+
+import java.io.IOException;
+import java.util.stream.Stream;
+
+import static org.camunda.bpm.engine.authorization.Authorization.AUTH_TYPE_GRANT;
 
 @ActiveProfiles("test")
 @ExtendWith(SpringExtension.class)
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
-@AutoConfigureEmbeddedDatabase(provider = AutoConfigureEmbeddedDatabase.DatabaseProvider.ZONKY)
+@AutoConfigureEmbeddedDatabase(provider = AutoConfigureEmbeddedDatabase.DatabaseProvider.EMBEDDED)
 public abstract class BaseIT {
 
-  protected final String TOKEN_HEADER = "x-access-token";
+  protected static final String TOKEN_HEADER = "x-access-token";
 
   @Inject
   protected ObjectMapper objectMapper;
@@ -78,8 +77,8 @@ public abstract class BaseIT {
 
   @BeforeAll
   public static void setup() throws IOException {
-    validAccessToken = new String(ByteStreams
-        .toByteArray(BaseIT.class.getResourceAsStream("/json/testuserAccessToken.json")));
+    validAccessToken = new String(BaseIT.class.getResourceAsStream("/json/testuserAccessToken.json")
+        .readAllBytes());
   }
 
   @BeforeEach
@@ -109,17 +108,15 @@ public abstract class BaseIT {
     authorizationService.saveAuthorization(authorization);
   }
 
-  protected <T> T getForObject(String url, Class<T> targetClass) throws IOException {
+  protected <T> T getForObject(String url, Class<T> targetClass) {
     return this.getForObject(url, targetClass, validAccessToken);
   }
 
-  protected <T> T postForObject(String url, String body, Class<T> targetClass)
-      throws JsonProcessingException {
+  protected <T> T postForObject(String url, String body, Class<T> targetClass) {
     return this.postForObject(url, body, targetClass, validAccessToken);
   }
 
-  protected <T> T getForObject(String url, Class<T> targetClass, String accessToken)
-      throws IOException {
+  protected <T> T getForObject(String url, Class<T> targetClass, String accessToken) {
     String jsonResponse = jerseyClient
         .target(String.format("http://localhost:%d/%s", port, url))
         .request(MediaType.APPLICATION_JSON)
@@ -128,8 +125,7 @@ public abstract class BaseIT {
     return objectMapper.readValue(jsonResponse, targetClass);
   }
 
-  protected <T> T postForObject(String url, String body, Class<T> targetClass, String accessToken)
-      throws JsonProcessingException {
+  protected <T> T postForObject(String url, String body, Class<T> targetClass, String accessToken) {
     String jsonResponse = jerseyClient.target(String.format("http://localhost:%d/%s", port, url))
         .request()
         .header(TOKEN_HEADER, accessToken)

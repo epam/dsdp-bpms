@@ -18,14 +18,14 @@ package com.epam.digital.data.platform.bpms.security.config;
 
 import com.epam.digital.data.platform.bpms.security.CamundaImpersonation;
 import com.epam.digital.data.platform.bpms.security.CamundaImpersonationFactory;
-import java.util.List;
 import org.camunda.bpm.engine.ProcessEngine;
 import org.camunda.bpm.engine.impl.identity.Authentication;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.context.annotation.RequestScope;
+
+import java.util.List;
 
 /**
  * The class represents a holder for beans of the security configuration.
@@ -33,9 +33,8 @@ import org.springframework.web.context.annotation.RequestScope;
 @Configuration
 public class BpmSecurityConfig {
 
-  @Bean
+  @Bean("camundaAdminImpersonation")
   @RequestScope
-  @Qualifier("camundaAdminImpersonation")
   public CamundaImpersonation camundaAdminImpersonation(
       @Value("${camunda.admin-user-id}") String administratorUserId,
       @Value("${camunda.admin-group-id}") String administratorGroupName,
@@ -44,8 +43,7 @@ public class BpmSecurityConfig {
     return new CamundaImpersonation(processEngine, impersonatee);
   }
 
-  @Bean
-  @Qualifier("camundaAdminImpersonationFactory")
+  @Bean("camundaAdminImpersonationFactory")
   public CamundaImpersonationFactory camundaAdminImpersonationFactory(
       @Value("${camunda.admin-user-id}") String administratorUserId,
       @Value("${camunda.admin-group-id}") String administratorGroupName) {

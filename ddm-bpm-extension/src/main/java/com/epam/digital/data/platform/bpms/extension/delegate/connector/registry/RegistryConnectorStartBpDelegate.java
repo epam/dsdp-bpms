@@ -65,7 +65,8 @@ public class RegistryConnectorStartBpDelegate extends BaseJavaDelegate {
     var headers = headerBuilderFactory.builder()
         .contentTypeJson()
         .accessTokenHeader()
-        .build();
+        .build()
+        .toSingleValueMap();
     var startBpRequest = StartBpRequest.builder()
         .businessProcessDefinitionKey(businessProcessKey)
         .startVariables(startVariables)

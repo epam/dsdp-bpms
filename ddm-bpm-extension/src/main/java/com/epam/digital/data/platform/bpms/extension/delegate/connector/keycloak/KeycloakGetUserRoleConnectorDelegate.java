@@ -16,16 +16,15 @@
 
 package com.epam.digital.data.platform.bpms.extension.delegate.connector.keycloak;
 
-import static java.util.stream.Collectors.toList;
-
 import com.epam.digital.data.platform.bpms.spi.api.delegate.BaseJavaDelegate;
 import com.epam.digital.data.platform.dataaccessor.annotation.SystemVariable;
 import com.epam.digital.data.platform.dataaccessor.named.NamedVariableAccessor;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.camunda.bpm.engine.delegate.DelegateExecution;
 import org.keycloak.representations.idm.RoleRepresentation;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
 
 /**
  * The class represents an implementation of {@link BaseJavaDelegate} that is used to get user roles
@@ -67,7 +66,7 @@ public class KeycloakGetUserRoleConnectorDelegate extends BaseJavaDelegate {
         .apply(userRoles);
 
     var listRoles = keycloakRolesByType.stream().map(RoleRepresentation::getName)
-        .collect(toList());
+        .toList();
     responseVariable.on(execution).set(listRoles);
   }
 }

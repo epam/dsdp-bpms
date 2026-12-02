@@ -16,28 +16,25 @@
 
 package com.epam.digital.data.platform.bpms.storage.listener;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.refEq;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-
 import com.epam.digital.data.platform.bpms.api.dto.FileStorageCleanupDto;
-import com.epam.digital.data.platform.dgtldcmnt.client.DigitalDocumentServiceRestClient;
-import com.epam.digital.data.platform.integration.idm.service.IdmService;
 import com.epam.digital.data.platform.starter.kafka.config.properties.KafkaProperties;
-import java.util.Map;
-import java.util.concurrent.CompletableFuture;
-import java.util.function.BiConsumer;
 import org.camunda.bpm.engine.impl.persistence.entity.ExecutionEntity;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
+
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.BiConsumer;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.refEq;
+import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
 class FileCleanerEndEventListenerTest {
@@ -48,43 +45,16 @@ class FileCleanerEndEventListenerTest {
   @Mock
   private ExecutionEntity executionEntity;
   @Mock
-  private DigitalDocumentServiceRestClient client;
-  @Mock
-  private IdmService idmService;
-  @Mock
   private KafkaTemplate<String, Object> kafkaTemplate;
   @Mock
   private KafkaProperties kafkaProperties;
+  @InjectMocks
   private FileCleanerEndEventListener fileCleanerEndEventListener;
-  private ThreadPoolTaskExecutor taskExecutor;
-
-  @BeforeEach
-  void setUp() {
-    taskExecutor = new ThreadPoolTaskExecutor();
-    taskExecutor.initialize();
-    Mockito.doReturn(PROCESS_INSTANCE_ID).when(executionEntity).getProcessInstanceId();
-  }
-
-  @Test
-  void shouldDeleteFilesByListOfKeys_http() {
-    fileCleanerEndEventListener = new FileCleanerEndEventListener(idmService, client, false,
-        kafkaTemplate, kafkaProperties);
-
-    Mockito.doReturn("token").when(idmService).getClientAccessToken();
-
-    fileCleanerEndEventListener.notify(executionEntity);
-
-    verify(executionEntity).getProcessInstanceId();
-    verify(client).delete(eq(PROCESS_INSTANCE_ID), any());
-    verifyNoInteractions(kafkaProperties, kafkaTemplate);
-  }
 
   @Test
   @SuppressWarnings("unchecked")
   void shouldDeleteFilesByListOfKeys_kafka() {
-    fileCleanerEndEventListener = new FileCleanerEndEventListener(idmService, client, true,
-        kafkaTemplate, kafkaProperties);
-
+    Mockito.doReturn(PROCESS_INSTANCE_ID).when(executionEntity).getProcessInstanceId();
     final var topics = Map.of(FileCleanerEndEventListener.TOPIC_KEY, TOPIC_NAME);
     Mockito.doReturn(topics).when(kafkaProperties).getTopics();
     final var expectedData = new FileStorageCleanupDto(PROCESS_INSTANCE_ID);
@@ -95,6 +65,5 @@ class FileCleanerEndEventListenerTest {
 
     verify(kafkaTemplate).send(eq(TOPIC_NAME), refEq(expectedData));
     verify(resultFuture).whenComplete(any(BiConsumer.class));
-    verifyNoInteractions(client, idmService);
   }
 }

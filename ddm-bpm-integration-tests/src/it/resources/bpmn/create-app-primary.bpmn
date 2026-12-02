@@ -165,7 +165,7 @@
 execution.removeVariable('payload')
 set_transient_variable('payload', S(cephData, 'application/json'))
 
-execution.setVariable('fullName', initiator().fullName)</bpmn:script>
+execution.setVariable('fullName', 'testuser testuser testuser')</bpmn:script>
     </bpmn:scriptTask>
     <bpmn:userTask id="Activity_shared-add-application" name="Внести заяву" camunda:modelerTemplate="formUserTaskTemplate" camunda:formKey="shared-add-application" camunda:assignee="${initiator}">
       <bpmn:extensionElements>

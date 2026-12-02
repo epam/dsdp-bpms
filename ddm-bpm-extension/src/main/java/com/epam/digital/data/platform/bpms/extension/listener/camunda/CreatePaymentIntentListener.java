@@ -23,8 +23,8 @@ import com.epam.digital.data.platform.bpms.extension.service.PaymentStripeServic
 import com.epam.digital.data.platform.bpms.storage.listener.PutFormDataToStorageTaskListener;
 import com.epam.digital.data.platform.dataaccessor.annotation.SystemVariable;
 import com.epam.digital.data.platform.dataaccessor.named.NamedVariableAccessor;
-import com.epam.digital.data.platform.storage.form.model.ApplicationStepInfo;
-import com.epam.digital.data.platform.storage.form.service.ApplicationContextService;
+import com.epam.digital.data.platform.model.ApplicationStepInfo;
+import com.epam.digital.data.platform.storage.context.service.ApplicationContextService;
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.Map;

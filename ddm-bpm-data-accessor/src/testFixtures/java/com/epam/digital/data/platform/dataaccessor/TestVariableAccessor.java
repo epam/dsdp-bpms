@@ -18,8 +18,8 @@ package com.epam.digital.data.platform.dataaccessor;
 
 import com.epam.digital.data.platform.dataaccessor.utils.TestVariableScope;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.NonNull;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Test implementation of {@link VariableAccessor} over test variable scope.
@@ -35,50 +35,50 @@ class TestVariableAccessor implements VariableAccessor {
   @Override
   @SuppressWarnings("unchecked")
   public <T> T getVariable(@NonNull String name) {
-    if (testVariableScope.getTransientVariables().containsKey(name)) {
-      return (T) testVariableScope.getTransientVariables().get(name);
+    if (testVariableScope.transientVariables().containsKey(name)) {
+      return (T) testVariableScope.transientVariables().get(name);
     }
-    if (testVariableScope.getLocalVariables().containsKey(name)) {
-      return (T) testVariableScope.getLocalVariables().get(name);
+    if (testVariableScope.localVariables().containsKey(name)) {
+      return (T) testVariableScope.localVariables().get(name);
     }
-    return (T) testVariableScope.getGlobalVariables().get(name);
+    return (T) testVariableScope.globalVariables().get(name);
   }
 
   @Nullable
   @Override
   @SuppressWarnings("unchecked")
-  public <T> T getVariableLocal(String name) {
-    if (testVariableScope.getTransientVariables().containsKey(name)) {
-      return (T) testVariableScope.getTransientVariables().get(name);
+  public <T> T getVariableLocal(@NonNull String name) {
+    if (testVariableScope.transientVariables().containsKey(name)) {
+      return (T) testVariableScope.transientVariables().get(name);
     }
-    return (T) testVariableScope.getLocalVariables().get(name);
+    return (T) testVariableScope.localVariables().get(name);
   }
 
   @Override
   public <T> void setVariable(@NonNull String name, @Nullable T value) {
-    testVariableScope.getGlobalVariables().put(name, value);
+    testVariableScope.globalVariables().put(name, value);
   }
 
   @Override
   public <T> void setVariableLocal(@NonNull String name, @Nullable T value) {
-    testVariableScope.getLocalVariables().get(name);
+    testVariableScope.localVariables().get(name);
   }
 
   @Override
   public <T> void setVariableTransient(@NonNull String name, @Nullable T value) {
-    testVariableScope.getTransientVariables().put(name, value);
+    testVariableScope.transientVariables().put(name, value);
   }
 
   @Override
   public void removeVariable(@NonNull String name) {
-    testVariableScope.getTransientVariables().remove(name);
-    testVariableScope.getLocalVariables().remove(name);
-    testVariableScope.getGlobalVariables().remove(name);
+    testVariableScope.transientVariables().remove(name);
+    testVariableScope.localVariables().remove(name);
+    testVariableScope.globalVariables().remove(name);
   }
 
   @Override
-  public void removeVariableLocal(String name) {
-    testVariableScope.getTransientVariables().remove(name);
-    testVariableScope.getLocalVariables().remove(name);
+  public void removeVariableLocal(@NonNull String name) {
+    testVariableScope.transientVariables().remove(name);
+    testVariableScope.localVariables().remove(name);
   }
 }

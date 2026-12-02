@@ -16,7 +16,7 @@
 
 package com.epam.digital.data.platform.dataaccessor.named;
 
-import org.springframework.lang.NonNull;
+import org.jspecify.annotations.NonNull;
 
 /**
  * Main class that is used for creating variable accessors with predefined name, type and transient

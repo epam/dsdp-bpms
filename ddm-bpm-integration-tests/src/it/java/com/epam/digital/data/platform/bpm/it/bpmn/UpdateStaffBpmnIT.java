@@ -16,27 +16,28 @@
 
 package com.epam.digital.data.platform.bpm.it.bpmn;
 
-import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
-import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assertThat;
-
+import com.epam.digital.data.platform.bpm.it.BaseBpmnIT;
 import com.epam.digital.data.platform.bpm.it.builder.StubData;
 import com.epam.digital.data.platform.bpm.it.dto.AssertWaitingActivityDto;
 import com.epam.digital.data.platform.bpm.it.dto.CompleteActivityDto;
 import com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil;
 import com.epam.digital.data.platform.dataaccessor.sysvar.ProcessCompletionResultVariable;
-import java.io.IOException;
-import java.util.Map;
 import org.camunda.bpm.engine.test.Deployment;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 
-public class UpdateStaffBpmnIT extends BaseBpmnIT {
+import java.util.Map;
+
+import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
+import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assertThat;
+
+class UpdateStaffBpmnIT extends BaseBpmnIT {
 
   private static final String PROCESS_DEFINITION_ID = "update-personnel-bp";
 
   @Test
   @Deployment(resources = {"bpmn/update-personnel.bpmn", "bpmn/system-signature-bp.bpmn"})
-  public void test() throws IOException {
+  void test() {
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.GET)
         .headers(Map.of("X-Access-Token", testUserToken))
@@ -57,12 +58,6 @@ public class UpdateStaffBpmnIT extends BaseBpmnIT {
         .resource("staff-status")
         .resourceId("cc974d44-362c-4caf-8a99-67780635ca68")
         .response("/json/update-staff/data-factory/getStaffStatusById.json")
-        .build());
-    stubDigitalSignatureRequest(StubData.builder()
-        .httpMethod(HttpMethod.POST)
-        .headers(Map.of("X-Access-Token", testUserToken))
-        .requestBody("/json/update-staff/dso/digitalSignatureRequestBody.json")
-        .response("{\"signature\": \"test\"}")
         .build());
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.PUT)
@@ -121,8 +116,6 @@ public class UpdateStaffBpmnIT extends BaseBpmnIT {
     addExpectedVariable(ProcessCompletionResultVariable.SYS_VAR_PROCESS_COMPLETION_RESULT,
         "Дані про кадровий склад оновлені");
 
-    assertSystemSignature(processInstanceId, "system_signature_ceph_key",
-        "/json/update-staff/dso/digitalSignatureCephContent.json");
     assertThat(processInstance)
         .hasPassed(
             "Activity_update-personnel-bp-update-personnel",

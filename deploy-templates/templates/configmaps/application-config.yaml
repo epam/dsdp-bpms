@@ -10,20 +10,39 @@ metadata:
 data:
   application.yml: |-
     spring:
-      autoconfigure:
-          exclude:
-            - org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration
-      {{- if eq .Values.s3.transportProtocol "https" }}
+      {{- if or (.Values.s3.certificateAuthority.private) (and .Values.config.rabbitmq.enabled .Values.config.rabbitmq.ssl.enabled) }}
       ssl:
         bundle:
           pem:
+            {{- if .Values.s3.certificateAuthority.private }}
             aws-ceph:
               truststore:
                 certificate: ${AWS_CA_BUNDLE:}
+            {{- end }}
+            {{- if and .Values.config.rabbitmq.enabled .Values.config.rabbitmq.ssl.enabled }}
+            rabbitmq:
+              keystore:
+                certificate: ${RABBITMQ_CERT}
+                private-key: ${RABBITMQ_KEY}
+              truststore:
+                certificate: ${RABBITMQ_CA_CERT}
+            {{- end }}
+      {{- end }}
+      {{- if .Values.config.rabbitmq.enabled }}
+      rabbitmq:
+        addresses: ${RABBITMQ_ADDRESS}
+        username: ${RABBITMQ_USERNAME}
+        password: ${RABBITMQ_PASSWORD}
+        virtual-host: {{ .Values.config.rabbitmq.virtualHost }}
+        {{- if .Values.config.rabbitmq.ssl.enabled }}
+        ssl:
+          enabled: true
+          bundle: rabbitmq
+        {{- end }}
       {{- end }}
       datasource:
         driver-class-name: org.postgresql.Driver
-        url: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}${DB_URL_PROPERTIES}
+        url: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}${DB_URL_PROPERTIES:}
         username: ${DB_USERNAME}
         password: ${DB_PASSWORD}
         hikari:
@@ -32,18 +51,24 @@ data:
         ssl-checking-enabled: {{ .Values.config.restTemplate.sslCheckingEnabled }}
       cloud:
         openfeign:
+          lazy-attributes-resolution: true
           client:
             config:
               default:
                 readTimeout: {{ .Values.config.springOpenfeign.default.readTimeout }}
                 connectTimeout: {{ .Values.config.springOpenfeign.default.connectTimeout }}
+          httpclient:
+            hc5:
+              enabled: true
+            max-connections: {{ .Values.config.springOpenfeign.okhttp.maxRequests }}
+            max-connections-per-route: {{ .Values.config.springOpenfeign.okhttp.maxRequestsPerHost }}
 
     kubernetes:
       namespace:
         current: ${KUBERNETES_NAMESPACE_CURRENT}
 
-    dso:
-      url: {{ .Values.config.dso.url }}
+    digital-signature-service:
+      url: {{ (index .Values.config "digital-signature-service").url }}
     excerpt-service-api:
       url: {{ .Values.config.esa.url }}
     digital-document-service:
@@ -82,6 +107,11 @@ data:
         web:
           exposure:
             include: '*'
+      endpoint:
+        health:
+          show-details: always
+        loggers:
+          access: read-only
       tracing:
         sampling:
           probability: 1.0
@@ -90,20 +120,36 @@ data:
         web:
           exposure:
             include: 'health, prometheus'
+      endpoint:
+        health:
+          show-details: when-authorized
+        loggers:
+          access: read-only
       tracing:
         sampling:
           probability: {{ .Values.config.tracing.samplingProbability }}
     {{- end }}
-      otlp:
+    {{- if .Values.jaegerTracing.enabled }}
+      opentelemetry:
+        enabled: true
         tracing:
-          endpoint: {{ .Values.otelExporter.endpoint }}
+          export:
+            otlp:
+              endpoint: {{ .Values.otelExporter.endpoint }}
+    {{- end }}
+    {{- if .Values.otlpMetricsExporter.enabled }}
+      otlp:
+        metrics:
+          export:
+            url: {{ .Values.otlpMetricsExporter.endpoint }}
+    {{- end }}
 
     storage:
       file-data:
         backend:
           ceph:
             access-key: ${S3_FILE_STORAGE_ACCESS_KEY_ID}
-            bucket: {{ template "s3.bucketName" (dict "namespace" .Release.Namespace "bucketName" .Values.fileStorageBucket.name ) }}
+            bucket: {{ template "s3.bucketName" (dict "clusterName" .Values.clusterName "namespace" .Release.Namespace "bucketName" .Values.fileStorageBucket.name ) }}
             http-endpoint: ${S3_HOST}
             secret-key: ${S3_FILE_STORAGE_SECRET_ACCESS_KEY}
         type: ceph
@@ -182,24 +228,52 @@ data:
           engine:
             enabled: true
         metrics:
-          enabled: false
-
-    # Use logging.level.<logger-name> for setting the logging level for that logger.
-    # Possible values are ERROR, WARN, INFO, DEBUG or TRACE. Ordered from the least detailed log to the most.
-    logging:
-       level:
-         # Camunda Engine Specifics
-         org.camunda.bpm.engine.impl.persistence.entity.AuthorizationEntity: INFO
-         org.camunda.bpm.engine.impl.persistence.entity.JobEntity: INFO
-         org.camunda.bpm.engine.impl.persistence.entity.VariableInstanceEntity: INFO
-         # Broader Camunda Categories
-         org.camunda.bpm.engine.impl.persistence.entity: INFO
-         org.camunda.bpm.engine.impl.history.event: INFO
-         org.camunda.bpm.engine.history: INFO 
-         # Custom EPAM Starter Logger
-         com.epam.digital.data.platform.starter.logger.logbook.InfoHttpLogWriter: WARN
+          enabled: {{ .Values.config.observation.metrics.enabled }}
+      {{- if .Values.config.rabbitmq.enabled }}
+      rabbitmq:
+        enabled: true
+        exchange-name: {{ .Values.config.rabbitmq.exchangeName }}
+        lock-expiry-check-pool-size: {{ .Values.config.rabbitmq.lockExpiryCheckPoolSize }}
+        recovery-page-size: {{ .Values.config.rabbitmq.recoveryPageSize }}
+        notification-retry-attempts: {{ .Values.config.rabbitmq.notificationRetryAttempts }}
+        notification-retry-initial-interval-ms: {{ .Values.config.rabbitmq.notificationRetryInitialIntervalMs }}
+        notification-retry-multiplier: {{ .Values.config.rabbitmq.notificationRetryMultiplier }}
+        notification-retry-max-interval-ms: {{ .Values.config.rabbitmq.notificationRetryMaxIntervalMs }}
+      {{- end }}
 
     global:
       language: {{ .Values.global.language }}
       supported-languages: {{ join "," .Values.global.supportedLanguages }}
       region: {{ .Values.global.region }}
+    
+    bpms:
+      scheduled:
+        clean-process:
+          enabled: true
+          cron: {{ .Values.bpms.scheduled.cleanProcess.cron }}
+          timezone: {{ .Values.bpms.scheduled.cleanProcess.timezone }}
+          ttl: {{ .Values.bpms.scheduled.cleanProcess.ttl }}
+          batch-size: {{ .Values.bpms.scheduled.cleanProcess.batchSize }}
+
+    audit:
+      kafka:
+        bootstrap: {{ .Values.kafka.bootstrapServers }}
+        topic: {{ .Values.clusterName }}-{{ .Release.Namespace }}-audit-events
+        schema-registry:
+          url: {{ .Values.config.audit.kafka.schemaRegistryUrl }}
+          ssl:
+            enabled: {{ .Values.kafka.ssl.enabled }}
+            keystore-certificate: ${SCHEMA_REGISTRY_KEYSTORE_CERTIFICATE}
+            keystore-key: ${SCHEMA_REGISTRY_KEYSTORE_KEY}
+            truststore-certificate: ${SCHEMA_REGISTRY_CLUSTER_TRUSTSTORE}
+        ssl:
+          enabled: {{ .Values.kafka.ssl.enabled }}
+          keystore-certificate: ${KAFKA_USER_KEYSTORE_CERTIFICATE}
+          keystore-key: ${KAFKA_USER_KEYSTORE_KEY}
+          truststore-certificate: ${KAFKA_CLUSTER_TRUSTSTORE}
+
+    springdoc:
+      api-docs:
+        enabled: {{ eq .Values.global.deploymentMode "development" }}
+      swagger-ui:
+        enabled: {{ eq .Values.global.deploymentMode "development" }}

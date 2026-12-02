@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="user-task-with-timeout" name="User task with timeout" isExecutable="true">
+    <bpmn:startEvent id="StartEvent_1" camunda:initiator="initiator">
+      <bpmn:outgoing>Flow_0rxey4i</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="Flow_0rxey4i" sourceRef="StartEvent_1" targetRef="Activity_UserTask" />
+    <bpmn:exclusiveGateway id="Gateway_0muvbo6">
+      <bpmn:incoming>Flow_1eig5nz</bpmn:incoming>
+      <bpmn:incoming>Flow_1dtxhka</bpmn:incoming>
+      <bpmn:outgoing>Flow_0r620tr</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sequenceFlow id="Flow_1eig5nz" sourceRef="Activity_UserTask" targetRef="Gateway_0muvbo6" />
+    <bpmn:endEvent id="Event_139s92f">
+      <bpmn:incoming>Flow_0r620tr</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_0r620tr" sourceRef="Gateway_0muvbo6" targetRef="Event_139s92f" />
+    <bpmn:sequenceFlow id="Flow_1dtxhka" sourceRef="Event_027mlj2" targetRef="Gateway_0muvbo6" />
+    <bpmn:boundaryEvent id="Event_027mlj2" attachedToRef="Activity_UserTask">
+      <bpmn:outgoing>Flow_1dtxhka</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TimerEventDefinition_09s5zmj">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT1S</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:userTask id="Activity_UserTask" name="User-task" camunda:modelerTemplate="formUserTaskTemplate" camunda:formKey="not-exists" camunda:assignee="${initiator}">
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="userTaskInputFormDataPrepopulate" />
+        </camunda:inputOutput>
+        <camunda:properties>
+          <camunda:property name="formVariables" value="" />
+        </camunda:properties>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_0rxey4i</bpmn:incoming>
+      <bpmn:outgoing>Flow_1eig5nz</bpmn:outgoing>
+    </bpmn:userTask>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="user-task-with-timeout">
+      <bpmndi:BPMNShape id="_BPMNShape_StartEvent_2" bpmnElement="StartEvent_1">
+        <dc:Bounds x="173" y="102" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_0muvbo6_di" bpmnElement="Gateway_0muvbo6" isMarkerVisible="true">
+        <dc:Bounds x="415" y="95" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_139s92f_di" bpmnElement="Event_139s92f">
+        <dc:Bounds x="522" y="102" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1rhsfgu_di" bpmnElement="Activity_UserTask">
+        <dc:Bounds x="260" y="80" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_1gqrvkm_di" bpmnElement="Event_027mlj2">
+        <dc:Bounds x="292" y="142" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_0rxey4i_di" bpmnElement="Flow_0rxey4i">
+        <di:waypoint x="209" y="120" />
+        <di:waypoint x="260" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1eig5nz_di" bpmnElement="Flow_1eig5nz">
+        <di:waypoint x="360" y="120" />
+        <di:waypoint x="415" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0r620tr_di" bpmnElement="Flow_0r620tr">
+        <di:waypoint x="465" y="120" />
+        <di:waypoint x="522" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1dtxhka_di" bpmnElement="Flow_1dtxhka">
+        <di:waypoint x="310" y="178" />
+        <di:waypoint x="310" y="198" />
+        <di:waypoint x="440" y="198" />
+        <di:waypoint x="440" y="145" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

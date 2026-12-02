@@ -14,16 +14,8 @@ metadata:
   name:  lowcode-file-storage
 type: Opaque
 stringData:
-  AWS_ACCESS_KEY_ID: ""
-  AWS_SECRET_ACCESS_KEY: ""
----
-apiVersion: v1
-kind: Secret
-metadata:
-  name:  redis-auth
-type: Opaque
-stringData:
-  password: ""
+  AWS_ACCESS_KEY_ID: "access"
+  AWS_SECRET_ACCESS_KEY: "access"
 ---
 apiVersion: v1
 kind: ConfigMap

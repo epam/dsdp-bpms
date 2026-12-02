@@ -24,11 +24,12 @@ spec:
         {{- end }}
         {{- if .Values.istio.sidecar.enabled }}
         sidecar.istio.io/inject: 'true'
+        sidecar.istio.io/proxyLifecycle: Native
         traffic.sidecar.istio.io/excludeOutboundPorts: '{{ include "traffic.excludeOutboundPorts" . }}'
+        sidecar.istio.io/logLevel: {{ .Values.logLevel | default "info" | lower | quote }}
+        sidecar.istio.io/agentLogLevel: {{ printf "all:%s" (.Values.logLevel | default "info" | lower) | quote }}
         {{- if .Values.istio.sidecar.requestsLimitsEnabled }}
         {{- include "bpms.istioResources" . | nindent 8 }}
-        {{- else }}
-        inject.istio.io/templates: 'sidecar,emptyRequestsLimits'
         {{- end }}
         {{- end }}
       labels:
@@ -49,62 +50,19 @@ spec:
       serviceAccountName: {{ include "bpms.serviceAccountName" . }}
       {{- end }}
       initContainers:
-        - name: dbchecker
-          image: "{{ .Values.global.imageRegistry | default "docker.io" }}/{{ .Values.dbchecker.image.repository }}:{{ .Values.dbchecker.image.tag }}"
-          imagePullPolicy: {{ .Values.dbchecker.image.pullPolicy }}
-          securityContext:
-            {{- toYaml .Values.dbchecker.securityContext | nindent 12 }}
-          command:
-            - sh
-            - -c
-            - |
-              echo 'Waiting for Database to become ready...'
-  
-              # Ensure environment variables are set
-              if [ -z "$PGHOST" ] || [ -z "$PGPORT" ]; then
-                echo "ERROR: PGHOST or PGPORT are not set properly."
-                exit 1
-              fi
-  
-              until printf "." && nc -z -w 2 "$PGHOST" "$PGPORT"; do
-                  sleep 2;
-              done;
-  
-              echo 'Database OK ✓'
-          resources:
-            {{- toYaml .Values.dbchecker.resources | nindent 12 }}
-          env:
-            - name: PGHOST
-              {{- if .Values.postgres.host }}
-              value: {{ .Values.postgres.host }}
-              {{- else }}
-              valueFrom:
-                secretKeyRef:
-                  name: {{ .Values.postgres.integrationSecretName }}
-                  key: address
-              {{- end }}
-            - name: PGPORT
-              {{- if .Values.postgres.port }}
-              value: {{ .Values.postgres.port | squote }}
-              {{- else }}
-              valueFrom:
-                secretKeyRef:
-                  name: {{ .Values.postgres.integrationSecretName }}
-                  key: port
-              {{- end }}
         - name: update-history-level
           image: "{{ .Values.global.imageRegistry | default "docker.io" }}/{{ .Values.initContainers.updateHistoryLevel.image.repository }}:{{ .Values.initContainers.updateHistoryLevel.image.tag }}"
           env:
             - name: PGUSER
               valueFrom:
                 secretKeyRef:
-                  name: {{ .Values.postgres.integrationSecretName }}
-                  key: username
+                  name: {{ .Values.postgres.appSecretName }}
+                  key: camundaSvcName
             - name: PGPASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: {{ .Values.postgres.integrationSecretName }}
-                  key: password
+                  name: {{ .Values.postgres.appSecretName }}
+                  key: camundaSvcPass
             - name: PGHOST
               {{- if .Values.postgres.host }}
               value: {{ .Values.postgres.host }}
@@ -125,13 +83,34 @@ spec:
               {{- end }}
             - name: PGDATABASE
               value: {{ include "database.name" . }}
+              {{- if .Values.postgres.ssl.enabled }}
+            - name: PGSSLMODE
+              value: {{ .Values.postgres.ssl.sslmode | default "require" | quote }}
+            - name: PGSSLROOTCERT
+              value: {{ printf "/opt/x509/pg/%s" .Values.postgres.ssl.caFile | quote }}
+            - name: PGSSLCERT
+              value: {{ printf "/opt/x509/pg/%s" .Values.postgres.ssl.certFile | quote }}
+            - name: PGSSLKEY
+              value: {{ printf "/opt/x509/pg/%s" .Values.postgres.ssl.keyFile | quote }}
+              {{- end }}
               {{- with .Values.initContainers.updateHistoryLevel.extraEnvVars }}
                 {{- tpl . $ | nindent 12 }}
               {{- end }}
           imagePullPolicy: {{ .Values.initContainers.updateHistoryLevel.image.pullPolicy }}
           command:
-          {{- if .Values.initContainers.updateHistoryLevel.commandOverwrite}}
+          {{- if .Values.initContainers.updateHistoryLevel.commandOverwrite }}
           {{ tpl .Values.initContainers.updateHistoryLevel.commandOverwrite . | nindent 12 }}
+          {{- else if .Values.postgres.ssl.enabled }}
+            - 'sh'
+            - '-c'
+            - |
+              set -eu
+              mkdir -p /opt/x509/pg
+              cp "{{ .Values.postgres.ssl.mountPath }}/{{ .Values.postgres.ssl.caFile }}" "/opt/x509/pg/{{ .Values.postgres.ssl.caFile }}"
+              cp "{{ .Values.postgres.ssl.mountPath }}/{{ .Values.postgres.ssl.certFile }}" "/opt/x509/pg/{{ .Values.postgres.ssl.certFile }}"
+              cp "{{ .Values.postgres.ssl.mountPath }}/{{ .Values.postgres.ssl.keyFile }}" "/opt/x509/pg/{{ .Values.postgres.ssl.keyFile }}"
+              chmod 0600 "{{ printf "/opt/x509/pg/%s" .Values.postgres.ssl.keyFile }}"
+              psql -f /app/update-history-level.sql
           {{- else }}
             - 'sh'
             - '-c'
@@ -139,6 +118,11 @@ spec:
               psql -f /app/update-history-level.sql
           {{- end }}
           volumeMounts:
+            {{- if .Values.postgres.ssl.enabled }}
+            - name: postgres-ssl
+              mountPath: {{ .Values.postgres.ssl.mountPath | quote }}
+              readOnly: true
+            {{- end }}
             {{- with .Values.initContainers.updateHistoryLevel.extraVolumeMounts }}
               {{- tpl . $ | nindent 12 }}
             {{- end }}
@@ -150,7 +134,7 @@ spec:
       {{- end }}
       containers:
         - name: {{ include "bpms.name" . }}
-          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}{{ if .Values.image.digest }}@{{ .Values.image.digest }}{{ end }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           {{- with .Values.container.securityContext }}
           securityContext:
@@ -171,9 +155,31 @@ spec:
           resources:
             {{- toYaml . | nindent 12 }}
           {{- end }}
+          envFrom:
+            - secretRef:
+                name: csrf-secret
+            - secretRef:
+                name: external-systems-secrets
+                optional: true
           env:
           {{- with .Values.container.extraEnvVars }}
             {{- tpl . $ | nindent 12 }}
+          {{- end }}
+          {{- if .Values.postgres.ssl.enabled }}
+            - name: DB_URL_PROPERTIES
+              value: {{ printf "?sslmode=%s&sslrootcert=%s/%s&sslcert=%s/%s&sslkey=%s/%s" (.Values.postgres.ssl.sslmode | default "require") .Values.postgres.ssl.mountPath .Values.postgres.ssl.caFile .Values.postgres.ssl.mountPath .Values.postgres.ssl.certFile .Values.postgres.ssl.mountPath .Values.postgres.ssl.keyFile | quote }}
+          {{- end }}
+          {{- if .Values.logLevel }}
+          {{- if has (.Values.logLevel | lower) (list "warn" "error") }}
+            - name: SPRING_MAIN_BANNER_MODE
+              value: 'off'
+            - name: OTEL_JAVAAGENT_LOGGING
+              value: application
+          {{- end }}
+            - name: LOGGING_LEVEL_ROOT
+              value: {{ .Values.logLevel | upper | quote }}
+            - name: LOGGING_LEVEL_IO_OPENTELEMETRY
+              value: {{ .Values.logLevel | upper | quote }}
           {{- end }}
             - name: DB_HOST
             {{- if .Values.postgres.host }}
@@ -198,20 +204,20 @@ spec:
             - name: DB_USERNAME
               valueFrom:
                 secretKeyRef:
-                  key: username
-                  name: {{ .Values.postgres.integrationSecretName }}
+                  key: camundaSvcName
+                  name: {{ .Values.postgres.appSecretName }}
             - name: DB_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  key: password
-                  name: {{ .Values.postgres.integrationSecretName }}
+                  key: camundaSvcPass
+                  name: {{ .Values.postgres.appSecretName }}
             - name: S3_HOST
-              value: {{ .Values.s3.host }}
+              value: "{{ .Values.s3.url }}"
             - name: S3_TRANSPORT_PROTOCOL
-              value: {{ .Values.s3.transportProtocol }}
-            {{- if eq .Values.s3.transportProtocol "https" }}
+              value: {{ (urlParse .Values.s3.url).scheme }}
+            {{- if .Values.s3.certificateAuthority.private }}
             - name: AWS_CA_BUNDLE
-              value: "/certs/public.crt"
+              value: "{{ .Values.s3.certificateAuthority.secret.mountPath }}/ca.crt"
             {{- end }}
             - name: S3_FILE_STORAGE_ACCESS_KEY_ID
               valueFrom:
@@ -223,46 +229,72 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.s3.fileStorageBucket.secretName }}
                   key: AWS_SECRET_ACCESS_KEY
-            - name: SENTINEL_HOST
-              {{- if .Values.sentinel.host }}
-              value: {{ .Values.sentinel.host }}
-              {{- else }}
-              valueFrom:
-                secretKeyRef:
-                  name: {{ .Values.sentinel.secretName }}
-                  key: address
-              {{- end }}
-            - name: SENTINEL_PORT
-              {{- if .Values.sentinel.port }}
-              value: {{ .Values.sentinel.port | squote }}
-              {{- else }}
-              valueFrom:
-                secretKeyRef:
-                  name: {{ .Values.sentinel.secretName }}
-                  key: sentinel_port
-              {{- end }}
-            - name: SENTINEL_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: {{ .Values.sentinel.secretName }}
-                  key: password
             - name: KAFKA_BOOTSTRAP_SERVERS
               value: {{ .Values.kafka.bootstrapServers }}
             - name: KAFKA_USER_KEYSTORE_CERTIFICATE
               valueFrom:
                 secretKeyRef:
-                  name: {{ .Values.kafka.secretName }}
-                  key: user.crt
+                  name: {{ if .Values.certificate.kafka.enabled }}{{ include "bpms.certificate.kafkaSecretName" . }}{{ else }}{{ .Values.kafka.secretName }}{{ end }}
+                  key: {{ if .Values.certificate.kafka.enabled }}tls.crt{{ else }}user.crt{{ end }}
             - name: KAFKA_USER_KEYSTORE_KEY
               valueFrom:
                 secretKeyRef:
-                  name: {{ .Values.kafka.secretName }}
-                  key: user.key
+                  name: {{ if .Values.certificate.kafka.enabled }}{{ include "bpms.certificate.kafkaSecretName" . }}{{ else }}{{ .Values.kafka.secretName }}{{ end }}
+                  key: {{ if .Values.certificate.kafka.enabled }}tls.key{{ else }}user.key{{ end }}
             - name: KAFKA_CLUSTER_TRUSTSTORE
               valueFrom:
                 secretKeyRef:
-                  name: {{ .Values.kafka.secretName }}
+                  name: {{ if .Values.certificate.kafka.enabled }}{{ include "bpms.certificate.kafkaSecretName" . }}{{ else }}{{ .Values.kafka.secretName }}{{ end }}
                   key: ca.crt
+            - name: SCHEMA_REGISTRY_KEYSTORE_CERTIFICATE
+              valueFrom:
+                secretKeyRef:
+                  name: {{ if .Values.certificate.kafka.enabled }}{{ include "bpms.certificate.kafkaSecretName" . }}{{ else }}{{ .Values.kafka.schemaRegistrySecretName }}{{ end }}
+                  key: {{ if .Values.certificate.kafka.enabled }}tls.crt{{ else }}user.crt{{ end }}
+            - name: SCHEMA_REGISTRY_KEYSTORE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ if .Values.certificate.kafka.enabled }}{{ include "bpms.certificate.kafkaSecretName" . }}{{ else }}{{ .Values.kafka.schemaRegistrySecretName }}{{ end }}
+                  key: {{ if .Values.certificate.kafka.enabled }}tls.key{{ else }}user.key{{ end }}
+            - name: SCHEMA_REGISTRY_CLUSTER_TRUSTSTORE
+              valueFrom:
+                secretKeyRef:
+                  name: {{ if .Values.certificate.kafka.enabled }}{{ include "bpms.certificate.kafkaSecretName" . }}{{ else }}{{ .Values.kafka.schemaRegistrySecretName }}{{ end }}
+                  key: ca.crt
+            {{- if and .Values.config.rabbitmq.enabled .Values.config.rabbitmq.secretName }}
+            - name: RABBITMQ_ADDRESS
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.config.rabbitmq.secretName }}
+                  key: address_port
+            - name: RABBITMQ_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.config.rabbitmq.secretName }}
+                  key: username
+            - name: RABBITMQ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.config.rabbitmq.secretName }}
+                  key: password
+            {{- if .Values.config.rabbitmq.ssl.enabled }}
+            - name: RABBITMQ_CA_CERT
+              valueFrom:
+                secretKeyRef:
+                  name: {{ if .Values.certificate.rabbitmq.enabled }}{{ include "bpms.certificate.rabbitmqSecretName" . }}{{ else }}{{ .Values.config.rabbitmq.secretName }}{{ end }}
+                  key: {{ if .Values.certificate.rabbitmq.enabled }}ca.crt{{ else }}cacert{{ end }}
+            - name: RABBITMQ_CERT
+              valueFrom:
+                secretKeyRef:
+                  name: {{ if .Values.certificate.rabbitmq.enabled }}{{ include "bpms.certificate.rabbitmqSecretName" . }}{{ else }}{{ .Values.config.rabbitmq.secretName }}{{ end }}
+                  key: {{ if .Values.certificate.rabbitmq.enabled }}tls.crt{{ else }}cert{{ end }}
+            - name: RABBITMQ_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ if .Values.certificate.rabbitmq.enabled }}{{ include "bpms.certificate.rabbitmqSecretName" . }}{{ else }}{{ .Values.config.rabbitmq.secretName }}{{ end }}
+                  key: {{ if .Values.certificate.rabbitmq.enabled }}tls.key{{ else }}key{{ end }}
+            {{- end }}
+            {{- end }}
             - name: MYGOV_BIZ_CLIENT_SECRET
               valueFrom:
                 secretKeyRef:
@@ -283,15 +315,20 @@ spec:
               valueFrom:
                 secretKeyRef:
                   key: clientSecret
-                  name: {{ .Values.keycloak.systemUserClient.secretName }}
+                  name: {{ .Values.keycloak.officerSystemClient.secretName }}
             {{- end }}
             - name: KUBERNETES_NAMESPACE_CURRENT
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.namespace
-            - name: SPRING_CLOUD_BOOTSTRAP_ENABLED
-              value: 'true'
+            - name: SPRING_CONFIG_ADDITIONAL_LOCATION
+              value: "file:/app/config/main/application.yml,file:/app/config/camunda/camunda-global-system-vars.yml,optional:file:/app/config/registry-regulation/officer-roles/officer-roles.yml,optional:file:/app/config/registry-regulation/citizen-roles/citizen-roles.yml,optional:file:/app/config/registry-regulation/external-system-roles/external-system-roles.yml,optional:file:/app/config/registry-regulation/mygov-biz-roles/mygov-biz-roles.yml,optional:file:/app/config/registry-regulation/trembita-registries-configuration/trembita-registries-configuration.yml,optional:file:/app/config/registry-regulation/diia-configuration/diia-configuration.yml,optional:file:/app/config/registry-regulation/external-systems-configuration/external-systems-configuration.yml,optional:file:/app/config/registry-regulation/external-systems-endpoint-configuration/external-systems-endpoint-configuration.yml,file:/app/config/registry-regulation/notification-blacklist-configuration/notification-blacklist-configuration.yml"
           volumeMounts:
+            {{- if .Values.postgres.ssl.enabled }}
+            - name: postgres-ssl
+              mountPath: {{ .Values.postgres.ssl.mountPath | quote }}
+              readOnly: true
+            {{- end }}
             {{- with .Values.container.extraVolumeMounts }}
               {{- tpl . $ | nindent 12 }}
             {{- end }}
@@ -307,10 +344,12 @@ spec:
               mountPath: /app/config/registry-regulation/mygov-biz-roles
             - name: notification-blacklist-configuration
               mountPath: /app/config/registry-regulation/notification-blacklist-configuration
-            {{- if eq .Values.s3.transportProtocol "https" }}
-            - name: minio-cert-secret-vol
-              mountPath: /certs
+            {{- if .Values.s3.certificateAuthority.private }}
+            - name: s3-cert
+              mountPath: {{ .Values.s3.certificateAuthority.secret.mountPath }}
             {{- end }}
+            - name: external-systems-configuration
+              mountPath: /app/config/registry-regulation/external-systems-configuration
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- tpl . $ | nindent 8 }}
@@ -320,6 +359,19 @@ spec:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
       {{- end }}
       volumes:
+        {{- if .Values.postgres.ssl.enabled }}
+        - name: postgres-ssl
+          secret:
+            secretName: {{ if .Values.certificate.postgres.enabled }}{{ include "bpms.certificate.postgresSecretName" . }}{{ else }}{{ .Values.postgres.integrationSecretName }}{{ end }}
+            defaultMode: {{ .Values.postgres.ssl.defaultMode }}
+            items:
+              - key: {{ if .Values.certificate.postgres.enabled }}ca.crt{{ else }}cacert{{ end }}
+                path: {{ .Values.postgres.ssl.caFile | quote }}
+              - key: {{ if .Values.certificate.postgres.enabled }}tls.crt{{ else }}cert{{ end }}
+                path: {{ .Values.postgres.ssl.certFile | quote }}
+              - key: {{ if .Values.certificate.postgres.enabled }}key.der{{ else }}key_der{{ end }}
+                path: {{ .Values.postgres.ssl.keyFile | quote }}
+        {{- end }}
         {{- with .Values.container.extraVolumes }}
           {{- tpl . $ | nindent 8 }}
         {{- end }}
@@ -345,11 +397,15 @@ spec:
         - name: update-history-level
           configMap:
             name: update-history-level
-        {{- if eq .Values.s3.transportProtocol "https" }}
-        - name: minio-cert-secret-vol
+        {{- if .Values.s3.certificateAuthority.private }}
+        - name: s3-cert
           secret:
-            secretName: {{ .Values.s3.certSecretName }}
+            secretName: {{ .Values.s3.certificateAuthority.secret.name }}
             items:
-              - key: {{ .Values.s3.certSecretKey }}
-                path: public.crt
+              - key: {{ .Values.s3.certificateAuthority.secret.key }}
+                path: ca.crt
         {{- end }}
+        - name: external-systems-configuration
+          configMap:
+            name: external-systems-configuration
+            optional: true

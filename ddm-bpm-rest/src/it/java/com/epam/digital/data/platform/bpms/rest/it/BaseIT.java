@@ -16,20 +16,13 @@
 
 package com.epam.digital.data.platform.bpms.rest.it;
 
-import static org.camunda.bpm.engine.authorization.Authorization.AUTH_TYPE_GRANT;
-
 import com.epam.digital.data.platform.starter.security.SystemRole;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.io.ByteStreams;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.client.Client;
 import jakarta.ws.rs.client.Entity;
 import jakarta.ws.rs.core.MediaType;
-import java.io.IOException;
-import java.util.Objects;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
+import lombok.extern.slf4j.Slf4j;
 import org.camunda.bpm.engine.AuthorizationService;
 import org.camunda.bpm.engine.HistoryService;
 import org.camunda.bpm.engine.ProcessEngine;
@@ -52,13 +45,21 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.util.CollectionUtils;
+import tools.jackson.databind.ObjectMapper;
+
+import java.io.IOException;
+import java.util.Objects;
+import java.util.stream.Stream;
+
+import static org.camunda.bpm.engine.authorization.Authorization.AUTH_TYPE_GRANT;
 
 @ActiveProfiles("test")
 @ExtendWith(SpringExtension.class)
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
+@Slf4j
 public abstract class BaseIT {
 
-  protected final String TOKEN_HEADER = "x-access-token";
+  protected static final String TOKEN_HEADER = "x-access-token";
 
   @Inject
   protected TaskService taskService;
@@ -96,7 +97,7 @@ public abstract class BaseIT {
     var processInstanceIds = historyService.createHistoricProcessInstanceQuery()
         .list().stream()
         .map(HistoricProcessInstance::getId)
-        .collect(Collectors.toList());
+        .toList();
     if (processInstanceIds.isEmpty()) {
       return;
     }
@@ -105,17 +106,15 @@ public abstract class BaseIT {
     historyService.deleteHistoricProcessInstancesIfExists(processInstanceIds);
   }
 
-  protected <T> T getForObject(String url, Class<T> targetClass) throws IOException {
+  protected <T> T getForObject(String url, Class<T> targetClass) {
     return this.getForObject(url, targetClass, validAccessToken);
   }
 
-  protected <T> T postForObject(String url, String body, Class<T> targetClass)
-      throws JsonProcessingException {
+  protected <T> T postForObject(String url, String body, Class<T> targetClass) {
     return this.postForObject(url, body, targetClass, validAccessToken);
   }
 
-  protected <T> T getForObject(String url, Class<T> targetClass, String accessToken)
-      throws IOException {
+  protected <T> T getForObject(String url, Class<T> targetClass, String accessToken) {
     String jsonResponse = jerseyClient
         .target(String.format("http://localhost:%d/%s", port, url))
         .request(MediaType.APPLICATION_JSON)
@@ -125,13 +124,14 @@ public abstract class BaseIT {
   }
 
 
-  protected <T> T postForObject(String url, String body, Class<T> targetClass, String accessToken)
-      throws JsonProcessingException {
+  protected <T> T postForObject(String url, String body, Class<T> targetClass, String accessToken) {
     String jsonResponse = jerseyClient.target(String.format("http://localhost:%d/%s", port, url))
         .request()
         .header(TOKEN_HEADER, accessToken)
         .post(Entity.entity(body, MediaType.APPLICATION_JSON))
         .readEntity(String.class);
+    log.info("Request: {}", body);
+    log.info("Response: {}", jsonResponse);
     return objectMapper.readValue(jsonResponse, targetClass);
   }
 

@@ -21,7 +21,7 @@ import com.epam.digital.data.platform.bpms.extension.exception.CamundaMessageExc
 import java.util.Objects;
 import org.camunda.bpm.engine.delegate.DelegateExecution;
 import org.camunda.bpm.model.bpmn.instance.MessageEventDefinition;
-import org.springframework.lang.NonNull;
+import org.jspecify.annotations.NonNull;
 
 /**
  * Base class that is used for common messaging functions and variables

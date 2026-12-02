@@ -18,11 +18,13 @@ package com.epam.digital.data.platform.bpms.extension.it.config;
 
 import com.epam.digital.data.platform.notification.dto.UserNotificationMessageDto;
 import lombok.AllArgsConstructor;
+import lombok.Getter;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
 
+@Getter
 @AllArgsConstructor
 @Component
 public class SendNotificationListener {
@@ -38,7 +40,4 @@ public class SendNotificationListener {
     storage.put(input.getContext().getBusinessProcessInstanceId(), input);
   }
 
-  public Map<String, UserNotificationMessageDto> getStorage() {
-    return storage;
-  }
 }

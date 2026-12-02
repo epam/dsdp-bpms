@@ -27,5 +27,6 @@ public class CompleteActivityDto {
   private String activityDefinitionId;
   private String completerUserName;
   private String completerAccessToken;
-  private String expectedFormData;
+  @Builder.Default
+  private String expectedFormData = "";
 }

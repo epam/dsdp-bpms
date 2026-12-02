@@ -5,7 +5,6 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 ddm-bpm/src/main/resources/openapi/
-docker-local/redis/sentinel.conf
 
 ### STS ###
 .apt_generated

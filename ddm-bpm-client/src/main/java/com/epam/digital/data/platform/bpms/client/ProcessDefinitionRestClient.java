@@ -16,19 +16,20 @@
 
 package com.epam.digital.data.platform.bpms.client;
 
+import com.epam.digital.data.platform.bpms.api.dto.CountResultDto;
 import com.epam.digital.data.platform.bpms.api.dto.DdmProcessDefinitionDto;
 import com.epam.digital.data.platform.bpms.api.dto.DdmProcessDefinitionQueryDto;
+import com.epam.digital.data.platform.bpms.api.dto.FormDto;
+import com.epam.digital.data.platform.bpms.api.dto.ProcessDefinitionDto;
+import com.epam.digital.data.platform.bpms.api.dto.ProcessInstanceDto;
+import com.epam.digital.data.platform.bpms.api.dto.ProcessInstanceWithVariablesDto;
+import com.epam.digital.data.platform.bpms.api.dto.StartProcessInstanceDto;
+import com.epam.digital.data.platform.bpms.client.exception.AuthorizationException;
 import com.epam.digital.data.platform.bpms.client.exception.ClientValidationException;
 import com.epam.digital.data.platform.bpms.client.exception.ProcessDefinitionNotFoundException;
 import feign.error.ErrorCodes;
 import feign.error.ErrorHandling;
 import java.util.List;
-import org.camunda.bpm.engine.rest.dto.CountResultDto;
-import org.camunda.bpm.engine.rest.dto.repository.ProcessDefinitionDto;
-import org.camunda.bpm.engine.rest.dto.runtime.ProcessInstanceDto;
-import org.camunda.bpm.engine.rest.dto.runtime.ProcessInstanceWithVariablesDto;
-import org.camunda.bpm.engine.rest.dto.runtime.StartProcessInstanceDto;
-import org.camunda.bpm.engine.rest.dto.task.FormDto;
 import org.springframework.cloud.openfeign.CollectionFormat;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.cloud.openfeign.SpringQueryMap;
@@ -88,6 +89,7 @@ public interface ProcessDefinitionRestClient extends BaseFeignClient {
    */
   @GetMapping("/extended/process-definition/key/{key}")
   @ErrorHandling(codeSpecific = {
+      @ErrorCodes(codes = {403}, generate = AuthorizationException.class),
       @ErrorCodes(codes = {404}, generate = ProcessDefinitionNotFoundException.class)
   })
   DdmProcessDefinitionDto getProcessDefinitionByKey(@PathVariable("key") String key);

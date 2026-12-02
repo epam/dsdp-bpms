@@ -43,7 +43,8 @@ public class GetStartFormKeysCmd implements Command<Map<String, String>> {
   private final Set<String> processDefinitionIds;
 
   public GetStartFormKeysCmd(Set<String> processDefinitionIds) {
-    this.processDefinitionIds = processDefinitionIds == null ? Collections.emptySet() : Set.copyOf(processDefinitionIds);
+    this.processDefinitionIds = processDefinitionIds == null ? Collections.emptySet() :
+        Set.copyOf(processDefinitionIds);
   }
 
   @Override
@@ -85,7 +86,8 @@ public class GetStartFormKeysCmd implements Command<Map<String, String>> {
       deploymentCache.resolveProcessDefinition(processDefinitionEntity);
       return true;
     } catch (NullValueException ex) {
-      log.warn("ProcessDefinition with specified ProcessDefinitionId {} is not presented in cache", processDefinitionEntity.getId(), ex);
+      log.warn("ProcessDefinition with specified ProcessDefinitionId {} is not presented in cache",
+          processDefinitionEntity.getId(), ex);
       return false;
     }
   }

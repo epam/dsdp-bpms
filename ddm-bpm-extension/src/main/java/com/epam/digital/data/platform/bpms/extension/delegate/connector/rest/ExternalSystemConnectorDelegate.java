@@ -199,7 +199,7 @@ public class ExternalSystemConnectorDelegate extends BaseRestTemplateConnectorDe
           .pathSegment(partnerToken)
           .build().toUri();
     } else {
-      concatenatedUrl = UriComponentsBuilder.fromHttpUrl(authUrl)
+      concatenatedUrl = UriComponentsBuilder.fromUriString(authUrl)
           .pathSegment(partnerToken)
           .build().toUri();
     }

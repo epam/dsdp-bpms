@@ -18,11 +18,12 @@ package com.epam.digital.data.platform.bpm.it.config;
 
 import com.epam.digital.data.platform.bpm.it.util.WireMockUtil;
 import com.github.tomakehurst.wiremock.WireMockServer;
-import java.net.MalformedURLException;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import java.net.MalformedURLException;
 
 @Configuration
 public class WireMockConfig {
@@ -38,13 +39,6 @@ public class WireMockConfig {
   @Qualifier("userSettingsWireMock")
   public WireMockServer userSettingsWireMock(
       @Value("${user-settings-service.url}") String urlStr)
-      throws MalformedURLException {
-    return WireMockUtil.createAndStartMockServerForUrl(urlStr);
-  }
-
-  @Bean(destroyMethod = "stop")
-  @Qualifier("digitalSignatureMockServer")
-  public WireMockServer digitalSignatureMockServer(@Value("${dso.url}") String urlStr)
       throws MalformedURLException {
     return WireMockUtil.createAndStartMockServerForUrl(urlStr);
   }

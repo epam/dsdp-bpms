@@ -18,7 +18,7 @@ package com.epam.digital.data.platform.dataaccessor.named;
 
 import com.epam.digital.data.platform.dataaccessor.utils.TestVariableScope;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Test implementation of {@link NamedVariableReadAccessor} over test variable scope.
@@ -35,23 +35,23 @@ class TestNamedVariableReadAccessor<T> implements NamedVariableReadAccessor<T> {
   @Override
   @SuppressWarnings("unchecked")
   public T get() {
-    if (testVariableScope.getTransientVariables().containsKey(name)) {
-      return (T) testVariableScope.getTransientVariables().get(name);
+    if (testVariableScope.transientVariables().containsKey(name)) {
+      return (T) testVariableScope.transientVariables().get(name);
     }
-    if (testVariableScope.getLocalVariables().containsKey(name)) {
-      return (T) testVariableScope.getLocalVariables().get(name);
+    if (testVariableScope.localVariables().containsKey(name)) {
+      return (T) testVariableScope.localVariables().get(name);
     }
-    return (T) testVariableScope.getGlobalVariables().get(name);
+    return (T) testVariableScope.globalVariables().get(name);
   }
 
   @Nullable
   @Override
   @SuppressWarnings("unchecked")
   public T getLocal() {
-    if (testVariableScope.getTransientVariables().containsKey(name)) {
-      return (T) testVariableScope.getTransientVariables().get(name);
+    if (testVariableScope.transientVariables().containsKey(name)) {
+      return (T) testVariableScope.transientVariables().get(name);
     }
-    return (T) testVariableScope.getLocalVariables().get(name);
+    return (T) testVariableScope.localVariables().get(name);
   }
 
   @Override

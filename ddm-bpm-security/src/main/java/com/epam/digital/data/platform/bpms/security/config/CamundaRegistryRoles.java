@@ -47,6 +47,8 @@ public class CamundaRegistryRoles {
   @Setter
   private RegistryRolesDto externalSystem;
   @Setter
+  private RegistryRolesDto mygovBiz;
+  @Setter
   @Value("${camunda.admin-group-id:camunda-admin}")
   private String camundaAdminRole;
 
@@ -58,13 +60,14 @@ public class CamundaRegistryRoles {
     var officerStream = getRoleNameStream(officer);
     var citizenStream = getRoleNameStream(citizen);
     var externalSystemStream = getRoleNameStream(externalSystem);
+    var mygovBizStream = getRoleNameStream(mygovBiz);
     var camundaAdminStream = Stream.of(camundaAdminRole);
     var systemRolesStream = Stream.of(SystemRole.getRoleNames());
     var platformRolesStream = Stream.of(KeycloakPlatformRole.values())
         .map(KeycloakPlatformRole::getName);
 
     this.availableAuthorizedRoles = Stream.of(officerStream, citizenStream, externalSystemStream,
-            camundaAdminStream, systemRolesStream, platformRolesStream)
+            camundaAdminStream, systemRolesStream, platformRolesStream, mygovBizStream)
         .flatMap(Function.identity())
         .collect(Collectors.toUnmodifiableSet());
   }

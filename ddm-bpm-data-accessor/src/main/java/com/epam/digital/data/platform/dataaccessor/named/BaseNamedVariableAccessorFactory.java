@@ -18,7 +18,7 @@ package com.epam.digital.data.platform.dataaccessor.named;
 
 import com.epam.digital.data.platform.dataaccessor.VariableAccessorFactory;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.NonNull;
+import org.jspecify.annotations.NonNull;
 
 /**
  * Base implementation of {@link NamedVariableAccessorFactory} Spring bean that creates {@link

@@ -37,7 +37,7 @@ public class TestVariableAccessorFactory implements VariableAccessorFactory {
   public VariableAccessor from(@NonNull DelegateExecution delegateExecution) {
     Assertions.assertThat(delegateExecution).withFailMessage(
             "Passed different delegateExecution to variableAccessor then test variable scope were created with.")
-        .isSameAs(testVariableScope.getDelegateExecution());
+        .isSameAs(testVariableScope.delegateExecution());
     return new TestVariableAccessor(testVariableScope);
   }
 }

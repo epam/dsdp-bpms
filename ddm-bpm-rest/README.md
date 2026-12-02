@@ -27,8 +27,6 @@
 
 * `com.epam.digital.data.platform.bpms.rest.controller.ProcessDefinitionController` - for accessing
   extended process definitions;
-* `com.epam.digital.data.platform.bpms.rest.controller.ProcessInstanceController` - for accessing
-  extended process instances;
 * `com.epam.digital.data.platform.bpms.rest.controller.TaskController` - for getting extended user
   tasks;
 * `com.epam.digital.data.platform.bpms.rest.controller.ExtendedAuthorizationController` - for

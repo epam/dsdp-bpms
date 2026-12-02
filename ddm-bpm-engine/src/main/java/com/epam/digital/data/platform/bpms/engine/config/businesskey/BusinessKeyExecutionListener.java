@@ -16,10 +16,6 @@
 
 package com.epam.digital.data.platform.bpms.engine.config.businesskey;
 
-import java.util.Collection;
-import java.util.List;
-import java.util.Optional;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.camunda.bpm.engine.delegate.DelegateExecution;
@@ -30,6 +26,10 @@ import org.camunda.bpm.model.bpmn.impl.instance.ActivityImpl;
 import org.camunda.bpm.model.bpmn.instance.ExtensionElements;
 import org.camunda.bpm.model.bpmn.instance.camunda.CamundaProperties;
 import org.camunda.bpm.model.bpmn.instance.camunda.CamundaProperty;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
 
 /**
  * Implementation of {@link ExecutionListener} that is used for setting business key for business
@@ -74,7 +74,7 @@ public class BusinessKeyExecutionListener implements ExecutionListener {
           BUSINESS_KEY_EXPRESSION_EXTENSION_ATTRIBUTE, execution.getProcessDefinitionId());
       return Optional.empty();
     }
-    return Optional.of(businessKeyExpressions.get(0).getCamundaValue());
+    return Optional.of(businessKeyExpressions.getFirst().getCamundaValue());
   }
 
   /**
@@ -96,7 +96,7 @@ public class BusinessKeyExecutionListener implements ExecutionListener {
         .flatMap(Collection::stream)
         .filter(property -> BUSINESS_KEY_EXPRESSION_EXTENSION_ATTRIBUTE
             .equals(property.getCamundaName()))
-        .collect(Collectors.toList());
+        .toList();
   }
 
   private String evaluateExpression(String expressionStr, DelegateExecution execution) {
@@ -120,7 +120,7 @@ public class BusinessKeyExecutionListener implements ExecutionListener {
     try {
       return Optional.ofNullable(expression.getValue(execution, execution));
     } catch (RuntimeException e) {
-      log.info("Couldn't resolve an expression on {} business process. Cause: {}",
+      log.warn("Couldn't resolve an expression on {} business process. Cause: {}",
           execution.getProcessDefinitionId(), e.getMessage(), e);
       return Optional.empty();
     }

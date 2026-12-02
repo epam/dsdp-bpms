@@ -21,7 +21,7 @@ import io.micrometer.core.instrument.binder.MeterBinder;
 import lombok.RequiredArgsConstructor;
 import org.camunda.bpm.engine.rest.impl.FetchAndLockContextListener;
 import org.camunda.bpm.engine.rest.impl.FetchAndLockHandlerImpl;
-import org.springframework.lang.NonNull;
+import org.jspecify.annotations.NonNull;
 
 @RequiredArgsConstructor
 public class FetchAndLockHandlerMeterBinder implements MeterBinder {

@@ -24,11 +24,6 @@ import com.nimbusds.jose.jwk.Curve;
 import com.nimbusds.jose.jwk.gen.ECKeyGenerator;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
-import java.sql.Date;
-import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
-import java.util.UUID;
 import lombok.SneakyThrows;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,11 +34,17 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.Spy;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
-import org.springframework.test.context.junit.jupiter.SpringExtension;
 
-@ExtendWith(SpringExtension.class)
+import java.sql.Date;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.UUID;
+
+@ExtendWith(MockitoExtension.class)
 @DisplayName("TokenCacheService#getCachedTokenOrElse")
 class TokenCacheServiceTest {
 
@@ -61,7 +62,7 @@ class TokenCacheServiceTest {
 
   @BeforeEach
   void setUp() {
-    Mockito.doReturn(cache).when(cacheManager).getCache(CACHE_NAME);
+    Mockito.lenient().doReturn(cache).when(cacheManager).getCache(CACHE_NAME);
   }
 
   @DisplayName("should return cached token if its expired")
@@ -107,8 +108,6 @@ class TokenCacheServiceTest {
   void testNoCachedToken() {
     var expectedJWT = generateJWT(LocalDateTime.of(2023, 3, 30, 14, 16, 5));
     Mockito.doReturn(null).when(cache).get(SERVICE_NAME, String.class);
-    Mockito.doReturn(Date.from(LocalDateTime.of(2023, 3, 30, 14, 13, 55).toInstant(ZoneOffset.UTC)))
-        .when(tokenCacheService).getCurrentDatePlusFiveSeconds();
 
     var actualJWT = tokenCacheService.getCachedTokenOrElse(CACHE_NAME, SERVICE_NAME,
         () -> expectedJWT);
@@ -125,8 +124,6 @@ class TokenCacheServiceTest {
   void testCachedTokenImpossibleToParse() {
     var expectedJWT = generateJWT(LocalDateTime.of(2023, 3, 30, 14, 16, 5));
     Mockito.doReturn("some unparsable token").when(cache).get(SERVICE_NAME, String.class);
-    Mockito.doReturn(Date.from(LocalDateTime.of(2023, 3, 30, 14, 13, 55).toInstant(ZoneOffset.UTC)))
-        .when(tokenCacheService).getCurrentDatePlusFiveSeconds();
 
     var actualJWT = tokenCacheService.getCachedTokenOrElse(CACHE_NAME, SERVICE_NAME,
         () -> expectedJWT);

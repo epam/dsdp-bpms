@@ -16,30 +16,31 @@
 
 package com.epam.digital.data.platform.bpm.it.bpmn;
 
-import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
-import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assertThat;
-import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.historyService;
-
+import com.epam.digital.data.platform.bpm.it.BaseBpmnIT;
 import com.epam.digital.data.platform.bpm.it.builder.StubData;
 import com.epam.digital.data.platform.bpm.it.dto.AssertWaitingActivityDto;
 import com.epam.digital.data.platform.bpm.it.dto.CompleteActivityDto;
 import com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil;
 import com.epam.digital.data.platform.dataaccessor.sysvar.ProcessCompletionResultVariable;
 import com.epam.digital.data.platform.dataaccessor.sysvar.StartFormCephKeyVariable;
-import java.io.IOException;
-import java.util.Map;
 import org.assertj.core.api.Assertions;
 import org.camunda.bpm.engine.test.Deployment;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 
-public class CreateAppPrimaryBpmnIT extends BaseBpmnIT {
+import java.util.Map;
+
+import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
+import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assertThat;
+import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.historyService;
+
+class CreateAppPrimaryBpmnIT extends BaseBpmnIT {
 
   private static final String PROCESS_DEFINITION_KEY = "create-app-primary";
 
   @Test
   @Deployment(resources = {"bpmn/create-app-primary.bpmn", "bpmn/system-signature-bp.bpmn"})
-  public void testAdditionHappyPass_accreditationFlagIsTrue() throws IOException {
+  void testAdditionHappyPass_accreditationFlagIsTrue() {
     var labId = "bb652d3f-a36f-465a-b7ba-232a5a1680c5";
     stubSearchSubjects("/xml/create-app/searchSubjectsActiveResponse.xml");
     stubDataFactoryRequest(StubData.builder()
@@ -76,12 +77,6 @@ public class CreateAppPrimaryBpmnIT extends BaseBpmnIT {
         .resource("laboratory")
         .resourceId(labId)
         .response("/json/create-app/data-factory/findLaboratoryResponse.json")
-        .build());
-    stubDigitalSignatureRequest(StubData.builder()
-        .httpMethod(HttpMethod.POST)
-        .headers(Map.of("X-Access-Token", testUserToken))
-        .requestBody("/json/create-app/dso/primaryIncludeSystemSignatureRequest.json")
-        .response("{\"signature\": \"test\"}")
         .build());
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
@@ -223,19 +218,13 @@ public class CreateAppPrimaryBpmnIT extends BaseBpmnIT {
         .list();
     Assertions.assertThat(processInstances).hasSize(1);
 
-    var systemSignatureCephKey = "lowcode_" + processInstanceId + "_" +
-        processInstances.get(0).getId() + "_system_signature_ceph_key";
-    addExpectedVariable("system_signature_ceph_key", systemSignatureCephKey);
-
-    assertSystemSignature(processInstanceId, "system_signature_ceph_key",
-        "/json/create-app/dso/primaryIncludeSystemSignatureCephContent.json");
     assertThat(processInstance).isEnded();
     assertThat(processInstance).variables().containsAllEntriesOf(expectedVariablesMap);
   }
 
   @Test
   @Deployment(resources = {"bpmn/create-app-primary.bpmn", "bpmn/system-signature-bp.bpmn"})
-  public void testDenyingHappyPass_accreditationFlagIsTrue() throws IOException {
+  void testDenyingHappyPass_accreditationFlagIsTrue() {
     var labId = "bb652d3f-a36f-465a-b7ba-232a5a1680c5";
     stubSearchSubjects("/xml/create-app/searchSubjectsDisabledResponse.xml");
     stubDataFactoryRequest(StubData.builder()
@@ -266,12 +255,6 @@ public class CreateAppPrimaryBpmnIT extends BaseBpmnIT {
         .requestBody("{\"constantCode\":\"ADD\"}")
         .response("/json/create-app/data-factory/applicationTypeResponse.json")
         .build());
-    stubDigitalSignatureRequest(StubData.builder()
-        .httpMethod(HttpMethod.POST)
-        .headers(Map.of("X-Access-Token", testUserToken))
-        .requestBody("/json/create-app/dso/primaryDenySystemSignatureRequest.json")
-        .response("{\"signature\": \"test\"}")
-        .build());
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
         .headers(Map.of("X-Access-Token", testUserToken))
@@ -281,7 +264,6 @@ public class CreateAppPrimaryBpmnIT extends BaseBpmnIT {
         .build());
 
     var data = deserializeFormData("/json/create-app/form-data/start_event.json");
-    data.setAccessToken(testUserToken);
     var processInstanceId = startProcessInstanceWithStartFormAndGetId(PROCESS_DEFINITION_KEY,
         testUserToken, data);
     var processInstance = processInstance(processInstanceId);
@@ -427,20 +409,13 @@ public class CreateAppPrimaryBpmnIT extends BaseBpmnIT {
         .list();
     Assertions.assertThat(processInstances).hasSize(1);
 
-    var systemSignatureCephKey = "lowcode_" + processInstanceId + "_" +
-        processInstances.get(0).getId() + "_system_signature_ceph_key";
-    addExpectedVariable("system_signature_ceph_key", systemSignatureCephKey);
-
-    assertSystemSignature(processInstanceId, "system_signature_ceph_key",
-        "/json/create-app/dso/primaryDenySystemSignatureCephContent.json");
-
     assertThat(processInstance).isEnded();
     assertThat(processInstance).variables().containsAllEntriesOf(expectedVariablesMap);
   }
 
   @Test
   @Deployment(resources = "bpmn/create-app-primary.bpmn")
-  public void testValidationError() throws IOException {
+  void testValidationError() {
     var labId = "bb652d3f-a36f-465a-b7ba-232a5a1680c5";
     stubSearchSubjects("/xml/create-app/searchSubjectsActiveResponse.xml");
     stubDataFactoryRequest(StubData.builder()
@@ -492,14 +467,14 @@ public class CreateAppPrimaryBpmnIT extends BaseBpmnIT {
 
     var errors = resultMap.get("details").get("errors");
     Assertions.assertThat(errors).hasSize(1);
-    Assertions.assertThat(errors.get(0)).contains(Map.entry("field", "laboratory"),
+    Assertions.assertThat(errors.getFirst()).contains(Map.entry("field", "laboratory"),
         Map.entry("message", "Додайте кадровий склад до лабораторії"),
         Map.entry("value", labId));
   }
 
   @Test
   @Deployment(resources = "bpmn/create-app-primary.bpmn")
-  public void testNoAccreditationFlag() throws IOException {
+  void testNoAccreditationFlag() {
     var labId = "bb652d3f-a36f-465a-b7ba-232a5a1680c5";
     stubSearchSubjects("/xml/create-app/searchSubjectsActiveResponse.xml");
     stubDataFactoryRequest(StubData.builder()
@@ -566,7 +541,7 @@ public class CreateAppPrimaryBpmnIT extends BaseBpmnIT {
 
   @Test
   @Deployment(resources = "bpmn/create-app-primary.bpmn")
-  public void testAppAlreadyCreated() throws IOException {
+  void testAppAlreadyCreated() {
     var labId = "bb652d3f-a36f-465a-b7ba-232a5a1680c5";
     stubSearchSubjects("/xml/create-app/searchSubjectsActiveResponse.xml");
     stubDataFactoryRequest(StubData.builder()
@@ -604,14 +579,14 @@ public class CreateAppPrimaryBpmnIT extends BaseBpmnIT {
 
     var errors = resultMap.get("details").get("errors");
     Assertions.assertThat(errors).hasSize(1);
-    Assertions.assertThat(errors.get(0)).contains(Map.entry("field", "laboratory"),
+    Assertions.assertThat(errors.getFirst()).contains(Map.entry("field", "laboratory"),
         Map.entry("message", "Заява на первинне внесення вже створена"),
         Map.entry("value", labId));
   }
 
   @Test
   @Deployment(resources = "bpmn/create-app-primary.bpmn")
-  public void testSubjectIsDisabledButNoErrors() throws IOException {
+  void testSubjectIsDisabledButNoErrors() {
     var labId = "bb652d3f-a36f-465a-b7ba-232a5a1680c5";
     stubSearchSubjects("/xml/create-app/searchSubjectsDisabledResponse.xml");
     stubDataFactoryRequest(StubData.builder()
@@ -630,7 +605,6 @@ public class CreateAppPrimaryBpmnIT extends BaseBpmnIT {
         .build());
 
     var data = deserializeFormData("/json/create-app/form-data/start_event.json");
-    data.setAccessToken(testUserToken);
     var processInstanceId = startProcessInstanceWithStartFormAndGetId(PROCESS_DEFINITION_KEY,
         testUserToken, data);
 
@@ -710,7 +684,7 @@ public class CreateAppPrimaryBpmnIT extends BaseBpmnIT {
 
     var errors = result.get("details").get("errors");
     Assertions.assertThat(errors).hasSize(1);
-    Assertions.assertThat(errors.get(0)).contains(Map.entry("field", "errorCheckFlag"),
+    Assertions.assertThat(errors.getFirst()).contains(Map.entry("field", "errorCheckFlag"),
         Map.entry("message",
             "Статус суб'єкта в ЄДР \"Скаcовано\" або \"Припинено\", оберіть відповідну причину відмови"),
         Map.entry("value", "false"));

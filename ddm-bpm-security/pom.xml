@@ -37,7 +37,7 @@
     <!-- BPMS module dependencies -->
     <dependency>
       <groupId>com.epam.digital.data.platform</groupId>
-      <artifactId>ddm-bpm-engine</artifactId>
+      <artifactId>ddm-bpm-engine-extension</artifactId>
     </dependency>
 
     <!-- DDM Libraries -->
@@ -54,6 +54,7 @@
     <dependency>
       <groupId>org.projectlombok</groupId>
       <artifactId>lombok</artifactId>
+      <scope>provided</scope>
     </dependency>
 
     <!-- Testing dependencies -->

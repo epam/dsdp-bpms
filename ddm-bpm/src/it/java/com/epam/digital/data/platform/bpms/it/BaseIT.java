@@ -21,9 +21,7 @@ import static org.camunda.bpm.engine.authorization.Authorization.AUTH_TYPE_GRANT
 import com.epam.digital.data.platform.bpms.it.config.ExternalContextConfig;
 import com.epam.digital.data.platform.bpms.it.util.TestUtils;
 import com.epam.digital.data.platform.starter.security.SystemRole;
-import com.epam.digital.data.platform.storage.form.service.ApplicationContextService;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.epam.digital.data.platform.storage.context.service.ApplicationContextService;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.google.common.io.ByteStreams;
 import jakarta.inject.Inject;
@@ -57,15 +55,16 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.util.CollectionUtils;
+import tools.jackson.databind.ObjectMapper;
 
 @ActiveProfiles("test")
 @ExtendWith(SpringExtension.class)
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
-@EmbeddedKafka(count = 3)
+@EmbeddedKafka
 @Import(ExternalContextConfig.class)
 public abstract class BaseIT {
 
-  protected final String TOKEN_HEADER = "x-access-token";
+  protected static final String TOKEN_HEADER = "x-access-token";
 
   @Inject
   protected RuntimeService runtimeService;
@@ -104,13 +103,11 @@ public abstract class BaseIT {
     identityService.setAuthentication("testUser", List.of("camunda-admin"));
   }
 
-  protected <T> T postForObject(String url, String body, Class<T> targetClass)
-      throws JsonProcessingException {
+  protected <T> T postForObject(String url, String body, Class<T> targetClass) {
     return this.postForObject(url, body, targetClass, validAccessToken);
   }
 
-  protected <T> T getForObject(String url, Class<T> targetClass, String accessToken)
-      throws IOException {
+  protected <T> T getForObject(String url, Class<T> targetClass, String accessToken) {
     String jsonResponse = jerseyClient
         .target(String.format("http://localhost:%d/%s", port, url))
         .request(MediaType.APPLICATION_JSON)
@@ -119,8 +116,7 @@ public abstract class BaseIT {
     return objectMapper.readValue(jsonResponse, targetClass);
   }
 
-  protected <T> T postForObject(String url, String body, Class<T> targetClass, String accessToken)
-      throws JsonProcessingException {
+  protected <T> T postForObject(String url, String body, Class<T> targetClass, String accessToken) {
     String jsonResponse = jerseyClient.target(String.format("http://localhost:%d/%s", port, url))
         .request()
         .header(TOKEN_HEADER, accessToken)

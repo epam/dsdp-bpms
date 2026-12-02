@@ -16,7 +16,7 @@
 
 package com.epam.digital.data.platform.dataaccessor.named;
 
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Class that is used for write accessing the variable with predefined name on variable storage

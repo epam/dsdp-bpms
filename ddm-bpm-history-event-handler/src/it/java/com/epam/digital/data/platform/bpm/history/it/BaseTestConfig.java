@@ -24,7 +24,6 @@ import static org.mockito.Mockito.mock;
 import com.epam.digital.data.platform.bpms.extension.delegate.UserDataValidationErrorDelegate;
 import com.epam.digital.data.platform.bpms.security.CamundaImpersonation;
 import com.epam.digital.data.platform.bpms.security.CamundaImpersonationFactory;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Optional;
 import java.util.function.Supplier;
 import org.springframework.beans.factory.config.CustomScopeConfigurer;
@@ -32,6 +31,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.support.SimpleThreadScope;
 import org.springframework.web.context.WebApplicationContext;
+import tools.jackson.databind.ObjectMapper;
 
 @Configuration
 public class BaseTestConfig {

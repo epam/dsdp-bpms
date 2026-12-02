@@ -30,10 +30,10 @@ import com.epam.digital.data.platform.dataaccessor.named.NamedVariableAccessor;
 import com.epam.digital.data.platform.datafactory.excerpt.client.ExcerptFeignClient;
 import com.epam.digital.data.platform.datafactory.feign.model.response.ConnectorResponse;
 import com.epam.digital.data.platform.excerpt.model.ExcerptEventDto;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.base.Strings;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * The class represents an implementation of {@link BaseJavaDelegate} that is used for excerpt
@@ -96,7 +96,8 @@ public class ExcerptConnectorGenerateDelegate extends BaseJavaDelegate {
             .processExecutionHttpHeaders()
             .digitalSignatureHttpHeaders()
             .accessTokenHeader()
-            .build();
+            .build()
+            .toSingleValueMap();
     log.debug("Start generating excerpt");
     var response =
         excerptFeignClient.performPost(objectMapper.writeValueAsString(requestBody), headers);

@@ -16,17 +16,16 @@
 
 package com.epam.digital.data.platform.bpms.extension.it;
 
+import com.epam.digital.data.platform.bpms.extension.audit.BpmsAuditFacade;
 import com.epam.digital.data.platform.bpms.extension.it.builder.StubData;
 import com.epam.digital.data.platform.bpms.extension.it.config.ExternalContextConfig;
 import com.epam.digital.data.platform.bpms.extension.it.util.TestUtils;
 import com.epam.digital.data.platform.storage.form.dto.FormDataDto;
-import com.epam.digital.data.platform.storage.form.model.ApplicationStepInfo;
-import com.epam.digital.data.platform.storage.form.service.ApplicationContextService;
+import com.epam.digital.data.platform.model.ApplicationStepInfo;
+import com.epam.digital.data.platform.storage.context.service.ApplicationContextService;
+import com.epam.digital.data.platform.storage.form.impl.FormDataKeyProviderImpl;
 import com.epam.digital.data.platform.storage.form.service.FormDataKeyProvider;
-import com.epam.digital.data.platform.storage.form.service.FormDataKeyProviderImpl;
 import com.epam.digital.data.platform.storage.message.service.MessagePayloadStorageService;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.client.MappingBuilder;
 import com.google.common.io.ByteStreams;
@@ -43,6 +42,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.context.annotation.Import;
@@ -52,6 +52,8 @@ import org.springframework.kafka.test.context.EmbeddedKafka;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.web.util.UriComponentsBuilder;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.util.Locale;
@@ -65,18 +67,20 @@ import static com.github.tomakehurst.wiremock.client.WireMock.equalToJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.put;
-import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 
 @ActiveProfiles("test")
 @ExtendWith(SpringExtension.class)
 @EnableFeignClients
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
-@EmbeddedKafka(count = 3)
+@EmbeddedKafka
 @Import(ExternalContextConfig.class)
 public abstract class BaseIT {
 
   protected static final String EXCERPT_SERVICE_MOCK_SERVER = "/excerpt-mock-service";
+
+  @MockitoSpyBean
+  protected BpmsAuditFacade bpmsAuditFacade;
 
   @Inject
   protected RuntimeService runtimeService;
@@ -110,6 +114,8 @@ public abstract class BaseIT {
   protected String citizenRealm;
   @Value("${keycloak.officer.realm}")
   protected String officerRealm;
+  @Value("${keycloak.system-user.realm}")
+  protected String systemRealm;
 
   protected static String validAccessToken;
 
@@ -126,7 +132,8 @@ public abstract class BaseIT {
         processInstance -> runtimeService
             .deleteProcessInstance(processInstance.getId(), "test clear"));
     formDataKeyProvider = new FormDataKeyProviderImpl();
-    LocaleContextHolder.setLocale(new Locale("uk"));
+    LocaleContextHolder.setLocale(Locale.of("uk"));
+    mockConnectToKeycloak(systemRealm);
   }
 
   protected void completeTask(String taskId, String processInstanceId, String formData) {
@@ -150,7 +157,7 @@ public abstract class BaseIT {
   protected FormDataDto deserializeFormData(String formData) {
     try {
       return this.objectMapper.readValue(TestUtils.getContent(formData), FormDataDto.class);
-    } catch (JsonProcessingException var4) {
+    } catch (JacksonException var4) {
       throw new IllegalStateException("Couldn't deserialize form data", var4);
     }
   }
@@ -158,7 +165,7 @@ public abstract class BaseIT {
   protected void stubExcerptServiceRequest(StubData data) {
     var uriBuilder = Objects.nonNull(data.getUri()) ? data.getUri() :
         UriComponentsBuilder.fromPath(EXCERPT_SERVICE_MOCK_SERVER).pathSegment(data.getResource());
-    excerptServiceWireMock.addStubMapping(stubFor(getMappingBuilder(data, uriBuilder)));
+    excerptServiceWireMock.stubFor(getMappingBuilder(data, uriBuilder));
   }
 
   @SneakyThrows
@@ -202,69 +209,71 @@ public abstract class BaseIT {
   }
 
   protected void mockConnectToKeycloak(String realmName) {
-    keycloakMockServer.addStubMapping(
+    keycloakMockServer.
         stubFor(post(urlPathEqualTo("/realms/" + realmName + "/protocol/openid-connect/token"))
             .withRequestBody(equalTo("grant_type=client_credentials"))
             .willReturn(aResponse().withStatus(200)
                 .withHeader("Content-type", "application/json")
-                .withBody(convertJsonToString("/json/keycloak/keycloakConnectResponse.json")))));
+                .withBody(convertJsonToString("/json/keycloak/keycloakConnectResponse.json"))));
   }
 
   protected void mockKeycloakGetUserByUsername(String username, String realm, String responseBody) {
-    keycloakMockServer.addStubMapping(
+    keycloakMockServer.
         stubFor(get(urlPathEqualTo(String.format("/admin/realms/%s/users", realm)))
             .withQueryParam("username", equalTo(username))
             .withQueryParam("exact", equalTo(Boolean.TRUE.toString()))
             .willReturn(aResponse().withStatus(200)
                 .withHeader("Content-type", "application/json")
-                .withBody(convertJsonToString(responseBody)))));
+                .withBody(convertJsonToString(responseBody))));
   }
 
   protected void mockGetKeycloakGetUserById(String userId, String realm, String responseBody) {
-    keycloakMockServer.addStubMapping(
+    keycloakMockServer.
         stubFor(get(urlPathEqualTo(String.format("/admin/realms/%s/users/%s", realm, userId)))
             .willReturn(aResponse().withStatus(200)
                 .withHeader("Content-type", "application/json")
-                .withBody(convertJsonToString(responseBody)))));
+                .withBody(convertJsonToString(responseBody))));
   }
 
   protected void mockKeycloakUpdateUser(String userId, String realm, String requestBody) {
     var roleMappingsUrl = String.format("/admin/realms/%s/users/%s", realm, userId);
-    keycloakMockServer.addStubMapping(
+    keycloakMockServer.
         stubFor(put(urlPathEqualTo(roleMappingsUrl)).withRequestBody(
                 equalToJson(convertJsonToString(requestBody)))
-            .willReturn(aResponse().withStatus(200))));
+            .willReturn(aResponse().withStatus(200)));
   }
 
   protected void mockKeycloakGetUsersByAttributes(String realm, String requestBody,
       String responseBody) {
-    keycloakMockServer.addStubMapping(
+    keycloakMockServer.
         stubFor(post(urlPathEqualTo(String.format("/realms/%s/users/v2/search-by-attributes", realm)))
             .withRequestBody(equalToJson(requestBody))
             .willReturn(aResponse().withStatus(200)
                 .withHeader("Content-type", "application/json")
-                .withBody(convertJsonToString(responseBody)))));
+                .withBody(convertJsonToString(responseBody))));
   }
 
   protected void mockKeycloakSearchUsersByAttributesV2(String realm, String requestBody,
       String responseBody) {
-    keycloakMockServer.addStubMapping(
+    keycloakMockServer.
         stubFor(post(
             urlPathEqualTo(String.format("/realms/%s/users/v2/search-by-attributes", realm)))
             .withRequestBody(equalToJson(convertJsonToString(requestBody)))
             .willReturn(aResponse().withStatus(200)
                 .withHeader("Content-type", "application/json")
-                .withBody(convertJsonToString(responseBody)))));
+                .withBody(convertJsonToString(responseBody))));
   }
 
-  protected void mockKeycloakSearchUsersByAttributes(String realm, String requestBody,
+  protected void mockKeycloakSearchUsersByRoleAndAttributes(String realm, String requestBody,
       String responseBody) {
-    keycloakMockServer.addStubMapping(
-        stubFor(
-            post(urlPathEqualTo(String.format("/realms/%s/users/search-by-attributes", realm)))
-                .withRequestBody(equalToJson(requestBody))
-                .willReturn(aResponse().withStatus(200)
-                    .withHeader("Content-type", "application/json")
-                    .withBody(convertJsonToString(responseBody)))));
+    keycloakMockServer.
+        stubFor(post(
+            urlPathEqualTo(
+                String.format("/realms/%s/users/search-by-role-and-attributes", realm)))
+            .withRequestBody(equalToJson(convertJsonToString(requestBody)))
+            .willReturn(aResponse().withStatus(200)
+                .withHeader("Content-type", "application/json")
+                .withBody(convertJsonToString(responseBody))));
   }
+
 }

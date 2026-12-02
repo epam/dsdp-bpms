@@ -24,7 +24,6 @@ import static org.mockito.Mockito.when;
 import com.epam.digital.data.platform.dataaccessor.named.NamedVariableAccessor;
 import com.epam.digital.data.platform.dataaccessor.named.NamedVariableReadAccessor;
 import com.epam.digital.data.platform.starter.errorhandling.exception.ValidationException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.List;
 import java.util.Optional;
 import org.camunda.bpm.engine.impl.persistence.entity.ExecutionEntity;
@@ -37,14 +36,16 @@ import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 @ExtendWith(MockitoExtension.class)
-public class UserDataValidationErrorDelegateTest {
+class UserDataValidationErrorDelegateTest {
 
   @InjectMocks
   private UserDataValidationErrorDelegate delegate;
   @Spy
-  private ObjectMapper objectMapper = new ObjectMapper();
+  private ObjectMapper objectMapper = JsonMapper.builder().build();
   @Spy
   private ExecutionEntity delegateExecution = new ExecutionEntity();
   @Mock
@@ -55,7 +56,7 @@ public class UserDataValidationErrorDelegateTest {
   private ProcessDefinitionEntity processDefinition;
 
   @BeforeEach
-  public void init() {
+  void init() {
     doReturn(validationErrorsVariableReadAccessor).when(validationErrorsVariableAccessor)
         .from(delegateExecution);
 
@@ -64,7 +65,7 @@ public class UserDataValidationErrorDelegateTest {
   }
 
   @Test
-  public void testNoMessagesFromUser() {
+  void testNoMessagesFromUser() {
     when(validationErrorsVariableReadAccessor.getOptional()).thenReturn(Optional.empty());
     when(delegateExecution.getProcessDefinition()).thenReturn(processDefinition);
     when(processDefinition.getKey()).thenReturn("testKey");

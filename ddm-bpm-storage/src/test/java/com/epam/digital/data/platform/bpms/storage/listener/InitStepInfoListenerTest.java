@@ -18,8 +18,8 @@ package com.epam.digital.data.platform.bpms.storage.listener;
 
 import com.epam.digital.data.platform.dataaccessor.named.NamedVariableReadAccessor;
 import com.epam.digital.data.platform.dataaccessor.sysvar.StartFormCephKeyVariable;
-import com.epam.digital.data.platform.storage.form.model.ApplicationStepInfo;
-import com.epam.digital.data.platform.storage.form.service.ApplicationContextService;
+import com.epam.digital.data.platform.model.ApplicationStepInfo;
+import com.epam.digital.data.platform.storage.context.service.ApplicationContextService;
 import org.camunda.bpm.engine.impl.persistence.entity.ExecutionEntity;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

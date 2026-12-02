@@ -33,7 +33,6 @@ public class ConstraintViolationExceptionMapper implements ExceptionMapper<Const
 
   @Override
   public Response toResponse(ConstraintViolationException ex) {
-    log.error(ex.getMessage(), ex.getCause());
     var systemErrorDto = SystemErrorDto.builder()
         .traceId(MDC.get(BaseRestExceptionHandler.TRACE_ID_KEY))
         .code(ex.getCode())

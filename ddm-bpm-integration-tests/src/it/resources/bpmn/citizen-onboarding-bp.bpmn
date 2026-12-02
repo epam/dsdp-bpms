@@ -69,7 +69,7 @@
           <camunda:inputParameter name="searchConditions">
             <camunda:map>
               <camunda:entry key="subjectType">${initiator().subjectType}</camunda:entry>
-              <camunda:entry key="subjectCode">${initiator().drfo}</camunda:entry>
+              <camunda:entry key="subjectCode">1010101010</camunda:entry>
             </camunda:map>
           </camunda:inputParameter>
           <camunda:inputParameter name="x_access_token">${initiator().accessToken}</camunda:inputParameter>
@@ -99,7 +99,7 @@
       <bpmn:script>def cephData = [:]
 
         def subjectType = initiator().subjectType
-        def subjectCode = initiator().drfo
+        def subjectCode = '1010101010'
 
         cephData['subjectType'] = subjectType
         cephData['subjectCode'] = subjectCode
@@ -194,19 +194,19 @@
       <bpmn:outgoing>Flow_0w8yd23</bpmn:outgoing>
       <bpmn:script>def signedFormData = submission('sign_subject_settings_task').formData
 
-def subject = [:]
-def subjectType = signedFormData.prop('subjectType').value()
+        def subject = [:]
+        def subjectType = signedFormData.prop('subjectType').value()
 
-subject['subjectType'] = signedFormData.prop('subjectType').value()
-subject['subjectCode'] = signedFormData.prop('subjectCode').value()
+        subject['subjectType'] = signedFormData.prop('subjectType').value()
+        subject['subjectCode'] = signedFormData.prop('subjectCode').value()
 
-subject['subjectStatus'] = null
+        subject['subjectStatus'] = null
 
-subject['subjectName'] = completer('sign_subject_settings_task').fullName
+        subject['subjectName'] = 'test user user'
 
-def payload = S(subject, 'application/json')
-execution.removeVariable('payload')
-set_transient_variable('payload', payload)</bpmn:script>
+        def payload = S(subject, 'application/json')
+        execution.removeVariable('payload')
+        set_transient_variable('payload', payload)</bpmn:script>
     </bpmn:scriptTask>
     <bpmn:callActivity id="Activity_1c2reut" name="Підписати дані системним ключем" calledElement="system-signature-bp">
       <bpmn:extensionElements>

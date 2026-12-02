@@ -12,11 +12,18 @@ management:
     web:
       exposure:
         include: 'prometheus'
+  opentelemetry:
+    enabled: false
   tracing:
     sampling:
       probability: 1.0
-
+    propagation:
+      produce: ["w3c", "b3"]
+      consume: ["w3c", "b3"]
 spring:
+  test:
+    metrics:
+      export: true
   liquibase:
     enabled: false
   jersey:
@@ -28,3 +35,4 @@ camunda:
       enabled: false
     authorization:
       enabled: false
+CSRF_SECRET: test-secret

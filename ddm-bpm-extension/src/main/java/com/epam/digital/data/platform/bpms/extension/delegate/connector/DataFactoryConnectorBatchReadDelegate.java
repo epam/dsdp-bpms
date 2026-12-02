@@ -21,14 +21,15 @@ import com.epam.digital.data.platform.dataaccessor.annotation.SystemVariable;
 import com.epam.digital.data.platform.dataaccessor.named.NamedVariableAccessor;
 import com.epam.digital.data.platform.datafactory.factory.client.DataFactoryFeignClient;
 import com.epam.digital.data.platform.datafactory.feign.model.response.ConnectorResponse;
-import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.camunda.bpm.engine.delegate.DelegateExecution;
 import org.camunda.spin.Spin;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @Component(DataFactoryConnectorBatchReadDelegate.DELEGATE_NAME)
@@ -58,7 +59,8 @@ public class DataFactoryConnectorBatchReadDelegate extends DataFactoryConnectorR
         .processExecutionHttpHeaders()
         .digitalSignatureHttpHeaders()
         .accessTokenHeader()
-        .build();
+        .build()
+        .toSingleValueMap();
 
     var response = executeBatchGetOperation(resource, resourceIds, headers);
     log.debug("Finished batch read operation");
@@ -67,7 +69,7 @@ public class DataFactoryConnectorBatchReadDelegate extends DataFactoryConnectorR
   }
 
   private ConnectorResponse executeBatchGetOperation(String resource, List<String> resourceIds,
-      HttpHeaders headers) {
+      Map<String, String> headers) {
     var json = Spin.JSON("[]");
 
     resourceIds.stream()

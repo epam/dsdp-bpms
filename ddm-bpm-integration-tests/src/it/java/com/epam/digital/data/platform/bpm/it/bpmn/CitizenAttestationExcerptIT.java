@@ -16,24 +16,13 @@
 
 package com.epam.digital.data.platform.bpm.it.bpmn;
 
-import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
-import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
-import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
-import static com.github.tomakehurst.wiremock.client.WireMock.post;
-import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
-import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
-import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assertThat;
-import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.historyService;
-
+import com.epam.digital.data.platform.bpm.it.BaseBpmnIT;
 import com.epam.digital.data.platform.bpm.it.builder.StubData;
 import com.epam.digital.data.platform.bpm.it.dto.AssertWaitingActivityDto;
 import com.epam.digital.data.platform.bpm.it.dto.CompleteActivityDto;
 import com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil;
-import com.epam.digital.data.platform.bpm.it.util.TestUtils;
 import com.epam.digital.data.platform.dataaccessor.sysvar.ProcessCompletionResultVariable;
 import com.epam.digital.data.platform.dataaccessor.sysvar.ProcessExcerptIdVariable;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import java.util.Map;
 import org.assertj.core.api.Assertions;
 import org.camunda.bpm.engine.test.Deployment;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,25 +30,34 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.web.util.UriComponentsBuilder;
 
-public class CitizenAttestationExcerptIT extends BaseBpmnIT {
+import java.util.Map;
+
+import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.post;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
+import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assertThat;
+import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.historyService;
+
+class CitizenAttestationExcerptIT extends BaseBpmnIT {
 
   private static final String PROCESS_DEFINITION_KEY = "citizen-attestation-excerpt";
 
   @BeforeEach
-  public void setUp() {
-    keycloakMockServer.addStubMapping(
-        stubFor(post(urlPathEqualTo("/realms/system-user-realm/protocol/openid-connect/token"))
+  void setUp() {
+    keycloakMockServer.stubFor(post(urlPathEqualTo("/realms/system-user-realm/protocol/openid-connect/token"))
             .withRequestBody(equalTo("grant_type=client_credentials"))
             .willReturn(aResponse().withStatus(200)
                 .withHeader("Content-type", "application/json")
                 .withBody(convertJsonToString(
-                    "/json/keycloak/keycloakSystemUserConnectResponse.json")))));
+                    "/json/keycloak/keycloakSystemUserConnectResponse.json"))));
   }
 
   @Test
   @Deployment(resources = {"bpmn/citizen-attestation-excerpt.bpmn",
       "bpmn/system-signature-bp.bpmn", "bpmn/check-excerpt-status.bpmn"})
-  public void citizenAttestationExcerptHappyPathTest() throws JsonProcessingException {
+  void citizenAttestationExcerptHappyPathTest() {
     stubSearchSubjects("/xml/citizen-attestation-excerpt/searchSubjectsActiveResponse.xml");
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
@@ -104,12 +102,6 @@ public class CitizenAttestationExcerptIT extends BaseBpmnIT {
         .requestBody("{\"constantCode\":\"ADD\"}")
         .response("/json/citizen-attestation-excerpt/data-factory/addSolutionTypeResponse.json")
         .build());
-    stubDigitalSignatureRequest(StubData.builder()
-        .httpMethod(HttpMethod.POST)
-        .headers(Map.of("X-Access-Token", testUserToken))
-        .requestBody("/json/citizen-attestation-excerpt/dso/systemSignatureRequest.json")
-        .response("{\"signature\": \"signature\"}")
-        .build());
     stubExcerptServiceRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
         .headers(Map.of("X-Access-Token", testUserToken))
@@ -119,7 +111,7 @@ public class CitizenAttestationExcerptIT extends BaseBpmnIT {
         .build());
     stubExcerptServiceRequest(StubData.builder()
         .httpMethod(HttpMethod.GET)
-        .headers(Map.of("X-Access-Token", TestUtils.getContent("/json/testuser2AccessToken.json")))
+        .headers(Map.of("X-Access-Token", testUserToken))
         .uri(UriComponentsBuilder.fromPath(EXCERPT_SERVICE_MOCK_SERVER)
             .pathSegment("excerpts", "d564f2ab-eec6-11eb-9efa-0a580a820439", "status"))
         .response("{\"status\": \"COMPLETED\"}")
@@ -173,10 +165,6 @@ public class CitizenAttestationExcerptIT extends BaseBpmnIT {
         .list();
     Assertions.assertThat(processInstances).hasSize(1);
 
-    var systemSignatureCephKey = "lowcode_" + processInstanceId + "_" +
-        processInstances.get(0).getId() + "_system_signature_ceph_key";
-    addExpectedVariable("system_signature_ceph_key", systemSignatureCephKey);
-
     executeWaitingJob("checkExcerptStatusActivity");
 
     addExpectedVariable("signAttestationExcerptActivity_completer", testUserName);
@@ -192,7 +180,7 @@ public class CitizenAttestationExcerptIT extends BaseBpmnIT {
   @Test
   @Deployment(resources = {"bpmn/citizen-attestation-excerpt.bpmn",
       "bpmn/system-signature-bp.bpmn", "bpmn/check-excerpt-status.bpmn"})
-  public void citizenAttestationExcerptHappyPathNoEdrTest() throws JsonProcessingException {
+  void citizenAttestationExcerptHappyPathNoEdrTest() {
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
         .headers(Map.of("X-Access-Token", testUserToken))
@@ -236,13 +224,6 @@ public class CitizenAttestationExcerptIT extends BaseBpmnIT {
         .requestBody("{\"constantCode\":\"ADD\"}")
         .response("/json/citizen-attestation-excerpt/data-factory/addSolutionTypeResponse.json")
         .build());
-    stubDigitalSignatureRequest(StubData.builder()
-        .httpMethod(HttpMethod.POST)
-        .headers(Map.of("X-Access-Token", testUserToken))
-        .requestBody(
-            "/json/citizen-attestation-excerpt/dso/absentSubjectSystemSignatureRequest.json")
-        .response("{\"signature\": \"signature\"}")
-        .build());
     stubExcerptServiceRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
         .headers(Map.of("X-Access-Token", testUserToken))
@@ -253,7 +234,7 @@ public class CitizenAttestationExcerptIT extends BaseBpmnIT {
         .build());
     stubExcerptServiceRequest(StubData.builder()
         .httpMethod(HttpMethod.GET)
-        .headers(Map.of("X-Access-Token", TestUtils.getContent("/json/testuser2AccessToken.json")))
+        .headers(Map.of("X-Access-Token", testUserToken))
         .uri(UriComponentsBuilder.fromPath(EXCERPT_SERVICE_MOCK_SERVER)
             .pathSegment("excerpts", "d564f2ab-eec6-11eb-9efa-0a580a820439", "status"))
         .response("{\"status\": \"COMPLETED\"}")
@@ -307,10 +288,6 @@ public class CitizenAttestationExcerptIT extends BaseBpmnIT {
         .list();
     Assertions.assertThat(processInstances).hasSize(1);
 
-    var systemSignatureCephKey = "lowcode_" + processInstanceId + "_" +
-        processInstances.get(0).getId() + "_system_signature_ceph_key";
-    addExpectedVariable("system_signature_ceph_key", systemSignatureCephKey);
-
     executeWaitingJob("checkExcerptStatusActivity");
 
     addExpectedVariable("signAttestationExcerptActivity_completer", testUserName);
@@ -326,7 +303,7 @@ public class CitizenAttestationExcerptIT extends BaseBpmnIT {
   @Test
   @Deployment(resources = {"bpmn/citizen-attestation-excerpt.bpmn",
       "bpmn/system-signature-bp.bpmn", "bpmn/check-excerpt-status.bpmn"})
-  public void citizenAttestationExcerptGenerationFailedTest() throws JsonProcessingException {
+  void citizenAttestationExcerptGenerationFailedTest() {
     stubSearchSubjects("/xml/citizen-attestation-excerpt/searchSubjectsActiveResponse.xml");
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
@@ -371,12 +348,6 @@ public class CitizenAttestationExcerptIT extends BaseBpmnIT {
         .requestBody("{\"constantCode\":\"ADD\"}")
         .response("/json/citizen-attestation-excerpt/data-factory/addSolutionTypeResponse.json")
         .build());
-    stubDigitalSignatureRequest(StubData.builder()
-        .httpMethod(HttpMethod.POST)
-        .headers(Map.of("X-Access-Token", testUserToken))
-        .requestBody("/json/citizen-attestation-excerpt/dso/systemSignatureRequest.json")
-        .response("{\"signature\": \"signature\"}")
-        .build());
     stubExcerptServiceRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
         .headers(Map.of("X-Access-Token", testUserToken))
@@ -386,7 +357,7 @@ public class CitizenAttestationExcerptIT extends BaseBpmnIT {
         .build());
     stubExcerptServiceRequest(StubData.builder()
         .httpMethod(HttpMethod.GET)
-        .headers(Map.of("X-Access-Token", TestUtils.getContent("/json/testuser2AccessToken.json")))
+        .headers(Map.of("X-Access-Token", testUserToken))
         .uri(UriComponentsBuilder.fromPath(EXCERPT_SERVICE_MOCK_SERVER)
             .pathSegment("excerpts", "d564f2ab-eec6-11eb-9efa-0a580a820439", "status"))
         .response("{\"status\": \"FAILED\"}")
@@ -440,10 +411,6 @@ public class CitizenAttestationExcerptIT extends BaseBpmnIT {
         .list();
     Assertions.assertThat(processInstances).hasSize(1);
 
-    var systemSignatureCephKey = "lowcode_" + processInstanceId + "_" +
-        processInstances.get(0).getId() + "_system_signature_ceph_key";
-    addExpectedVariable("system_signature_ceph_key", systemSignatureCephKey);
-
     executeWaitingJob("checkExcerptStatusActivity");
     addExpectedVariable("signAttestationExcerptActivity_completer", testUserName);
     addExpectedVariable(ProcessCompletionResultVariable.SYS_VAR_PROCESS_COMPLETION_RESULT,
@@ -456,7 +423,7 @@ public class CitizenAttestationExcerptIT extends BaseBpmnIT {
   @Test
   @Deployment(resources = {"bpmn/citizen-attestation-excerpt.bpmn",
       "bpmn/system-signature-bp.bpmn", "bpmn/check-excerpt-status.bpmn"})
-  public void citizenAttestationExcerptGenerationTimeoutTest() throws JsonProcessingException {
+  void citizenAttestationExcerptGenerationTimeoutTest() {
     stubSearchSubjects("/xml/citizen-attestation-excerpt/searchSubjectsActiveResponse.xml");
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
@@ -501,12 +468,6 @@ public class CitizenAttestationExcerptIT extends BaseBpmnIT {
         .requestBody("{\"constantCode\":\"ADD\"}")
         .response("/json/citizen-attestation-excerpt/data-factory/addSolutionTypeResponse.json")
         .build());
-    stubDigitalSignatureRequest(StubData.builder()
-        .httpMethod(HttpMethod.POST)
-        .headers(Map.of("X-Access-Token", testUserToken))
-        .requestBody("/json/citizen-attestation-excerpt/dso/systemSignatureRequest.json")
-        .response("{\"signature\": \"signature\"}")
-        .build());
     stubExcerptServiceRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
         .headers(Map.of("X-Access-Token", testUserToken))
@@ -516,7 +477,7 @@ public class CitizenAttestationExcerptIT extends BaseBpmnIT {
         .build());
     stubExcerptServiceRequest(StubData.builder()
         .httpMethod(HttpMethod.GET)
-        .headers(Map.of("X-Access-Token", TestUtils.getContent("/json/testuser2AccessToken.json")))
+        .headers(Map.of("X-Access-Token", testUserToken))
         .uri(UriComponentsBuilder.fromPath(EXCERPT_SERVICE_MOCK_SERVER)
             .pathSegment("excerpts", "d564f2ab-eec6-11eb-9efa-0a580a820439", "status"))
         .response("{\"status\": \"IN_PROGRESS\"}")
@@ -570,10 +531,6 @@ public class CitizenAttestationExcerptIT extends BaseBpmnIT {
         .list();
     Assertions.assertThat(processInstances).hasSize(1);
 
-    var systemSignatureCephKey = "lowcode_" + processInstanceId + "_" +
-        processInstances.get(0).getId() + "_system_signature_ceph_key";
-    addExpectedVariable("system_signature_ceph_key", systemSignatureCephKey);
-
     assertThat(processInstance).isActive();
     executeWaitingJob("checkExcerptStatusActivity");
 
@@ -592,7 +549,7 @@ public class CitizenAttestationExcerptIT extends BaseBpmnIT {
   @Test
   @Deployment(resources = {"bpmn/citizen-attestation-excerpt.bpmn",
       "bpmn/system-signature-bp.bpmn", "bpmn/check-excerpt-status.bpmn"})
-  public void citizenAttestationExcerptApplicationNotAddedTest() throws JsonProcessingException {
+  void citizenAttestationExcerptApplicationNotAddedTest() {
     stubSearchSubjects("/xml/citizen-attestation-excerpt/searchSubjectsActiveResponse.xml");
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
@@ -687,7 +644,7 @@ public class CitizenAttestationExcerptIT extends BaseBpmnIT {
   @Test
   @Deployment(resources = {"bpmn/citizen-attestation-excerpt.bpmn",
       "bpmn/system-signature-bp.bpmn", "bpmn/check-excerpt-status.bpmn"})
-  public void citizenAttestationExcerptSubjectInEdrCancelledTest() throws JsonProcessingException {
+  void citizenAttestationExcerptSubjectInEdrCancelledTest() {
     stubSearchSubjects("/xml/citizen-attestation-excerpt/searchSubjectsCancelledResponse.xml");
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
@@ -734,8 +691,7 @@ public class CitizenAttestationExcerptIT extends BaseBpmnIT {
   @Test
   @Deployment(resources = {"bpmn/citizen-attestation-excerpt.bpmn",
       "bpmn/system-signature-bp.bpmn", "bpmn/check-excerpt-status.bpmn"})
-  public void citizenAttestationExcerptSubjectNotFoundInEdrCancelledTest()
-      throws JsonProcessingException {
+  void citizenAttestationExcerptSubjectNotFoundInEdrCancelledTest() {
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
         .headers(Map.of("X-Access-Token", testUserToken))

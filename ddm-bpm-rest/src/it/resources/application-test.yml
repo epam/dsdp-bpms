@@ -9,3 +9,19 @@ camunda:
 data-platform:
   kafka:
     enabled: false
+
+digital-signature-service:
+  url: http://localhost:8082
+
+audit:
+  kafka:
+    bootstrap: ${spring.embedded.kafka.brokers}
+    topic: audit-events
+    schema-registry:
+      url: http://localhost:8081
+      ssl:
+        enabled: false
+    ssl:
+      enabled: false
+
+CSRF_SECRET: test-secret

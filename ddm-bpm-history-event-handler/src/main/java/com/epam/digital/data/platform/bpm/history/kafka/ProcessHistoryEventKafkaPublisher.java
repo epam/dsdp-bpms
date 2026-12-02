@@ -70,14 +70,14 @@ public class ProcessHistoryEventKafkaPublisher implements ProcessHistoryEventPub
     send(producerRecord);
   }
 
-  private void send(ProducerRecord<String, Object> record) {
-    var future = kafkaTemplate.send(record);
+  private void send(ProducerRecord<String, Object> producerRecord) {
+    var future = kafkaTemplate.send(producerRecord);
     future.whenComplete((result, ex) -> {
       if (Objects.nonNull(ex)) {
-        log.warn("Sending message {} to topic {} failed: Cause {}", record.value(), record.topic(),
+        log.error("Sending message {} to topic {} failed: Cause {}", producerRecord.value(), producerRecord.topic(),
                 ex.getMessage(), ex);
       } else {
-        log.debug("Successful sending message {} to topic {}", record.value(), record.topic());
+        log.debug("Successful sending message {} to topic {}", producerRecord.value(), producerRecord.topic());
       }
     });
   }

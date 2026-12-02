@@ -16,29 +16,29 @@
 
 package com.epam.digital.data.platform.bpm.it.bpmn;
 
-import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
-import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assertThat;
-
+import com.epam.digital.data.platform.bpm.it.BaseBpmnIT;
 import com.epam.digital.data.platform.bpm.it.builder.StubData;
 import com.epam.digital.data.platform.bpm.it.dto.AssertWaitingActivityDto;
 import com.epam.digital.data.platform.bpm.it.dto.CompleteActivityDto;
 import com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil;
 import com.epam.digital.data.platform.dataaccessor.sysvar.ProcessCompletionResultVariable;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import java.io.IOException;
-import java.util.Map;
 import org.assertj.core.api.Assertions;
 import org.camunda.bpm.engine.test.Deployment;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 
-public class CitizenAddPersonnelBpmnIT extends BaseBpmnIT {
+import java.util.Map;
+
+import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
+import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assertThat;
+
+class CitizenAddPersonnelBpmnIT extends BaseBpmnIT {
 
   private static final String PROCESS_DEFINITION_KEY = "citizen-add-personnel";
 
   @Test
   @Deployment(resources = "bpmn/citizen-add-personnel.bpmn")
-  public void happyPathTest() throws IOException {
+  void happyPathTest() {
     var labId = "bb652d3f-a36f-465a-b7ba-232a5a1680c8";
 
     stubSearchSubjects("/xml/citizen-add-personnel/searchSubjectsActiveResponse.xml");
@@ -56,12 +56,6 @@ public class CitizenAddPersonnelBpmnIT extends BaseBpmnIT {
         .resourceId(labId)
         .response("/json/citizen-add-personnel/data-factory/searchLabResponse.json")
         .build());
-    stubDigitalSignatureRequest(StubData.builder()
-        .httpMethod(HttpMethod.POST)
-        .headers(Map.of("X-Access-Token", testUserToken))
-        .requestBody("/json/citizen-add-personnel/dso/systemSignatureRequest.json")
-        .response("{\"signature\": \"test\"}")
-        .build());
 
     var data = deserializeFormData("/json/citizen-add-personnel/form-data/start_event.json");
     var processInstanceId = startProcessInstanceWithStartFormAndGetId(PROCESS_DEFINITION_KEY,
@@ -71,8 +65,7 @@ public class CitizenAddPersonnelBpmnIT extends BaseBpmnIT {
 
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
-        .headers(Map.of("X-Access-Token", testUserToken, "X-Digital-Signature",
-            formDataKeyProvider.generateKey("signCitizenPersonnelFormActivity", processInstanceId)))
+        .headers(Map.of("X-Access-Token", testUserToken))
         .resource("staff")
         .requestBody("/json/citizen-add-personnel/data-factory/createStaffRequest.json")
         .response("{}")
@@ -121,15 +114,13 @@ public class CitizenAddPersonnelBpmnIT extends BaseBpmnIT {
     addExpectedVariable(ProcessCompletionResultVariable.SYS_VAR_PROCESS_COMPLETION_RESULT,
         "Дані про кадровий склад внесені");
 
-    assertSystemSignatureBathCreationForOneOperation(processInstanceId,
-        "/json/citizen-add-personnel/dso/systemSignatureCephContent.json");
     assertThat(processInstance).isEnded();
     assertThat(processInstance).variables().containsAllEntriesOf(expectedVariablesMap);
   }
 
   @Test
   @Deployment(resources = "bpmn/citizen-add-personnel.bpmn")
-  public void validationErrorTest() throws JsonProcessingException {
+  void validationErrorTest() {
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.GET)
         .headers(Map.of("X-Access-Token", testUserToken))
@@ -145,7 +136,7 @@ public class CitizenAddPersonnelBpmnIT extends BaseBpmnIT {
 
     var errors = resultMap.get("details").get("errors");
     Assertions.assertThat(errors).hasSize(1);
-    Assertions.assertThat(errors.get(0)).contains(Map.entry("field", ""),
+    Assertions.assertThat(errors.getFirst()).contains(Map.entry("field", ""),
         Map.entry("message", "Суб'єкт скасовано або припинено"),
         Map.entry("value", ""));
   }

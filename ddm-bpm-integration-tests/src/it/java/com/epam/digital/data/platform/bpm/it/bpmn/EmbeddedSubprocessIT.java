@@ -16,21 +16,21 @@
 
 package com.epam.digital.data.platform.bpm.it.bpmn;
 
-import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
-import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assertThat;
-
+import com.epam.digital.data.platform.bpm.it.BaseBpmnIT;
 import com.epam.digital.data.platform.bpm.it.dto.AssertWaitingActivityDto;
 import com.epam.digital.data.platform.bpm.it.dto.CompleteActivityDto;
 import com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import org.camunda.bpm.engine.test.Deployment;
 import org.junit.jupiter.api.Test;
 
-public class EmbeddedSubprocessIT extends BaseBpmnIT {
+import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
+import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assertThat;
+
+class EmbeddedSubprocessIT extends BaseBpmnIT {
 
   @Test
   @Deployment(resources = {"bpmn/3typessubprocess.bpmn"})
-  public void happyPath() throws JsonProcessingException {
+  void happyPath() {
     var processDefinitionKey = "embedded";
 
     var processInstanceId = startProcessInstance(processDefinitionKey, testUserToken);

@@ -18,6 +18,7 @@ package com.epam.digital.data.platform.bpms.spi.api.connector.header.builder;
 
 import com.epam.digital.data.platform.dataaccessor.annotation.SystemVariable;
 import com.epam.digital.data.platform.dataaccessor.named.NamedVariableAccessor;
+import com.epam.digital.data.platform.integration.idm.service.IdmService;
 import org.springframework.beans.factory.annotation.Value;
 
 /**
@@ -32,11 +33,17 @@ public class HeaderBuilderFactory {
   @SystemVariable(name = "x_digital_signature_derived_ceph_key")
   private NamedVariableAccessor<String> xDigitalSignatureDerivedCephKeyVariable;
 
+  private final IdmService idmService;
+
   @Value("${spring.application.name}")
   private String springAppName;
 
+  public HeaderBuilderFactory(IdmService idmService) {
+    this.idmService = idmService;
+  }
+
   public HeaderBuilder builder() {
     return new HeaderBuilder(xAccessTokenVariable, xDigitalSignatureCephKeyVariable,
-        xDigitalSignatureDerivedCephKeyVariable, springAppName);
+        xDigitalSignatureDerivedCephKeyVariable, springAppName, idmService);
   }
 }

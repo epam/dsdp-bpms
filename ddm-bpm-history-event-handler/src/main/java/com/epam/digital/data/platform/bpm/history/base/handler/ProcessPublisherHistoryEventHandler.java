@@ -24,10 +24,6 @@ import com.epam.digital.data.platform.bpms.rest.service.repository.ProcessInstan
 import com.epam.digital.data.platform.bpms.security.CamundaImpersonationFactory;
 import com.epam.digital.data.platform.dataaccessor.sysvar.ProcessCompletionResultVariable;
 import com.epam.digital.data.platform.dataaccessor.sysvar.ProcessExcerptIdVariable;
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
-
 import lombok.RequiredArgsConstructor;
 import org.camunda.bpm.engine.RepositoryService;
 import org.camunda.bpm.engine.impl.history.event.HistoricProcessInstanceEventEntity;
@@ -37,8 +33,10 @@ import org.camunda.bpm.engine.impl.history.event.HistoryEvent;
 import org.camunda.bpm.engine.impl.history.event.HistoryEventTypes;
 import org.camunda.bpm.engine.impl.history.handler.HistoryEventHandler;
 import org.camunda.bpm.engine.runtime.ProcessInstance;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Lazy;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 
 /**
  * A {@link HistoryEventHandler} that handles {@link HistoricProcessInstanceEventEntity}, {@link
@@ -50,18 +48,11 @@ public class ProcessPublisherHistoryEventHandler implements HistoryEventHandler 
 
   private final ProcessHistoryEventPublisher publisher;
 
-  @Autowired
-  private HistoryMapper historyMapper;
-  @Lazy
-  @Autowired
-  private RepositoryService repositoryService;
-  @Autowired
-  private CamundaImpersonationFactory camundaImpersonationFactory;
-  @Lazy
-  @Autowired
-  private ProcessInstanceRuntimeService processInstanceRuntimeService;
-  @Autowired
-  private TransactionListenerRegistar transactionListenerRegistar;
+  private final HistoryMapper historyMapper;
+  private final RepositoryService repositoryService;
+  private final CamundaImpersonationFactory camundaImpersonationFactory;
+  private final ProcessInstanceRuntimeService processInstanceRuntimeService;
+  private final TransactionListenerRegistar transactionListenerRegistar;
 
   /**
    * Handle list of fired {@link HistoryEvent}
@@ -86,12 +77,12 @@ public class ProcessPublisherHistoryEventHandler implements HistoryEventHandler 
    */
   @Override
   public void handleEvent(HistoryEvent historyEvent) {
-    if (historyEvent instanceof HistoricProcessInstanceEventEntity) {
-      this.handleProcessInstanceEvent((HistoricProcessInstanceEventEntity) historyEvent);
-    } else if (historyEvent instanceof HistoricVariableUpdateEventEntity) {
-      this.handleVariableUpdateEvent((HistoricVariableUpdateEventEntity) historyEvent);
-    } else if (historyEvent instanceof HistoricTaskInstanceEventEntity) {
-      this.handleHistoricTaskEvent((HistoricTaskInstanceEventEntity) historyEvent);
+    if (historyEvent instanceof HistoricProcessInstanceEventEntity processInstanceEvent) {
+      this.handleProcessInstanceEvent(processInstanceEvent);
+    } else if (historyEvent instanceof HistoricVariableUpdateEventEntity variableUpdateEvent) {
+      this.handleVariableUpdateEvent(variableUpdateEvent);
+    } else if (historyEvent instanceof HistoricTaskInstanceEventEntity taskInstanceEvent) {
+      this.handleHistoricTaskEvent(taskInstanceEvent);
     }
   }
 

@@ -26,18 +26,18 @@ import org.camunda.bpm.engine.task.Task;
 import org.camunda.bpm.engine.test.Deployment;
 import org.junit.jupiter.api.Test;
 
-public class CamundaSystemErrorDelegateIT extends BaseIT {
+class CamundaSystemErrorDelegateIT extends BaseIT {
 
   @Test
   @Deployment(resources = {"bpmn/delegate/testCamundaSystemErrorDelegate.bpmn"})
-  public void shouldThrowCamundaSystemException() {
+  void shouldThrowCamundaSystemException() {
     ProcessInstance process = runtimeService
         .startProcessInstanceByKey("testCamundaSystemErrorDelegate_key");
 
     List<Task> tasks = engine.getTaskService().createTaskQuery().processInstanceId(process.getId())
         .list();
 
-    var id = tasks.get(0).getId();
+    var id = tasks.getFirst().getId();
     var ex = assertThrows(SystemException.class, () -> taskService.complete(id));
 
     Assertions.assertThat(ex.getMessage()).isEqualTo("System error");

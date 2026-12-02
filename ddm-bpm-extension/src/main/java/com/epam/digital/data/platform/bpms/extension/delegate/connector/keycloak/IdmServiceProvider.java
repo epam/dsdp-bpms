@@ -39,17 +39,18 @@ public class IdmServiceProvider {
   }
 
   public IdmService getIdmService(String realm) {
-    switch (realm) {
-      case OFFICER_REALM:
-        if (officerIdmService == null) {
-          throw new IllegalStateException("Officer portal is disabled. Cannot access officer realm.");
-        }
-        return officerIdmService;
-      case CITIZEN_REALM:
-        return citizenIdmService;
-      default:
-        throw new IllegalArgumentException("Realm must be one of ['OFFICER', 'CITIZEN']");
+    return switch (realm) {
+      case OFFICER_REALM -> getOfficerIdmService();
+      case CITIZEN_REALM -> citizenIdmService;
+      default -> throw new IllegalArgumentException("Realm must be one of ['OFFICER', 'CITIZEN']");
+    };
+  }
+
+  private IdmService getOfficerIdmService() {
+    if (officerIdmService == null) {
+      throw new IllegalStateException("Officer portal is disabled. Cannot access officer realm.");
     }
+    return officerIdmService;
   }
 
 }

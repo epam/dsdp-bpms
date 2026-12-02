@@ -20,8 +20,11 @@ import com.epam.digital.data.platform.dso.api.dto.Subject;
 import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.Set;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 /**
@@ -45,6 +48,7 @@ public class DdmTaskExpandedDto {
   private String formKey;
   private boolean suspended;
 
+  @Getter(onMethod_ = @JsonProperty("eSign"))
   private boolean eSign;
   private boolean payment;
   private Set<Subject> signatureValidationPack = Set.of();

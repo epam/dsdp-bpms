@@ -30,7 +30,7 @@ import com.epam.digital.data.platform.bpm.observation.BaseIT;
 import io.zonky.test.db.postgres.embedded.LiquibasePreparer;
 import lombok.SneakyThrows;
 
-class DdmBpmMetricIT extends BaseIT {
+class  DdmBpmMetricIT extends BaseIT {
 
   @Autowired
   private DataSource dataSource;
@@ -46,7 +46,7 @@ class DdmBpmMetricIT extends BaseIT {
     final var metricName = metric.getName().replace(".", "_");
     final var metricDescription = metric.getDescription();
 
-    final var expectedContent = String.format(Locale.US,"# HELP %s %s\n# TYPE %s gauge\n%s %.1f",
+    final var expectedContent = String.format(Locale.US,"# HELP %s %s%n# TYPE %s gauge%n%s %.1f",
         metricName, metricDescription, metricName, metricName, expectedMetricNumber);
 
     Assertions.assertThat(sendGet("/actuator/prometheus")).contains(expectedContent);

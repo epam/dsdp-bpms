@@ -1,3 +1,6 @@
+logging:
+  config: classpath:log4j2-local-console.xml
+
 # Camunda engine configuration
 camunda:
   bpm:
@@ -55,7 +58,7 @@ data-factory:
   enabled: true
 
 # Digital-signature-ops service url
-dso:
+digital-signature-service:
   url: http://digital-signature-ops:8080
 
 # Excerpt-service-api service url
@@ -70,18 +73,10 @@ digital-document-service:
 registry-rest-api:
   url: http://registry-rest-api:8080
 
-# Form-data storage configuration
+# Storage configuration
 storage:
-  form-data:
-    type: redis
   message-payload:
-    type: redis
-  backend:
-    redis:
-      sentinel:
-        master: mymaster
-        nodes: redis-sentinel:26379
-      keyspace: bpm-form-submissions
+    type: external
   application-context:
     type: external
   externalContext:
@@ -118,7 +113,7 @@ management:
         liveness:
           include: livenessState
         readiness:
-          include: readinessState, db, redis
+          include: readinessState, db
   health:
     livenessstate:
       enabled: true
@@ -126,11 +121,33 @@ management:
       enabled: true
     kafka:
       enabled: false
+  opentelemetry:
+    enabled: false
   tracing:
     sampling:
       probability: 1.0
+    propagation:
+      produce: ["w3c", "b3"]
+      consume: ["w3c", "b3"]
 
 # Stub for current kubernetes namespace name
 kubernetes:
   namespace:
     current: registry
+
+bpms:
+  scheduled:
+    clean-process:
+      cron: "0 */2 * * * *"
+      timezone: UTC
+
+audit:
+  kafka:
+    bootstrap: kafka:9092
+    topic: audit-events
+    schema-registry:
+      url: http://kafka:8081
+      ssl:
+        enabled: false
+    ssl:
+      enabled: false

@@ -63,7 +63,8 @@ public class DataFactoryConnectorReadDelegate extends BaseJavaDelegate {
         .processExecutionHttpHeaders()
         .digitalSignatureHttpHeaders()
         .accessTokenHeader()
-        .build();
+        .build()
+        .toSingleValueMap();
 
     var response = dataFactoryFeignClient.performGet(resource, id, headers);
     log.debug("Got entity by id {}", id);

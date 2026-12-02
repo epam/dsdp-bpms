@@ -15,10 +15,10 @@
  */
 package com.epam.digital.data.platform.bpm.observation.tracing.configuration;
 
-import org.springframework.boot.actuate.autoconfigure.tracing.ConditionalOnEnabledTracing;
-import org.springframework.boot.actuate.autoconfigure.tracing.OpenTelemetryAutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.micrometer.tracing.autoconfigure.ConditionalOnEnabledTracingExport;
+import org.springframework.boot.opentelemetry.autoconfigure.OpenTelemetrySdkAutoConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -37,9 +37,9 @@ import io.opentelemetry.sdk.trace.export.SpanExporter;
  * @see CamundaEngineTracingConfig
  */
 @Configuration
-@ConditionalOnEnabledTracing
+@ConditionalOnEnabledTracingExport
 @ConditionalOnProperty(prefix = "bpm.observation.tracing", name = "enabled", havingValue = "true")
-@Import({OpenTelemetryAutoConfiguration.class})
+@Import({OpenTelemetrySdkAutoConfiguration.class})
 @EnableScheduling
 public class DdmBpmTracingConfiguration {
 

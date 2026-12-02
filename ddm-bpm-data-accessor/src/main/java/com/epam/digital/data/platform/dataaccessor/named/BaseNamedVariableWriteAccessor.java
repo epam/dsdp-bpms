@@ -18,7 +18,7 @@ package com.epam.digital.data.platform.dataaccessor.named;
 
 import com.epam.digital.data.platform.dataaccessor.VariableAccessor;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Base implementation of {@link NamedVariableWriteAccessor} that is used {@link VariableAccessor}

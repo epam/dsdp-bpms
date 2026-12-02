@@ -25,7 +25,6 @@ import com.epam.digital.data.platform.bpms.extension.service.DigitalSystemSignat
 import com.epam.digital.data.platform.bpms.spi.api.delegate.BaseJavaDelegate;
 import com.epam.digital.data.platform.dataaccessor.annotation.SystemVariable;
 import com.epam.digital.data.platform.dataaccessor.named.NamedVariableAccessor;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.val;
@@ -55,7 +54,7 @@ public class DigitalSystemSignatureDelegate extends BaseJavaDelegate {
   private DigitalSystemSignatureService digitalSignatureService;
 
   @Override
-  public void executeInternal(DelegateExecution execution) throws JsonProcessingException {
+  public void executeInternal(DelegateExecution execution) {
     getSystemSignatureStorageKey().on(execution).set(StringUtils.EMPTY);
     val payload = getPayloadVariable().from(execution).get();
     if (Objects.nonNull(payload)) {

@@ -17,14 +17,6 @@
 package com.epam.digital.data.platform.bpms.rest.service.repository;
 
 import com.epam.digital.data.platform.bpms.rest.dto.PaginationQueryDto;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.camunda.bpm.engine.ProcessEngine;
@@ -39,6 +31,14 @@ import org.camunda.bpm.model.bpmn.instance.UserTask;
 import org.camunda.bpm.model.bpmn.instance.camunda.CamundaProperties;
 import org.camunda.bpm.model.bpmn.instance.camunda.CamundaProperty;
 import org.springframework.stereotype.Service;
+import tools.jackson.databind.ObjectMapper;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Runtime service that is used for creating task queries to Camunda {@link TaskService} and
@@ -69,7 +69,7 @@ public class TaskRuntimeService {
         .listPage(paginationQueryDto.getFirstResult(), paginationQueryDto.getMaxResults())
         .stream()
         .map(TaskDto::fromEntity)
-        .collect(Collectors.toList());
+        .toList();
 
     log.debug("Found {} tasks", result.size());
     return result;
@@ -178,6 +178,6 @@ public class TaskRuntimeService {
         .filter(Objects::nonNull)
         .flatMap(e -> e.getElementsQuery().filterByType(CamundaProperties.class).list().stream())
         .flatMap(e -> e.getCamundaProperties().stream())
-        .collect(Collectors.toList());
+        .toList();
   }
 }

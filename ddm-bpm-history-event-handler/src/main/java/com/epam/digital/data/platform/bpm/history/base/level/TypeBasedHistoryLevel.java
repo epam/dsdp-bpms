@@ -77,8 +77,7 @@ interface TypeBasedHistoryLevel {
    * History level: audit. With this level to activity events added variable events
    * (variable-update-event, form-property-event)
    */
-  class TypeBasedHistoryLevelAudit extends TypeBasedHistoryLevelActivity
-      implements TypeBasedHistoryLevel {
+  class TypeBasedHistoryLevelAudit extends TypeBasedHistoryLevelActivity {
 
     @Override
     public boolean isHistoryEventProduced(HistoryEvent event) {

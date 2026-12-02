@@ -115,7 +115,7 @@
       <bpmn:outgoing>Flow_1h0misw</bpmn:outgoing>
       <bpmn:script>def cephData = [:]
 
-        cephData['subjectCode'] = completer('searchLabFormActivity').edrpou
+        cephData['subjectCode'] = '01010101'
         cephData['laboratoryName'] = submission('searchLabFormActivity').formData.prop('laboratory').prop('name').value()
 
         execution.removeVariable('payload')
@@ -146,7 +146,7 @@
       <bpmn:script>def excerpt = [:]
         def subjectType = completer('signAttestationExcerptActivity').subjectType
 
-        excerpt['subjectCode'] = subjectType == 'LEGAL' ? completer('signAttestationExcerptActivity').edrpou : ''
+        excerpt['subjectCode'] = subjectType == 'LEGAL' ? '01010101' : ''
         excerpt['subjectName'] = subjectName
         excerpt['laboratoryName'] =  submission('searchLabFormActivity').formData.prop('laboratory').prop('name').value()
         excerpt['solutionDate'] = solutionDate
@@ -255,7 +255,7 @@
           <camunda:inputParameter name="searchConditions">
             <camunda:map>
               <camunda:entry key="subjectType">${initiator().subjectType}</camunda:entry>
-              <camunda:entry key="subjectCode">${initiator().edrpou}</camunda:entry>
+              <camunda:entry key="subjectCode">01010101</camunda:entry>
             </camunda:map>
           </camunda:inputParameter>
           <camunda:inputParameter name="x_access_token_task_definition_key">initiator_token_saving</camunda:inputParameter>
@@ -402,7 +402,7 @@
         &lt;SOAP-ENV:Body&gt;
         &lt;ns2:SearchSubjects xmlns:ns2="http://nais.gov.ua/api/sevdeir/EDR"
         xmlns:ns3="http://x-road.eu/xsd/xroad.xsd" xmlns:ns4="http://x-road.eu/xsd/identifiers"&gt;
-        &lt;ns2:code&gt;${initiator().edrpou}&lt;/ns2:code&gt;
+        &lt;ns2:code&gt;01010101&lt;/ns2:code&gt;
         &lt;/ns2:SearchSubjects&gt;
         &lt;/SOAP-ENV:Body&gt;
         &lt;/SOAP-ENV:Envelope&gt;

@@ -17,7 +17,7 @@
 package com.epam.digital.data.platform.bpm.observation.tracing.dataaccessor;
 
 import com.epam.digital.data.platform.dataaccessor.named.NamedVariableAccessor;
-import org.springframework.lang.NonNull;
+import org.jspecify.annotations.NonNull;
 
 /**
  * Factory class that is used for creating tracing variable accessors

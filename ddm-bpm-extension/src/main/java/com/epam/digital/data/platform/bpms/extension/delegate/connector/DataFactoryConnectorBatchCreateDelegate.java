@@ -31,7 +31,6 @@ import com.epam.digital.data.platform.dataaccessor.annotation.SystemVariable;
 import com.epam.digital.data.platform.dataaccessor.named.NamedVariableAccessor;
 import com.epam.digital.data.platform.datafactory.factory.client.DataFactoryFeignClient;
 import com.epam.digital.data.platform.datafactory.feign.model.response.ConnectorResponse;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -75,7 +74,7 @@ public class DataFactoryConnectorBatchCreateDelegate extends BaseJavaDelegate {
   }
 
   private ConnectorResponse executeBatchCreateOperation(DelegateExecution execution,
-                                                        SpinJsonNode payload, String resource) throws Exception {
+                                                        SpinJsonNode payload, String resource) {
     var spinJsonNodes = payload.elements();
     for (int nodeIndex = 0; nodeIndex < spinJsonNodes.size(); nodeIndex++) {
       var spinJsonNode = spinJsonNodes.get(nodeIndex);
@@ -88,7 +87,8 @@ public class DataFactoryConnectorBatchCreateDelegate extends BaseJavaDelegate {
           .processExecutionHttpHeaders()
           .digitalSignatureHttpHeaders()
           .accessTokenHeader()
-          .build();
+          .build()
+          .toSingleValueMap();
       dataFactoryFeignClient.performPost(resource, spinJsonNode.toString(), headers);
       log.debug("Entity {} was created successfully", nodeIndex);
     }
@@ -97,8 +97,7 @@ public class DataFactoryConnectorBatchCreateDelegate extends BaseJavaDelegate {
         .build();
   }
 
-  private void signNode(DelegateExecution execution, SpinJsonNode stringJsonNode, Integer index)
-      throws JsonProcessingException {
+  private void signNode(DelegateExecution execution, SpinJsonNode stringJsonNode, Integer index) {
     var systemSignatureDto = SystemSignatureDto.builder()
         .payload(stringJsonNode)
         .index(index)

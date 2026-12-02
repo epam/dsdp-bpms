@@ -18,14 +18,12 @@ package com.epam.digital.data.platform.bpm.history.it;
 
 import com.epam.digital.data.platform.bpm.history.DdmBpmHistoryAutoConfiguration;
 import org.springframework.boot.SpringApplication;
-import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 
 @SpringBootApplication(scanBasePackages = {"com.epam.digital.data.platform.bpms.engine",
     "com.epam.digital.data.platform.bpm.history.it"})
-@EnableAutoConfiguration
 @ImportAutoConfiguration(classes = DdmBpmHistoryAutoConfiguration.class)
 public class TestDelegateApp {
 

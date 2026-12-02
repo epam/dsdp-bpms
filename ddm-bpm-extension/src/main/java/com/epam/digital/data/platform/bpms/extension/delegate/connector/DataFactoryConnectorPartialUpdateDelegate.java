@@ -22,7 +22,6 @@ import com.epam.digital.data.platform.dataaccessor.annotation.SystemVariable;
 import com.epam.digital.data.platform.dataaccessor.named.NamedVariableAccessor;
 import com.epam.digital.data.platform.datafactory.factory.client.DataFactoryFeignClient;
 import com.epam.digital.data.platform.datafactory.feign.model.response.ConnectorResponse;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.camunda.bpm.engine.delegate.DelegateExecution;
@@ -55,7 +54,7 @@ public class DataFactoryConnectorPartialUpdateDelegate extends BaseJavaDelegate 
   private final HeaderBuilderFactory headerBuilderFactory;
 
   @Override
-  public void executeInternal(DelegateExecution execution) throws JsonProcessingException {
+  public void executeInternal(DelegateExecution execution) {
     responseVariable.on(execution).set(ConnectorResponse.builder().build());
 
     var resource = resourceVariable.from(execution).get();
@@ -69,7 +68,8 @@ public class DataFactoryConnectorPartialUpdateDelegate extends BaseJavaDelegate 
         .processExecutionHttpHeaders()
         .digitalSignatureHttpHeaders()
         .accessTokenHeader()
-        .build();
+        .build()
+        .toSingleValueMap();
     var response = dataFactoryFeignClient.performPatch(resource, id, requestBody, headers);
     log.debug("Entity with id {} successfully updated", id);
 

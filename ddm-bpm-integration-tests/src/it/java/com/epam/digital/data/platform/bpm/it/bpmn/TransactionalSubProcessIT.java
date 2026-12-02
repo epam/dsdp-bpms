@@ -16,18 +16,19 @@
 
 package com.epam.digital.data.platform.bpm.it.bpmn;
 
+import com.epam.digital.data.platform.bpm.it.BaseBpmnIT;
 import com.epam.digital.data.platform.bpm.it.dto.AssertWaitingActivityDto;
 import com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import java.util.Map;
 import org.camunda.bpm.engine.rest.dto.VariableValueDto;
 import org.camunda.bpm.engine.rest.dto.runtime.StartProcessInstanceDto;
 import org.junit.jupiter.api.Test;
 
-public class TransactionalSubProcessIT extends BaseBpmnIT {
+import java.util.Map;
+
+class TransactionalSubProcessIT extends BaseBpmnIT {
 
   @Test
-  public void testCancelPath() throws JsonProcessingException {
+  void testCancelPath() {
     var processDefKey = "test-cancel-event";
 
     var startProcessInstanceDto = new StartProcessInstanceDto();
@@ -48,7 +49,7 @@ public class TransactionalSubProcessIT extends BaseBpmnIT {
   }
 
   @Test
-  public void testSuccessPath() throws JsonProcessingException {
+  void testSuccessPath() {
     var processDefKey = "test-cancel-event";
 
     var startProcessInstanceDto = new StartProcessInstanceDto();

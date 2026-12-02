@@ -15,57 +15,56 @@
  */
 package com.epam.digital.data.platform.bpms.extension.it;
 
-import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
-import static com.github.tomakehurst.wiremock.client.WireMock.get;
-import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
-import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
-
-import java.util.ArrayList;
 import org.assertj.core.api.Assertions;
 import org.camunda.bpm.engine.impl.persistence.entity.ProcessInstanceWithVariablesImpl;
 import org.camunda.bpm.engine.test.Deployment;
 import org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests;
 import org.junit.jupiter.api.Test;
 
-public class KeycloakGetRolesByRealmConnectorDelegateIT extends BaseIT {
+import java.util.List;
+
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.get;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
+
+class KeycloakGetRolesByRealmConnectorDelegateIT extends BaseIT {
 
   private static final String RESPONSE_BODY_ROLES = "/json/keycloak/keycloakSaveUserRoleRolesResponse.json";
   private static final String RESPONSE_BODY_USERS_ROLES_EMPTY = "/json/keycloak/keycloakEmptyRequestBodyRoles.json";
   @Test
   @Deployment(resources = {"bpmn/connector/testKeycloakGetRolesByRealm.bpmn"})
-  public void shouldReturnKeycloakRolesByRealm() {
+  void shouldReturnKeycloakRolesByRealm() {
     mockConnectToKeycloak(officerRealm);
     mockKeycloakGetRoles(RESPONSE_BODY_ROLES);
     var processInstance = runtimeService.startProcessInstanceByKey("get-keycloak-roles-test");
     var response = ((ProcessInstanceWithVariablesImpl) processInstance).getVariables()
-        .getValue("response", ArrayList.class);
+        .getValue("response", List.class);
 
-    Assertions.assertThat(response.contains("test_role1")).isTrue();
-    Assertions.assertThat(response.contains("test_role2")).isTrue();
-    Assertions.assertThat(response.contains("test_role3")).isTrue();
+    Assertions.assertThat(response)
+        .contains("test_role1", "test_role2", "test_role3");
     BpmnAwareTests.assertThat(processInstance).isEnded();
   }
 
   @Test
   @Deployment(resources = {"bpmn/connector/testKeycloakGetRolesByRealm.bpmn"})
-  public void shouldReturnEmptyKeycloakRolesByRealm() {
+  void shouldReturnEmptyKeycloakRolesByRealm() {
     mockConnectToKeycloak(officerRealm);
     mockKeycloakGetRoles(RESPONSE_BODY_USERS_ROLES_EMPTY);
     var processInstance = runtimeService.startProcessInstanceByKey("get-keycloak-empty-roles-test");
     var response = ((ProcessInstanceWithVariablesImpl) processInstance).getVariables()
-        .getValue("response", ArrayList.class);
+        .getValue("response", List.class);
 
-    Assertions.assertThat(response).isNotNull();
-    Assertions.assertThat(response).isEmpty();
+    Assertions.assertThat(response).isNotNull()
+        .isEmpty();
 
     BpmnAwareTests.assertThat(processInstance).isEnded();
   }
 
   private void mockKeycloakGetRoles(String responseBody) {
-    keycloakMockServer.addStubMapping(
+    keycloakMockServer.
         stubFor(get(urlPathEqualTo("/admin/realms/officer-realm/roles"))
             .willReturn(aResponse().withStatus(200)
                 .withHeader("Content-type", "application/json")
-                .withBody(convertJsonToString(responseBody)))));
+                .withBody(convertJsonToString(responseBody))));
   }
 }

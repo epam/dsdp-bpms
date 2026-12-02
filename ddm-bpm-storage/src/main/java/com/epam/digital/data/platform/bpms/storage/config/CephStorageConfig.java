@@ -26,14 +26,14 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class CephStorageConfig {
 
-    @Bean
-    @ConfigurationProperties(prefix = "s3.config")
-    public S3ConfigProperties s3ConfigProperties() {
-        return new S3ConfigProperties();
-    }
+  @Bean
+  @ConfigurationProperties(prefix = "s3.config")
+  public S3ConfigProperties s3ConfigProperties() {
+    return new S3ConfigProperties();
+  }
 
-    @Bean
-    public CephS3Factory cephS3Factory(SslBundles sslBundles) {
-        return new CephS3Factory(s3ConfigProperties(), sslBundles);
-    }
+  @Bean
+  public CephS3Factory cephS3Factory(SslBundles sslBundles) {
+    return new CephS3Factory(s3ConfigProperties(), sslBundles);
+  }
 }

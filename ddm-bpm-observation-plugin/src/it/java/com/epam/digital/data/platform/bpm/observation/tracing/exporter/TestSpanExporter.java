@@ -20,6 +20,8 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
+
+import org.jspecify.annotations.NonNull;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 import io.opentelemetry.sdk.common.CompletableResultCode;
@@ -61,7 +63,7 @@ public class TestSpanExporter implements SpanExporter {
 
   @Override
   @SneakyThrows
-  public CompletableResultCode export(Collection<SpanData> spans) {
+  public CompletableResultCode export(@NonNull Collection<SpanData> spans) {
     this.reportedSpans.addAll(spans);
     return CompletableResultCode.ofSuccess();
   }

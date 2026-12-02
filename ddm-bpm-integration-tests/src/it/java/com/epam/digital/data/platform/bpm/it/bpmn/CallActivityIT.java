@@ -19,19 +19,21 @@ package com.epam.digital.data.platform.bpm.it.bpmn;
 import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
 import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assertThat;
 
+import com.epam.digital.data.platform.bpm.it.BaseBpmnIT;
 import com.epam.digital.data.platform.bpm.it.dto.AssertWaitingActivityDto;
 import com.epam.digital.data.platform.bpm.it.dto.CompleteActivityDto;
 import com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil;
-import com.fasterxml.jackson.core.JsonProcessingException;
+
 import java.util.Map;
+
 import org.camunda.bpm.engine.test.Deployment;
 import org.junit.jupiter.api.Test;
 
-public class CallActivityIT extends BaseBpmnIT {
+class CallActivityIT extends BaseBpmnIT {
 
   @Test
   @Deployment(resources = "bpmn/callactivityfinal.bpmn")
-  public void happyPath() throws JsonProcessingException {
+  void happyPath() {
 
     var processDefKey = "create-order";
     var data = deserializeFormData("/json/call-activity/add-data.json");
@@ -71,7 +73,7 @@ public class CallActivityIT extends BaseBpmnIT {
         .expectedVariables(Map.of("initiator", "testuser"))
         .build());
     completeTask(CompleteActivityDto.builder()
-        .processInstanceId(task.getProcessInstanceId())
+        .processInstanceId(processInstanceId)
         .activityDefinitionId("Activity_3")
         .completerUserName(testUserName)
         .completerAccessToken(testUserToken)

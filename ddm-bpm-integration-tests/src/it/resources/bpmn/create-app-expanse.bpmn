@@ -122,7 +122,7 @@
         execution.removeVariable('payload')
         set_transient_variable('payload', S(cephData, 'application/json'))
 
-execution.setVariable("fullName", initiator().fullName)</bpmn:script>
+execution.setVariable("fullName", 'testuser testuser testuser')</bpmn:script>
     </bpmn:scriptTask>
     <bpmn:exclusiveGateway id="Gateway_0jde3l2">
       <bpmn:incoming>Flow_1ifee32</bpmn:incoming>

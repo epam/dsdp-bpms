@@ -22,7 +22,6 @@ import static com.github.tomakehurst.wiremock.client.WireMock.equalToJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
-import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -109,29 +108,26 @@ class KeycloakSaveUserRoleConnectorDelegateIT extends BaseIT {
   }
 
   private void mockKeycloakGetRoles() {
-    keycloakMockServer.addStubMapping(
-        stubFor(get(urlPathEqualTo("/admin/realms/officer-realm/roles"))
+    keycloakMockServer.stubFor(get(urlPathEqualTo("/admin/realms/officer-realm/roles"))
             .willReturn(aResponse().withStatus(200)
                 .withHeader("Content-type", "application/json")
-                .withBody(convertJsonToString(RESPONSE_BODY_ROLES)))));
+                .withBody(convertJsonToString(RESPONSE_BODY_ROLES))));
   }
 
   private void mockKeycloakAddRoles(String userId, String request) {
     var roleMappingsUrl = String
         .format("/admin/realms/officer-realm/users/%s/role-mappings/realm", userId);
 
-    keycloakMockServer.addStubMapping(
-        stubFor(post(urlPathEqualTo(roleMappingsUrl)).withRequestBody(
-            equalToJson(convertJsonToString(request))).willReturn(aResponse().withStatus(200))));
+    keycloakMockServer.stubFor(post(urlPathEqualTo(roleMappingsUrl)).withRequestBody(
+        equalToJson(convertJsonToString(request))).willReturn(aResponse().withStatus(200)));
   }
 
   private void mockKeycloakDeleteRoles(String userId) {
     var roleMappingsUrl = String
         .format("/admin/realms/officer-realm/users/%s/role-mappings/realm", userId);
 
-    keycloakMockServer.addStubMapping(
-        stubFor(delete(urlPathEqualTo(roleMappingsUrl)).withRequestBody(
-                equalToJson(convertJsonToString(REQUEST_BODY_ROLES)))
-            .willReturn(aResponse().withStatus(200))));
+    keycloakMockServer.stubFor(delete(urlPathEqualTo(roleMappingsUrl)).withRequestBody(
+            equalToJson(convertJsonToString(REQUEST_BODY_ROLES)))
+        .willReturn(aResponse().withStatus(200)));
   }
 }

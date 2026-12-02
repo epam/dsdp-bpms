@@ -17,7 +17,7 @@
 package com.epam.digital.data.platform.dataaccessor;
 
 import org.camunda.bpm.engine.delegate.DelegateExecution;
-import org.springframework.lang.NonNull;
+import org.jspecify.annotations.NonNull;
 
 /**
  * Base implementation of {@link VariableAccessorFactory}

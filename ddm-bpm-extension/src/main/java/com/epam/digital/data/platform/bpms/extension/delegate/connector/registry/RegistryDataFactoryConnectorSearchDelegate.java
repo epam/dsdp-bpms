@@ -65,7 +65,8 @@ public class RegistryDataFactoryConnectorSearchDelegate extends BaseJavaDelegate
         .processExecutionHttpHeaders()
         .digitalSignatureHttpHeaders()
         .accessTokenHeader()
-        .build();
+        .build()
+        .toSingleValueMap();
 
     var response = platformGatewayFeignClient.performSearch(registry, resource, searchConditions,
         headers);

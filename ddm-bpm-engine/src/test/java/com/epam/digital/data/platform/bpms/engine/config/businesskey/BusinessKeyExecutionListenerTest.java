@@ -23,7 +23,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.google.common.base.Strings;
 import java.util.List;
 import org.camunda.bpm.engine.delegate.DelegateExecution;
 import org.camunda.bpm.engine.impl.el.Expression;
@@ -109,7 +108,7 @@ class BusinessKeyExecutionListenerTest {
   @Test
   void notify_expressionResolvingResultIsTooLong() {
     when(expression.getValue(delegateExecution, delegateExecution))
-        .thenReturn(Strings.repeat(" ", 256));
+        .thenReturn(" ".repeat(256));
 
     listener.notify(delegateExecution);
 

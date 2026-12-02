@@ -19,27 +19,37 @@
   </properties>
 
   <dependencies>
+    <dependency>
+      <groupId>org.projectlombok</groupId>
+      <artifactId>lombok</artifactId>
+      <scope>provided</scope>
+    </dependency>
     <!-- BPMS module dependencies -->
     <dependency>
       <groupId>com.epam.digital.data.platform</groupId>
       <artifactId>ddm-bpm-data-accessor</artifactId>
     </dependency>
+    <dependency>
+      <groupId>com.epam.digital.data.platform</groupId>
+      <artifactId>ddm-idm-client</artifactId>
+    </dependency>
     <!-- Camunda dependencies -->
     <dependency>
-      <groupId>org.camunda.bpm</groupId>
-      <artifactId>camunda-engine-plugin-spin</artifactId>
+      <groupId>com.epam.digital.data.platform</groupId>
+      <artifactId>ddm-bpm-engine-plugin-spin</artifactId>
     </dependency>
     <dependency>
       <groupId>org.camunda.connect</groupId>
       <artifactId>camunda-connect-soap-http-client</artifactId>
+      <version>${camunda.version}</version>
     </dependency>
     <dependency>
-      <groupId>org.camunda.spin</groupId>
-      <artifactId>camunda-spin-dataformat-xml-dom</artifactId>
+      <groupId>com.epam.digital.data.platform</groupId>
+      <artifactId>ddm-bpm-spin-dataformat-xml-dom</artifactId>
     </dependency>
     <dependency>
-      <groupId>org.camunda.spin</groupId>
-      <artifactId>camunda-spin-dataformat-json-jackson</artifactId>
+      <groupId>com.epam.digital.data.platform</groupId>
+      <artifactId>ddm-bpm-spin-dataformat-json-jackson</artifactId>
     </dependency>
     <!-- Testing dependencies -->
     <dependency>

@@ -17,9 +17,9 @@
 package com.epam.digital.data.platform.bpms.storage;
 
 import com.epam.digital.data.platform.bpms.storage.config.ExternalContextConfig;
-import com.epam.digital.data.platform.storage.form.service.ApplicationContextService;
+import com.epam.digital.data.platform.storage.context.service.ApplicationContextService;
+import com.epam.digital.data.platform.storage.form.impl.FormDataKeyProviderImpl;
 import com.epam.digital.data.platform.storage.form.service.FormDataKeyProvider;
-import com.epam.digital.data.platform.storage.form.service.FormDataKeyProviderImpl;
 import com.epam.digital.data.platform.storage.message.service.MessagePayloadStorageService;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import org.camunda.bpm.engine.RuntimeService;
@@ -31,6 +31,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.context.annotation.Import;
+import org.springframework.kafka.test.context.EmbeddedKafka;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
@@ -38,6 +39,7 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 @ExtendWith(SpringExtension.class)
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @Import(ExternalContextConfig.class)
+@EmbeddedKafka
 public abstract class BaseIT {
 
   @Autowired

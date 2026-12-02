@@ -66,7 +66,8 @@ public class DataFactoryConnectorNestedCreateDelegate extends BaseJavaDelegate {
         .processExecutionHttpHeaders()
         .digitalSignatureHttpHeaders()
         .accessTokenHeader()
-        .build();
+        .build()
+        .toSingleValueMap();
 
     var response = dataFactoryFeignClient
         .performPutNested(resource, payload.map(Objects::toString).orElse(null), headers);

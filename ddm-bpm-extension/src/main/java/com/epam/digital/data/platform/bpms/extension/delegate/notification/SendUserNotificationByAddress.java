@@ -17,8 +17,8 @@
 package com.epam.digital.data.platform.bpms.extension.delegate.notification;
 
 import com.epam.digital.data.platform.bpms.extension.config.BlackListEmailDomainsProperties;
-import com.epam.digital.data.platform.bpms.spi.api.delegate.BaseJavaDelegate;
 import com.epam.digital.data.platform.bpms.extension.delegate.LanguageUtils;
+import com.epam.digital.data.platform.bpms.spi.api.delegate.BaseJavaDelegate;
 import com.epam.digital.data.platform.dataaccessor.annotation.SystemVariable;
 import com.epam.digital.data.platform.dataaccessor.named.NamedVariableAccessor;
 import com.epam.digital.data.platform.notification.dto.ChannelObject;
@@ -44,7 +44,8 @@ import java.util.Map;
 public class SendUserNotificationByAddress extends BaseJavaDelegate {
   public static final String DELEGATE_NAME = "sendUserNotificationByAddressDelegate";
   private static final String NOTIFICATION_ADDRESS_VALIDATION_ERROR_CODE = "NOTIFICATION_ADDRESS_VALIDATION_ERROR";
-  private static final String EMAIL_NOTIFICATION_REGEX = "^[a-zA-Z0-9][a-zA-Z0-9_!#$%&'*+/=?`{|}~^.-]*[a-zA-Z0-9]@[a-zA-Z0-9.-/]+\\.[a-zA-Z0-9]{2,}$";
+  private static final String EMAIL_NOTIFICATION_REGEX =
+      "^[a-zA-Z0-9][a-zA-Z0-9_!#$%&'*+/=?`{|}~^.-]*[a-zA-Z0-9]@[a-zA-Z0-9.-/]+\\.[a-zA-Z0-9]{2,}$";
 
   private final UserNotificationFacade notificationFacade;
   private final BlackListEmailDomainsProperties blackListEmailDomainsProperties;
@@ -79,7 +80,7 @@ public class SendUserNotificationByAddress extends BaseJavaDelegate {
     }
     var notificationSubject = notificationSubjectVariable.from(execution).get();
     var notificationTemplate = notificationTemplateVariable.from(execution).get();
-    var notificationTemplateModel = (Map<String, Object>) notificationTemplateModelVariable.from(execution)
+    var notificationTemplateModel = notificationTemplateModelVariable.from(execution)
             .getOrThrow().mapTo(Map.class);
     var notificationLanguage = notificationLanguageVariable.from(execution).get();
     LanguageUtils.validateLanguage(notificationLanguage);
@@ -116,7 +117,8 @@ public class SendUserNotificationByAddress extends BaseJavaDelegate {
     var domains = blackListEmailDomainsProperties.getDomains();
     if (!email.matches(EMAIL_NOTIFICATION_REGEX) || domains.stream().anyMatch(email::contains)) {
       log.info("Email '{}' matched with black list", email);
-      throw new BpmnError(NOTIFICATION_ADDRESS_VALIDATION_ERROR_CODE, String.format("This email %s didn't pass validation", email));
+      throw new BpmnError(NOTIFICATION_ADDRESS_VALIDATION_ERROR_CODE,
+          String.format("This email %s didn't pass validation", email));
     }
   }
 }

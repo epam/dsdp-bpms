@@ -16,7 +16,7 @@
 
 package com.epam.digital.data.platform.dataaccessor.initiator;
 
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Class that is used for <i>initiator</i> variables write only accessing

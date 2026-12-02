@@ -7,16 +7,30 @@ global:
   region: global
   supportedLanguages:
     - en
+  drdp:
+    enabled: false
+
+logLevel: info
 
 dnsWildcard: example.com
 clusterName: ""  # cluster to deploy
+
+certificate:
+  rabbitmq:
+    enabled: false
+  kafka:
+    enabled: false
+  postgres:
+    enabled: false
+  issuerName: ""
+
 replicas: ""  # Application replicas in environment
 
 config:
   dds:
     url: http://digital-document-service:8080
 
-  dso:
+  digital-signature-service:
     url: http://digital-signature-ops:8080
 
   digitalSignature:
@@ -33,6 +47,7 @@ config:
       file-cleaner:
         enabled: true
       form-data-cleaner:
+        delay-seconds: 30
         enabled: true
       thread-pool-size: 10
 
@@ -77,10 +92,31 @@ config:
     default:
       connectTimeout: 10000
       readTimeout: 60000
+    okhttp:
+      maxRequests: "200"
+      maxRequestsPerHost: "50"
 
   tracing:
     enabled: false
     samplingProbability: 0.1
+
+  audit:
+    kafka:
+      schemaRegistryUrl: ""  # Schema registry URL for audit Kafka producer
+
+  rabbitmq:
+    lockExpiryCheckPoolSize: 2
+    enabled: false      # master feature flag for external-task notification publisher
+    secretName: ""      # [REQUIRED when enabled] Secret with keys: address, address_port, username, password, cacert, cert, key
+    virtualHost: "/"
+    exchangeName: ""    # [REQUIRED when enabled] e.g. bpm.external-tasks
+    recoveryPageSize: 100
+    notificationRetryAttempts: 5
+    notificationRetryInitialIntervalMs: 1000
+    notificationRetryMultiplier: 2
+    notificationRetryMaxIntervalMs: 30000
+    ssl:
+      enabled: true     # set to false to use plain AMQP (port 5672) without TLS — suitable for local dev
 
 
 initContainers:
@@ -88,7 +124,7 @@ initContainers:
     image:
       pullPolicy: IfNotPresent
       repository: postgres
-      tag: 14
+      tag: 18.4
     extraVolumeMounts: ""   # ensure that volumes are exists in .Values.container.extraVolumes
     extraEnvVars: ""
     commandOverwrite: ""  # if set, default value will be overwritten
@@ -127,12 +163,15 @@ container:
     limits: {}
     requests: {}
   securityContext:
+    runAsGroup: 1001
+    runAsNonRoot: true
     runAsUser: 1001
 
 
 kafka:
   bootstrapServers: ""  # kafka-cluster-kafka-bootstrap:9093
   secretName: ""  # [REQUIRED] Secret for kafka integration
+  schemaRegistrySecretName: ""  # [REQUIRED] Secret for schema registry integration
   clusterName: kafka-cluster
   errorHandler:
     initialInterval: 1500
@@ -145,37 +184,31 @@ kafka:
     enabled: true
 
 s3:
-  host: ""  # MinIO host in format [address]:[port]/[address]
-  transportProtocol: "http"  # http/https - Java configuration wait for http/https
-  certSecretName: ""
-  certSecretKey: ""
+  url: ""
+  certificateAuthority:
+    private: false
+    secret:
+      name: ""
+      key: "cacert"
+      mountPath: "/etc/x509/s3"
   fileStorageBucket:
     secretName: lowcode-file-storage  # [REQUIRED] Secret should be created in environment.
-
-sentinel:
-  host: ""  # by default host taken from secret key - address, will be used if set
-  port: ""  # by default host taken from secret key - port, will be used if set
-  secretName: redis-auth  # secret name for integration with Sentinel
-  ssl: {}
 
 postgres:
   database: "camunda"
   databaseOverwrite: ""  # If name not <.Values.clusterName>-< .Release.Namespace >-< .Values.postgres.database >
   integrationSecretName: "postgresql-connection-details"
+  appSecretName: "postgresql-app-secrets"
+  ssl:
+    enabled: false
+    mountPath: /etc/x509/pg
+    defaultMode: 0440
+    caFile: cacert
+    certFile: cert
+    keyFile: key_der
   # optianoal parameters if secret does not include connection parameters
   host: ""
   port: ""
-
-dbchecker:
-  image:
-    pullPolicy: IfNotPresent
-    repository: busybox
-    tag: 1.32
-  securityContext:
-    allowPrivilegeEscalation: false
-    runAsGroup: 1000
-    runAsNonRoot: true
-    runAsUser: 1000
 
 externalTaskUserSetup:
   image:
@@ -191,7 +224,14 @@ externalTaskUserSetup:
 otelExporter:
   endpoint: "http://jaeger-collector.opentelemetry-operator:4318/v1/traces"
 
-extraTrafficExcludeOutboundPorts: "6379,9093"
+jaegerTracing:
+  enabled: false
+
+otlpMetricsExporter:
+  enabled: false
+  endpoint: "http://opentelemetry-kube-stack-daemon-collector.opentelemetry-operator:4318/v1/metrics"
+
+extraTrafficExcludeOutboundPorts: ""
 
 fileStorageBucket:
   name: lowcode-file-storage
@@ -207,10 +247,12 @@ image:
     - regcred
   repository: ""
   tag: ""
+  digest: ""
 
 ingress:
   enabled: true
   ingressClassName: ""
+  istioGatewayPort: 443
 
 istio:
   sidecar:
@@ -226,6 +268,7 @@ keycloak:
   url: ""  # https://keycloak.example.com/auth
   realms:
     admin: admin
+    officerPortal: officer-portal
   mygov-biz-client:
     clientName: realm-admin
     realm: mygov-biz-portal
@@ -247,17 +290,34 @@ keycloak:
   officerClient:
     clientName: realm-admin
     realm: officer-portal
-    secretName: keycloak-realm-admin-officer-client-secret
+    secretName: keycloak-client-realm-admin-realm-officer-secret
   officerSystemClient:
     clientName: user-attributes-management
     realm: officer-portal
-    secretName: keycloak-realm-officer-user-attributes-management-client-secret
+    secretName: keycloak-client-user-attributes-management-realm-officer-secret
 
 nodeSelector: {}
 
 podSecurityContext:
   fsGroup: 1001
 
+networkPolicy:
+  enabled: true
+  ingressFrom:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: excerpt-service-api
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: digital-document-service
+    - podSelector:
+        matchLabels:
+          app: tekton
+  localDevelopmentIngressFrom:
+    - podSelector:
+        matchLabels:
+          istio: ingressgateway
+  extraIngressFrom: []
 
 service:
   port: 8080
@@ -274,3 +334,11 @@ serviceMonitor:
     interval: 15s
     scrapePath: /stats/prometheus
     port: 15090
+
+bpms:
+  scheduled:
+    cleanProcess:
+      ttl: 30D
+      cron: "0 0 23 * * *"
+      timezone: UTC
+      batchSize: 150

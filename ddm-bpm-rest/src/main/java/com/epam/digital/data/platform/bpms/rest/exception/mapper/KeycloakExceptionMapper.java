@@ -36,7 +36,6 @@ public class KeycloakExceptionMapper implements ExceptionMapper<KeycloakExceptio
 
   @Override
   public Response toResponse(KeycloakException ex) {
-    log.error(ex.getMessage(), ex.getCause());
     var systemErrorDto = SystemErrorDto.builder()
         .traceId(MDC.get(BaseRestExceptionHandler.TRACE_ID_KEY))
         .code(String.valueOf(HttpStatus.INTERNAL_SERVER_ERROR))

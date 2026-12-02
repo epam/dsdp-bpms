@@ -16,6 +16,7 @@
 
 package com.epam.digital.data.platform.bpms.security.listener;
 
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -23,6 +24,9 @@ import com.epam.digital.data.platform.dataaccessor.initiator.InitiatorVariablesA
 import com.epam.digital.data.platform.dataaccessor.initiator.InitiatorVariablesWriteAccessor;
 import com.epam.digital.data.platform.dataaccessor.named.NamedVariableAccessor;
 import com.epam.digital.data.platform.dataaccessor.named.NamedVariableWriteAccessor;
+import com.epam.digital.data.platform.starter.security.dto.JwtClaimsDto;
+import java.util.List;
+import java.util.Map;
 import org.camunda.bpm.engine.impl.persistence.entity.ExecutionEntity;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -48,14 +52,31 @@ class InitiatorTokenStartEventListenerTest {
   @Mock
   private NamedVariableAccessor<String> previousActivityIdVariableAccessor;
   @Mock
+  private NamedVariableAccessor<String> rootProcessInstanceId;
+  @Mock
+  @SuppressWarnings("unchecked")
+  private NamedVariableAccessor<Map<String, String>> xUserContextVariable;
+  @Mock
   private NamedVariableWriteAccessor<String> previousActivityIdVariableWriteAccessor;
+  @Mock
+  private NamedVariableWriteAccessor<String> rootProcessInstanceIdWriteAccessor;
+  @Mock
+  @SuppressWarnings("unchecked")
+  private NamedVariableWriteAccessor<Map<String, String>> xUserContextWriteAccessor;
 
   @BeforeEach
   void setUp() {
     ReflectionTestUtils.setField(initiatorTokenStartEventListener,
         "previousActivityIdVariableAccessor", previousActivityIdVariableAccessor);
+
+    ReflectionTestUtils.setField(initiatorTokenStartEventListener,
+        "rootProcessInstanceId", rootProcessInstanceId);
+    ReflectionTestUtils.setField(initiatorTokenStartEventListener,
+        "xUserContextVariable", xUserContextVariable);
+
     when(initiatorVariablesAccessor.on(execution)).thenReturn(initiatorVariablesWriteAccessor);
     when(previousActivityIdVariableAccessor.on(execution)).thenReturn(previousActivityIdVariableWriteAccessor);
+    when(rootProcessInstanceId.on(execution)).thenReturn(rootProcessInstanceIdWriteAccessor);
   }
 
   @Test
@@ -80,12 +101,29 @@ class InitiatorTokenStartEventListenerTest {
 
   @Test
   void testAuthenticated() {
+    var claims = new JwtClaimsDto();
+    claims.setSubject("keycloak-id-123");
+    claims.setPreferredUsername("john.doe");
+
     var stringCredentials = "token";
-    var auth = new UsernamePasswordAuthenticationToken("user", stringCredentials);
+    var auth = new UsernamePasswordAuthenticationToken("user", stringCredentials, List.of());
+    auth.setDetails(claims);
     SecurityContextHolder.getContext().setAuthentication(auth);
+
+    when(xUserContextVariable.on(execution)).thenReturn(xUserContextWriteAccessor);
 
     initiatorTokenStartEventListener.notify(execution);
 
     verify(initiatorVariablesWriteAccessor).setInitiatorAccessToken(stringCredentials);
+    verify(xUserContextWriteAccessor).set(Map.of("keycloakId", "keycloak-id-123", "userName", "john.doe"));
+  }
+
+  @Test
+  void testNotAuthenticatedDoesNotSetUserContext() {
+    SecurityContextHolder.getContext().setAuthentication(null);
+
+    initiatorTokenStartEventListener.notify(execution);
+
+    verify(xUserContextVariable, never()).on(execution);
   }
 }

@@ -63,7 +63,8 @@ public class DataFactoryConnectorDeleteDelegate extends BaseJavaDelegate {
         .processExecutionHttpHeaders()
         .digitalSignatureHttpHeaders()
         .accessTokenHeader()
-        .build();
+        .build()
+        .toSingleValueMap();
 
     var response = dataFactoryFeignClient.performDelete(resource, id, headers);
     log.debug("Entity successfully deleted");

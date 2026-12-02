@@ -16,11 +16,12 @@
 
 package com.epam.digital.data.platform.bpms.engine.sync;
 
-import com.google.common.cache.Cache;
-import com.google.common.cache.CacheBuilder;
+import org.springframework.stereotype.Component;
+import org.springframework.util.ConcurrentReferenceHashMap;
+
+import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Supplier;
-import org.springframework.stereotype.Component;
 
 /**
  * Service that is used for synchronization by business keys.
@@ -28,10 +29,13 @@ import org.springframework.stereotype.Component;
 @Component
 public class SynchronizationService {
 
-  private final Cache<Object, ReentrantLock> lockCache;
+  private static final int DEFAULT_INITIAL_CAPACITY = 16;
+
+  private final ConcurrentMap<Object, ReentrantLock> lockCache;
 
   public SynchronizationService() {
-    lockCache = CacheBuilder.newBuilder().weakKeys().build();
+    this.lockCache = new ConcurrentReferenceHashMap<>(DEFAULT_INITIAL_CAPACITY,
+        ConcurrentReferenceHashMap.ReferenceType.WEAK);
   }
 
   /**
@@ -41,7 +45,7 @@ public class SynchronizationService {
    * @return lock that is bound to the key
    */
   public ReentrantLock getLock(Object key) {
-    return lockCache.asMap().computeIfAbsent(key, obj -> new ReentrantLock());
+    return lockCache.computeIfAbsent(key, obj -> new ReentrantLock());
   }
 
   /**

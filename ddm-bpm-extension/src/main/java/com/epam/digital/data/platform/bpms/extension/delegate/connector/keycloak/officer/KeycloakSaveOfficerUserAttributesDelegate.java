@@ -118,7 +118,7 @@ public class KeycloakSaveOfficerUserAttributesDelegate extends BaseJavaDelegate 
   private String getValueFromCurrentAttribute(Map<String, List<String>> attributes, String key) {
     var attr = attributes.get(key);
     if (Objects.nonNull(attr) && !attr.isEmpty()) {
-      return attr.get(0);
+      return attr.getFirst();
     }
     return null;
   }

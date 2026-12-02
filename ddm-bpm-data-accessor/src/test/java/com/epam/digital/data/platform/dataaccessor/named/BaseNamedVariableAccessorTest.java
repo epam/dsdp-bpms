@@ -45,7 +45,7 @@ class BaseNamedVariableAccessorTest {
   private VariableAccessor variableAccessor;
 
   @BeforeEach
-  public void setUp() {
+  void setUp() {
     baseNamedVariableAccessor = new BaseNamedVariableAccessor<>(VARIABLE_NAME,
         VARIABLE_TRANSIENT_FLAG, variableAccessorFactory);
 

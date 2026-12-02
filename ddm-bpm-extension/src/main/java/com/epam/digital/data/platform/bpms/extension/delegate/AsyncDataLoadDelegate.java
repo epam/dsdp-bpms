@@ -80,13 +80,12 @@ public class AsyncDataLoadDelegate extends BaseJavaDelegate {
   @Override
   protected void executeInternal(DelegateExecution execution) throws Exception {
     var file = fileVariable.from(execution).get();
-    var derivedFile = derivedFileVariable.from(execution).get();
-
     if (Objects.isNull(file)) {
       log.debug("File payload is null");
       return;
     }
 
+    var derivedFile = derivedFileVariable.from(execution).get();
     var payload = createPayloadToSign(file, derivedFile);
     var systemSignatureDto = SystemSignatureDto.builder().payload(payload).build();
     var storageKey = digitalSystemSignatureService.sign(systemSignatureDto);

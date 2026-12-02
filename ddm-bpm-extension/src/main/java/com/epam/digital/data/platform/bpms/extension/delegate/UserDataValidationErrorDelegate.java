@@ -16,22 +16,22 @@
 
 package com.epam.digital.data.platform.bpms.extension.delegate;
 
-import static com.epam.digital.data.platform.bpms.extension.delegate.UserDataValidationUtils.createUserDataValidationErrorDto;
-
 import com.epam.digital.data.platform.bpms.spi.api.delegate.BaseJavaDelegate;
 import com.epam.digital.data.platform.dataaccessor.annotation.SystemVariable;
 import com.epam.digital.data.platform.dataaccessor.named.NamedVariableAccessor;
 import com.epam.digital.data.platform.starter.errorhandling.dto.ErrorDetailDto;
 import com.epam.digital.data.platform.starter.errorhandling.exception.ValidationException;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import java.util.Collection;
-import java.util.List;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.camunda.bpm.engine.delegate.DelegateExecution;
 import org.camunda.bpm.engine.delegate.JavaDelegate;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+
+import java.util.Collection;
+import java.util.List;
+
+import static com.epam.digital.data.platform.bpms.extension.delegate.UserDataValidationUtils.createUserDataValidationErrorDto;
 
 /**
  * The class represents an implementation of {@link JavaDelegate} that is used to throw a user data
@@ -53,7 +53,7 @@ public class UserDataValidationErrorDelegate extends BaseJavaDelegate {
     var validationErrorDtos = validationErrorsVariable.from(execution)
         .getOptional().stream().flatMap(Collection::stream)
         .map(this::readValidationErrorValue)
-        .collect(Collectors.toList());
+        .toList();
 
     throw new ValidationException(createUserDataValidationErrorDto(validationErrorDtos, execution));
   }
@@ -63,7 +63,7 @@ public class UserDataValidationErrorDelegate extends BaseJavaDelegate {
       var errorDetail = objectMapper.readValue(value, ErrorDetailDto.class);
       errorDetail.setMessageKey(errorDetail.getMessage());
       return errorDetail;
-    } catch (JsonProcessingException ex) {
+    } catch (JacksonException ex) {
       throw new IllegalStateException(String.format("couldn't serialize %s", value), ex);
     }
   }

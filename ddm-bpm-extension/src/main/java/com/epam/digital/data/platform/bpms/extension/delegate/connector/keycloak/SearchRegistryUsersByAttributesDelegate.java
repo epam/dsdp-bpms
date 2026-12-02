@@ -16,35 +16,23 @@
 
 package com.epam.digital.data.platform.bpms.extension.delegate.connector.keycloak;
 
-import com.epam.digital.data.platform.bpms.spi.api.delegate.BaseJavaDelegate;
 import com.epam.digital.data.platform.dataaccessor.annotation.SystemVariable;
 import com.epam.digital.data.platform.dataaccessor.named.NamedVariableAccessor;
 import com.epam.digital.data.platform.integration.idm.model.IdmUsersResponse;
 import com.epam.digital.data.platform.integration.idm.model.SearchUsersByAttributesRequestDto;
 import com.epam.digital.data.platform.integration.idm.model.SearchUsersByAttributesRequestDto.Pagination;
 import com.epam.digital.data.platform.integration.idm.service.IdmService;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-
-import lombok.RequiredArgsConstructor;
 import org.camunda.bpm.engine.delegate.DelegateExecution;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Component;
 
-@RequiredArgsConstructor
 @Component(SearchRegistryUsersByAttributesDelegate.DELEGATE_NAME)
-public class SearchRegistryUsersByAttributesDelegate extends BaseJavaDelegate {
+public class SearchRegistryUsersByAttributesDelegate extends AbstractSearchRegistryUsersDelegate {
 
   public static final String DELEGATE_NAME = "searchRegistryUsersByAttributes";
-
-  private static final String OFFICER_REALM = "officer";
-  private static final String CITIZEN_REALM = "citizen";
 
   @SystemVariable(name = "realm")
   private NamedVariableAccessor<String> realmVariable;
@@ -67,13 +55,9 @@ public class SearchRegistryUsersByAttributesDelegate extends BaseJavaDelegate {
   @SystemVariable(name = "usersResponse", isTransient = true)
   private NamedVariableAccessor<IdmUsersResponse> usersResponseVariable;
 
-  private IdmService officerIdmService;
-  @Qualifier("citizen-keycloak-client-service")
-  private final IdmService citizenIdmService;
-
-  @Autowired(required = false)
-  public void setOfficerIdmService(@Qualifier("officer-keycloak-client-service") IdmService officerIdmService) {
-    this.officerIdmService = officerIdmService;
+  public SearchRegistryUsersByAttributesDelegate(
+      @Qualifier("citizen-keycloak-client-service") IdmService citizenIdmService) {
+    super(citizenIdmService);
   }
 
   @Override
@@ -103,39 +87,6 @@ public class SearchRegistryUsersByAttributesDelegate extends BaseJavaDelegate {
         .build();
     var users = idmService.searchUsers(searchDto);
     usersResponseVariable.on(execution).set(users);
-  }
-
-  private IdmService getIdmService(String realm) {
-    switch (realm) {
-      case OFFICER_REALM:
-        if (officerIdmService == null) {
-          throw new IllegalStateException("Officer portal is disabled. Cannot access officer realm.");
-        }
-        return officerIdmService;
-      case CITIZEN_REALM:
-        return citizenIdmService;
-      default:
-        throw new IllegalArgumentException("Realm must be one of ['officer', 'citizen']");
-    }
-  }
-
-  @SuppressWarnings("unchecked")
-  @Nullable
-  private Map<String, List<String>> toMultivaluedMap(@Nullable Map<String, Object> map) {
-    if (Objects.isNull(map)) {
-      return null;
-    }
-    var multivaluedMap = new HashMap<String, List<String>>();
-    map.forEach((key, value) -> {
-      var multipleValue = new ArrayList<String>();
-      if (value instanceof Collection) {
-        ((Collection<Object>) value).stream().map(Object::toString).forEach(multipleValue::add);
-      } else {
-        multipleValue.add(value.toString());
-      }
-      multivaluedMap.put(key, multipleValue);
-    });
-    return multivaluedMap;
   }
 
   @Nullable

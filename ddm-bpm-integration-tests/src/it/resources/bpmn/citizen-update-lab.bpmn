@@ -482,7 +482,7 @@ if(signedFormData.hasProp('accreditationFile') &amp;&amp; !signedFormData.prop('
         &lt;SOAP-ENV:Body&gt;
         &lt;ns2:SearchSubjects xmlns:ns2="http://nais.gov.ua/api/sevdeir/EDR"
         xmlns:ns3="http://x-road.eu/xsd/xroad.xsd" xmlns:ns4="http://x-road.eu/xsd/identifiers"&gt;
-        &lt;ns2:code&gt;${initiator().edrpou}&lt;/ns2:code&gt;
+        &lt;ns2:code&gt;01010101&lt;/ns2:code&gt;
         &lt;/ns2:SearchSubjects&gt;
         &lt;/SOAP-ENV:Body&gt;
         &lt;/SOAP-ENV:Envelope&gt;

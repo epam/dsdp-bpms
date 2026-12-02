@@ -13,15 +13,21 @@
  */
 package com.epam.digital.data.platform.bpm.observation.tracing;
 
-import java.io.IOException;
-import java.net.http.HttpRequest.BodyPublishers;
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
-import java.util.Date;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-import java.util.function.Consumer;
+import static org.awaitility.Awaitility.await;
+
+import com.epam.digital.data.platform.bpm.observation.BaseIT;
+import com.epam.digital.data.platform.bpm.observation.tracing.exporter.TestSpanExporter;
+import com.nimbusds.jose.JOSEObjectType;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.crypto.ECDSASigner;
+import com.nimbusds.jose.jwk.Curve;
+import com.nimbusds.jose.jwk.gen.ECKeyGenerator;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
+import io.opentelemetry.api.common.AttributeKey;
+import io.opentelemetry.sdk.trace.data.SpanData;
+import lombok.SneakyThrows;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.tuple.Pair;
 import org.assertj.core.api.Assertions;
@@ -35,22 +41,19 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
-import com.epam.digital.data.platform.bpm.observation.BaseIT;
-import com.epam.digital.data.platform.bpm.observation.tracing.exporter.TestSpanExporter;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.nimbusds.jose.JOSEObjectType;
-import com.nimbusds.jose.JWSAlgorithm;
-import com.nimbusds.jose.JWSHeader;
-import com.nimbusds.jose.crypto.ECDSASigner;
-import com.nimbusds.jose.jwk.Curve;
-import com.nimbusds.jose.jwk.gen.ECKeyGenerator;
-import com.nimbusds.jwt.JWTClaimsSet;
-import com.nimbusds.jwt.SignedJWT;
-import io.opentelemetry.api.common.AttributeKey;
-import io.opentelemetry.sdk.trace.data.SpanData;
-import lombok.SneakyThrows;
+import tools.jackson.databind.ObjectMapper;
 
-public class DdmBpmCamundaEngineTracingIT extends BaseIT {
+import java.net.http.HttpRequest.BodyPublishers;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.Date;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Consumer;
+
+class DdmBpmCamundaEngineTracingIT extends BaseIT {
 
   private static final String TRACE_HEADER = "X-TRACING-TRACE-ID";
   private static final String SPAN_HEADER = "X-TRACING-SPAN-ID";
@@ -70,12 +73,13 @@ public class DdmBpmCamundaEngineTracingIT extends BaseIT {
   private final ObjectMapper objectMapper;
 
   @Autowired
-  public DdmBpmCamundaEngineTracingIT(ProcessEngine processEngine,
-      TestSpanExporter testSpanExporter) {
+  DdmBpmCamundaEngineTracingIT(ProcessEngine processEngine,
+                               TestSpanExporter testSpanExporter,
+                               ObjectMapper objectMapper) {
     super();
     this.processEngine = processEngine;
     this.testSpanExporter = testSpanExporter;
-    this.objectMapper = new ObjectMapper();
+    this.objectMapper = objectMapper;
   }
 
   @AfterEach
@@ -94,9 +98,10 @@ public class DdmBpmCamundaEngineTracingIT extends BaseIT {
   @Deployment(resources = "bpmn/test-business-processes.bpmn")
   void testActivityBpTracing(String processDefinitionKey, String activityId) {
 
-    var trace = startAndValidateBP(processDefinitionKey, p -> {});
+    var trace = startAndValidateBP(processDefinitionKey, p -> {
+    });
 
-    var allBpSpans = getBpSpans();
+    var allBpSpans = getBpSpans(2);
 
     Assertions.assertThat(allBpSpans).hasSize(2);
     Assertions.assertThat(allBpSpans.get(0))
@@ -117,11 +122,10 @@ public class DdmBpmCamundaEngineTracingIT extends BaseIT {
   @Deployment(resources = "bpmn/test-business-processes.bpmn")
   void testMessageReceiveBpTracing(String processDefinitionKey, String activityId) {
 
-    var trace = startAndValidateBP(processDefinitionKey, processInstance -> {
-      BpmnAwareTests.runtimeService().correlateMessage("receiveMessage");
-    });
+    var trace = startAndValidateBP(processDefinitionKey, processInstance ->
+        BpmnAwareTests.runtimeService().correlateMessage("receiveMessage"));
 
-    var allBpSpans = getBpSpans();
+    var allBpSpans = getBpSpans(2);
 
     Assertions.assertThat(allBpSpans).hasSize(2);
     Assertions.assertThat(allBpSpans.get(0))
@@ -148,7 +152,7 @@ public class DdmBpmCamundaEngineTracingIT extends BaseIT {
       BpmnAwareTests.managementService().executeJob(job.getId());
     });
 
-    var allBpSpans = getBpSpans();
+    var allBpSpans = getBpSpans(2);
 
     Assertions.assertThat(allBpSpans).hasSize(2);
     Assertions.assertThat(allBpSpans.get(0))
@@ -174,7 +178,7 @@ public class DdmBpmCamundaEngineTracingIT extends BaseIT {
       BpmnAwareTests.taskService().complete(task.getId());
     });
 
-    var allBpSpans = getBpSpans();
+    var allBpSpans = getBpSpans(2);
 
     Assertions.assertThat(allBpSpans).hasSize(2);
     Assertions.assertThat(allBpSpans.get(0))
@@ -196,11 +200,12 @@ public class DdmBpmCamundaEngineTracingIT extends BaseIT {
       "bp_with_call_activity,bp bp_with_script_task,Activity_ScriptTask"})
   @Deployment(resources = "bpmn/test-business-processes.bpmn")
   void testSubProcessTracing(String processDefinitionKey, String subProcessActivityId,
-      String activityId) {
+                             String activityId) {
 
-    var trace = startAndValidateBP(processDefinitionKey, p -> {});
+    var trace = startAndValidateBP(processDefinitionKey, p -> {
+    });
 
-    var actualSpans = getBpSpans();
+    var actualSpans = getBpSpans(3);
     Assertions.assertThat(actualSpans).hasSize(3);
     var subProcessSpanId = actualSpans.get(1).getSpanId();
     Assertions.assertThat(actualSpans.get(0))
@@ -242,7 +247,7 @@ public class DdmBpmCamundaEngineTracingIT extends BaseIT {
     String spanId = getStrVariable(processInstanceId, SPAN_HEADER);
     Long startTime = getLongVariable(processInstanceId, TIME_HEADER);
 
-    var allBpSpans = getBpSpans();
+    var allBpSpans = getBpSpans(3);
 
     Assertions.assertThat(allBpSpans).hasSize(3);
 
@@ -284,7 +289,7 @@ public class DdmBpmCamundaEngineTracingIT extends BaseIT {
     String spanId = getStrVariable(processInstanceId, SPAN_HEADER);
     Long startTime = getLongVariable(processInstanceId, TIME_HEADER);
 
-    var allBpSpans = getBpSpans();
+    var allBpSpans = getBpSpans(3);
 
     Assertions.assertThat(allBpSpans).hasSize(3);
 
@@ -329,7 +334,7 @@ public class DdmBpmCamundaEngineTracingIT extends BaseIT {
     String spanId = getStrVariable(processInstanceId, SPAN_HEADER);
     Long startTime = getLongVariable(processInstanceId, TIME_HEADER);
 
-    var allBpSpans = getBpSpans();
+    var allBpSpans = getBpSpans(3);
 
     Assertions.assertThat(allBpSpans).hasSize(3);
 
@@ -363,8 +368,8 @@ public class DdmBpmCamundaEngineTracingIT extends BaseIT {
           BodyPublishers.ofString("{}"), createHeaders());
       Assertions.assertThat(HttpStatus.valueOf(response.statusCode()).is2xxSuccessful());
     });
-    
-    var allBpSpans = getBpSpans();
+
+    var allBpSpans = getBpSpans(2);
 
     Assertions.assertThat(allBpSpans).hasSize(2);
 
@@ -387,7 +392,7 @@ public class DdmBpmCamundaEngineTracingIT extends BaseIT {
   @Deployment(resources = "bpmn/test-business-processes.bpmn")
   @SneakyThrows
   void testSubProcessTracingWithHttp(String processDefinitionKey, String subProcessActivityId,
-      String activityId) {
+                                     String activityId) {
 
     var processInstanceId = startProcessInstanceByHttp(processDefinitionKey);
 
@@ -400,7 +405,7 @@ public class DdmBpmCamundaEngineTracingIT extends BaseIT {
     String spanId = getStrVariable(processInstanceId, SPAN_HEADER);
     Long startTime = getLongVariable(processInstanceId, TIME_HEADER);
 
-    var allBpSpans = getBpSpans();
+    var allBpSpans = getBpSpans(5);
 
     Assertions.assertThat(allBpSpans).hasSize(5);
 
@@ -434,7 +439,7 @@ public class DdmBpmCamundaEngineTracingIT extends BaseIT {
   @Deployment(resources = "bpmn/test-business-processes.bpmn")
   @SneakyThrows
   void testCallActivityTracingWithHttp(String processDefinitionKey, String subProcessActivityId,
-      String activityId) {
+                                       String activityId) {
     var processInstanceId = startProcessInstanceByHttp(processDefinitionKey);
 
     var historyService = processEngine.getHistoryService();
@@ -446,7 +451,7 @@ public class DdmBpmCamundaEngineTracingIT extends BaseIT {
     String spanId = getStrVariable(processInstanceId, SPAN_HEADER);
     Long startTime = getLongVariable(processInstanceId, TIME_HEADER);
 
-    var allBpSpans = getBpSpans();
+    var allBpSpans = getBpSpans(4);
 
     Assertions.assertThat(allBpSpans).hasSize(4);
 
@@ -508,7 +513,7 @@ public class DdmBpmCamundaEngineTracingIT extends BaseIT {
   }
 
   private Trace startAndValidateBP(String processDefinitionKey,
-      Consumer<ProcessInstance> validator) {
+                                   Consumer<ProcessInstance> validator) {
     var runtimeService = processEngine.getRuntimeService();
     var processInstance = runtimeService.startProcessInstanceByKey(processDefinitionKey);
     var processInstanceId = processInstance.getProcessInstanceId();
@@ -526,26 +531,24 @@ public class DdmBpmCamundaEngineTracingIT extends BaseIT {
   }
 
   private String startProcessInstanceByHttp(String processDefinitionKey) {
-    try {
-      var response =
-          sendPost(String.format("/api/process-definition/key/%s/start", processDefinitionKey),
-              BodyPublishers.ofString("{}"), createHeaders());
-      Assertions.assertThat(HttpStatus.valueOf(response.statusCode()).is2xxSuccessful()).isTrue();
-      var processInstanceString = response.body();
-      var processInstanceDto =
-          objectMapper.readValue(processInstanceString, ProcessInstanceDto.class);
-      return processInstanceDto.getId();
-    } catch (IOException exc) {
-      Assertions.fail("Call to Cmanuda engine failed", exc);
-      // fail will throw assertion error
-      return StringUtils.EMPTY;
-    }
+    var response =
+        sendPost(String.format("/api/process-definition/key/%s/start", processDefinitionKey),
+            BodyPublishers.ofString("{}"), createHeaders());
+    Assertions.assertThat(HttpStatus.valueOf(response.statusCode()).is2xxSuccessful()).isTrue();
+    var processInstanceString = response.body();
+    var processInstanceDto =
+        objectMapper.readValue(processInstanceString, ProcessInstanceDto.class);
+    return processInstanceDto.getId();
   }
 
-  private List<SpanData> getBpSpans() {
-    return testSpanExporter.getAllSpans().stream().filter(
-        span -> span.getName().startsWith(PREFIX_BP) || span.getName().startsWith(PREFIX_ACTIVITY))
-        .toList();
+  private List<SpanData> getBpSpans(int expectedCount) {
+    return await().alias("business-process spans to be exported")
+        .atMost(Duration.ofSeconds(10))
+        .until(() -> testSpanExporter.getAllSpans().stream()
+                .filter(span -> span.getName().startsWith(PREFIX_BP)
+                    || span.getName().startsWith(PREFIX_ACTIVITY))
+                .toList(),
+            spans -> spans.size() == expectedCount);
   }
 
   private static String activityProp(String activityId) {

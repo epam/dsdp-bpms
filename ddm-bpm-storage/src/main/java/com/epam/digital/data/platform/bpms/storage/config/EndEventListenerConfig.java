@@ -22,9 +22,18 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.task.TaskExecutor;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
+/**
+ * Provides background executors for immediate end event cleanup.
+ */
 @Configuration
 public class EndEventListenerConfig {
 
+  /**
+   * Creates the executor for immediate end event cleanup.
+   *
+   * @param poolSize maximum worker count
+   * @return the cleanup executor
+   */
   @Bean
   public TaskExecutor endEventListenerExecutor(
       @Value("${cleanup.bp-end-listeners.thread-pool-size:10}") int poolSize) {

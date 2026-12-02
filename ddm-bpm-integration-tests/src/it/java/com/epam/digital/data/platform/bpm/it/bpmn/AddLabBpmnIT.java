@@ -16,40 +16,35 @@
 
 package com.epam.digital.data.platform.bpm.it.bpmn;
 
-import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
-
+import com.epam.digital.data.platform.bpm.it.BaseBpmnIT;
 import com.epam.digital.data.platform.bpm.it.builder.StubData;
 import com.epam.digital.data.platform.bpm.it.dto.AssertWaitingActivityDto;
 import com.epam.digital.data.platform.bpm.it.dto.CompleteActivityDto;
 import com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil;
 import com.epam.digital.data.platform.dataaccessor.sysvar.ProcessCompletionResultVariable;
-import java.io.IOException;
-import java.util.Map;
 import org.assertj.core.api.Assertions;
 import org.camunda.bpm.engine.test.Deployment;
 import org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 
-public class AddLabBpmnIT extends BaseBpmnIT {
+import java.util.Map;
+
+import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
+
+class AddLabBpmnIT extends BaseBpmnIT {
 
   private static final String PROCESS_DEFINITION_KEY = "add-lab";
 
   @Test
   @Deployment(resources = {"bpmn/add-lab.bpmn", "bpmn/system-signature-bp.bpmn"})
-  public void testHappyPath() throws IOException {
+  void testHappyPath() {
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
         .headers(Map.of("X-Access-Token", testUserToken))
         .resource("/search/laboratory-equal-edrpou-name-count")
         .requestBody("{\"name\":\"labName\",\"edrpou\":\"77777777\"}")
         .response("[]")
-        .build());
-    stubDigitalSignatureRequest(StubData.builder()
-        .httpMethod(HttpMethod.POST)
-        .headers(Map.of("X-Access-Token", testUserToken))
-        .requestBody("/json/add-lab/dso/digitalSignatureRequestBody.json")
-        .response("{\"signature\": \"test\"}")
         .build());
 
     var startFormData = deserializeFormData("/json/add-lab/form-data/start_event.json");
@@ -60,8 +55,7 @@ public class AddLabBpmnIT extends BaseBpmnIT {
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
         .resource("laboratory")
-        .headers(Map.of("X-Access-Token", testUserToken, "X-Digital-Signature",
-            formDataKeyProvider.generateKey("signLabFormActivity", processInstanceId)))
+        .headers(Map.of("X-Access-Token", testUserToken))
         .requestBody("/json/add-lab/data-factory/addLabRequestBody.json")
         .response("{}")
         .build());
@@ -106,15 +100,13 @@ public class AddLabBpmnIT extends BaseBpmnIT {
     addExpectedVariable(ProcessCompletionResultVariable.SYS_VAR_PROCESS_COMPLETION_RESULT,
         "Лабораторія створена");
 
-    assertSystemSignature(processInstanceId, "system_signature_ceph_key",
-        "/json/add-lab/dso/digitalSignatureCephContent.json");
     BpmnAwareTests.assertThat(processInstance)
         .hasPassed("addLabFormActivity", "signLabFormActivity").isEnded();
   }
 
   @Test
   @Deployment(resources = {"bpmn/add-lab.bpmn", "bpmn/system-signature-bp.bpmn"})
-  public void testValidationError() throws IOException {
+  void testValidationError() {
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
         .headers(Map.of("X-Access-Token", testUserToken))

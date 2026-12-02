@@ -30,7 +30,6 @@ import java.util.UUID;
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
-import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -47,7 +46,7 @@ class ExcerptConnectorGenerateDelegateIT extends BaseIT {
 
     var requestBody = objectMapper.writeValueAsString(requestDto);
 
-    excerptServiceWireMock.addStubMapping(
+    excerptServiceWireMock.
         stubFor(
             post(urlPathEqualTo("/excerpt-mock-service/excerpts"))
                 .withRequestBody(equalTo(requestBody))
@@ -57,7 +56,7 @@ class ExcerptConnectorGenerateDelegateIT extends BaseIT {
                             objectMapper.writeValueAsString(
                                 new ExcerptEntityId(
                                     UUID.fromString("d564f2ab-eec6-11eb-9efa-0a580a820439"))))
-                        .withStatus(200))));
+                        .withStatus(200)));
 
     var processInstance = runtimeService
         .startProcessInstanceByKey("test_generate_excerpt_without_language");
@@ -78,7 +77,7 @@ class ExcerptConnectorGenerateDelegateIT extends BaseIT {
 
     var requestBody = objectMapper.writeValueAsString(requestDto);
 
-    excerptServiceWireMock.addStubMapping(
+    excerptServiceWireMock.
             stubFor(
                     post(urlPathEqualTo("/excerpt-mock-service/excerpts"))
                             .withRequestBody(equalTo(requestBody))
@@ -88,7 +87,7 @@ class ExcerptConnectorGenerateDelegateIT extends BaseIT {
                                                     objectMapper.writeValueAsString(
                                                             new ExcerptEntityId(
                                                                     UUID.fromString("d564f2ab-eec6-11eb-9efa-0a580a820439"))))
-                                            .withStatus(200))));
+                                            .withStatus(200)));
 
     var processInstance = runtimeService
             .startProcessInstanceByKey("test_generate_excerpt");

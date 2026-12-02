@@ -125,7 +125,7 @@ class GetStartFormKeysCmdTest {
     when(processDefinitionEntity.hasStartFormKey()).thenReturn(true);
     when(processDefinitionEntity.getId()).thenReturn("process-1");
     doThrow(new NullValueException("Not in cache"))
-      .when(deploymentCache).resolveProcessDefinition(processDefinitionEntity);
+        .when(deploymentCache).resolveProcessDefinition(processDefinitionEntity);
 
     var result = cmd.execute(commandContext);
 
@@ -146,14 +146,14 @@ class GetStartFormKeysCmdTest {
     when(processDefinitionEntity.hasStartFormKey()).thenReturn(true);
     when(processDefinitionEntity.getId()).thenReturn("process-1");
     when(deploymentCache.resolveProcessDefinition(processDefinitionEntity))
-      .thenReturn(processDefinitionEntity);
+        .thenReturn(processDefinitionEntity);
     when(processDefinitionEntity.getStartFormDefinition()).thenReturn(startFormDefinition);
     when(startFormDefinition.getFormKey()).thenReturn(formKeyExpression);
     when(formKeyExpression.getExpressionText()).thenReturn("form-key-1");
 
     var result = cmd.execute(commandContext);
 
-    assertThat(result).hasSize(1);
-    assertThat(result).containsEntry("process-1", "form-key-1");
+    assertThat(result).hasSize(1)
+        .containsEntry("process-1", "form-key-1");
   }
 }

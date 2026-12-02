@@ -67,7 +67,7 @@ class CheckPaymentStatusListenerTest {
 
   @Test
   void testPaymentIsNotCompleted() {
-    testVariableScope.getLocalVariables().put("__activity_payment_intent_id", "someId");
+    testVariableScope.localVariables().put("__activity_payment_intent_id", "someId");
 
     Mockito.doReturn(false).when(paymentStripeService).isPaymentComplete("someId");
 
@@ -78,7 +78,7 @@ class CheckPaymentStatusListenerTest {
 
   @Test
   void testPaymentIsCompleted() {
-    testVariableScope.getLocalVariables().put("__activity_payment_intent_id", "someId");
+    testVariableScope.localVariables().put("__activity_payment_intent_id", "someId");
 
     Mockito.doReturn(true).when(paymentStripeService).isPaymentComplete("someId");
 

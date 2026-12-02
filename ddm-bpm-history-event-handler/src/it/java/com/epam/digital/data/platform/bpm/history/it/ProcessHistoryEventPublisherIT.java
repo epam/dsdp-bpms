@@ -53,7 +53,7 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 @ActiveProfiles("test")
 @ExtendWith(SpringExtension.class)
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
-@EmbeddedKafka(count = 3)
+@EmbeddedKafka
 class ProcessHistoryEventPublisherIT {
 
   @Inject
@@ -169,7 +169,7 @@ class ProcessHistoryEventPublisherIT {
 
   @Test
   @Deployment(resources = {"bpmn/testParent.bpmn", "bpmn/testSubprocess.bpmn"})
-  public void testHistoryTaskShouldHaveParentProcessDefinitionName() {
+  void testHistoryTaskShouldHaveParentProcessDefinitionName() {
     identityService.setAuthentication("testUser", List.of("camunda-admin"));
 
     runtimeService.startProcessInstanceByKey("parent_process", "1",
@@ -196,13 +196,13 @@ class ProcessHistoryEventPublisherIT {
   @Deployment(resources = "bpmn/testKafkaRollback.bpmn")
   void testKafkaRollback() {
     identityService.setAuthentication("testUser", List.of("camunda-admin"));
+    var variables = Map.<String, Object>of("initiator", "testUser");
     assertThrows(ValidationException.class,
-        () -> runtimeService.startProcessInstanceByKey("test_kafka_rollback",
-            "1", Map.of("initiator", "testUser")));
+        () -> runtimeService.startProcessInstanceByKey("test_kafka_rollback", "1", variables));
 
     Awaitility.await().pollDelay(4, TimeUnit.SECONDS).untilAsserted(() -> {
-      assertThat(storage.getHistoryTaskDtoMap().size()).isZero();
-      assertThat(storage.getProcessInstanceDtoMap().size()).isZero();
+      assertThat(storage.getHistoryTaskDtoMap()).isEmpty();
+      assertThat(storage.getProcessInstanceDtoMap()).isEmpty();
     });
   }
 }

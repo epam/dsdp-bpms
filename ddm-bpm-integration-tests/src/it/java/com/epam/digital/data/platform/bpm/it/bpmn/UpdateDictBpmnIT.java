@@ -16,27 +16,28 @@
 
 package com.epam.digital.data.platform.bpm.it.bpmn;
 
-import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
-import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assertThat;
-
+import com.epam.digital.data.platform.bpm.it.BaseBpmnIT;
 import com.epam.digital.data.platform.bpm.it.builder.StubData;
 import com.epam.digital.data.platform.bpm.it.dto.AssertWaitingActivityDto;
 import com.epam.digital.data.platform.bpm.it.dto.CompleteActivityDto;
 import com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil;
 import com.epam.digital.data.platform.dataaccessor.sysvar.ProcessCompletionResultVariable;
-import java.io.IOException;
-import java.util.Map;
 import org.camunda.bpm.engine.test.Deployment;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 
-public class UpdateDictBpmnIT extends BaseBpmnIT {
+import java.util.Map;
+
+import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
+import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assertThat;
+
+class UpdateDictBpmnIT extends BaseBpmnIT {
 
   private static final String PROCESS_DEFINITION_ID = "update-dict";
 
   @Test
   @Deployment(resources = {"bpmn/update-dict.bpmn", "bpmn/system-signature-bp.bpmn"})
-  public void testHappyPath() throws IOException {
+  void testHappyPath() {
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
         .headers(Map.of("X-Access-Token", testUserToken))
@@ -44,20 +45,13 @@ public class UpdateDictBpmnIT extends BaseBpmnIT {
         .requestBody("{\"name\":\"testName\"}")
         .response("[]")
         .build());
-    stubDigitalSignatureRequest(StubData.builder()
-        .httpMethod(HttpMethod.POST)
-        .headers(Map.of("X-Access-Token", testUserToken))
-        .requestBody("/json/update-dict/dso/digitalSignatureRequestBody.json")
-        .response("{\"signature\": \"test\"}")
-        .build());
 
     var processInstanceId = startProcessInstance(PROCESS_DEFINITION_ID, testUserToken);
     var processInstance = processInstance(processInstanceId);
 
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
-        .headers(Map.of("X-Access-Token", testUserToken, "X-Digital-Signature", formDataKeyProvider
-            .generateKey("Activity_update-dict-bp-sign-add-name", processInstanceId)))
+        .headers(Map.of("X-Access-Token", testUserToken))
         .resource("factor")
         .requestBody("/json/update-dict/data-factory/factorRequestBody.json")
         .response("{}")
@@ -106,8 +100,6 @@ public class UpdateDictBpmnIT extends BaseBpmnIT {
     assertThat(processInstance)
         .hasPassed("Activity_update-dict-bp-add-name", "Activity_update-dict-bp-sign-add-name")
         .isEnded();
-    assertSystemSignature(processInstanceId, "system_signature_ceph_key",
-        "/json/update-dict/dso/digitalSignatureCephContent.json");
     assertThat(processInstance).variables().containsAllEntriesOf(expectedVariablesMap);
   }
 }

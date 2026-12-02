@@ -16,7 +16,6 @@
 package com.epam.digital.data.platform.bpms.extension.service;
 
 import com.epam.digital.data.platform.bpms.extension.digitalsignature.dto.SystemSignatureDto;
-import com.fasterxml.jackson.core.JsonProcessingException;
 
 /**
  * Digital signature service
@@ -27,8 +26,7 @@ public interface DigitalSystemSignatureService {
    * Sign data with QES
    * @param systemSignatureDto a data to sign
    * @return a storage key of a signed document
-   * @throws JsonProcessingException on missing input data JSON format
    */
-  String sign(SystemSignatureDto systemSignatureDto) throws JsonProcessingException;
+  String sign(SystemSignatureDto systemSignatureDto);
 
 }

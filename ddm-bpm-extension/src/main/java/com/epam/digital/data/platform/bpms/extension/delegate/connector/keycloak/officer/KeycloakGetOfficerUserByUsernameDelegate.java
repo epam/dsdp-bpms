@@ -48,7 +48,7 @@ public class KeycloakGetOfficerUserByUsernameDelegate extends BaseJavaDelegate {
 
     var userByUserName = idmService.getUserByUserName(username.from(execution).get());
 
-    user.on(execution).set(userByUserName.get(0));
+    user.on(execution).set(userByUserName.getFirst());
   }
 
   @Override

@@ -33,7 +33,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-public class SendUserNotificationByAddressIT extends BaseIT {
+class SendUserNotificationByAddressIT extends BaseIT {
 
   @Autowired
   private EmbeddedKafkaBroker embeddedKafkaBroker;
@@ -43,7 +43,7 @@ public class SendUserNotificationByAddressIT extends BaseIT {
   private SendNotificationListener listener;
 
   @BeforeEach
-  public void setUp() {
+  void setUp() {
     kafkaListenerEndpointRegistry.getListenerContainers().forEach(container ->
             ContainerTestUtils.waitForAssignment(container,
                     embeddedKafkaBroker.getPartitionsPerTopic()));
@@ -51,7 +51,7 @@ public class SendUserNotificationByAddressIT extends BaseIT {
 
   @Test
   @Deployment(resources = "bpmn/delegate/sendUserNotificationByAddressDelegate.bpmn")
-  public void sendNotification() {
+  void sendNotification() {
     var processInstance =
         runtimeService.startProcessInstanceByKey("sendUserNotificationByAddressDelegate_key");
 
@@ -62,11 +62,11 @@ public class SendUserNotificationByAddressIT extends BaseIT {
             () -> {
               var storage = listener.getStorage();
               var actual = storage.get(processInstance.getProcessInstanceId());
-              assertThat(actual.getRecipients().get(0).getParameters())
+              assertThat(actual.getRecipients().getFirst().getParameters())
                   .isEqualTo(Map.of("name", "John"));
-              assertThat(actual.getRecipients().get(0).getChannels().get(0).getChannel())
+              assertThat(actual.getRecipients().getFirst().getChannels().getFirst().getChannel())
                   .isEqualTo(Channel.EMAIL.getValue());
-              assertThat(actual.getRecipients().get(0).getChannels().get(0).getEmail())
+              assertThat(actual.getRecipients().getFirst().getChannels().getFirst().getEmail())
                   .isEqualTo("user@gmail.com");
               assertThat(actual.getContext().getSystem()).isEqualTo("Low-code Platform");
               assertThat(actual.getContext().getBusinessActivity())
@@ -88,7 +88,7 @@ public class SendUserNotificationByAddressIT extends BaseIT {
 
   @Test
   @Deployment(resources = "bpmn/delegate/sendUserNotificationByAddressDelegate.bpmn")
-  public void sendNotificationWithLanguage() {
+  void sendNotificationWithLanguage() {
     var processInstance =
         runtimeService.startProcessInstanceByKey(
             "sendUserNotificationByAddressDelegate_with_lang_key");
@@ -100,11 +100,11 @@ public class SendUserNotificationByAddressIT extends BaseIT {
             () -> {
               var storage = listener.getStorage();
               var actual = storage.get(processInstance.getProcessInstanceId());
-              assertThat(actual.getRecipients().get(0).getParameters())
+              assertThat(actual.getRecipients().getFirst().getParameters())
                   .isEqualTo(Map.of("name", "John"));
-              assertThat(actual.getRecipients().get(0).getChannels().get(0).getChannel())
+              assertThat(actual.getRecipients().getFirst().getChannels().getFirst().getChannel())
                   .isEqualTo(Channel.EMAIL.getValue());
-              assertThat(actual.getRecipients().get(0).getChannels().get(0).getEmail())
+              assertThat(actual.getRecipients().getFirst().getChannels().getFirst().getEmail())
                   .isEqualTo("user@gmail.com");
               assertThat(actual.getContext().getSystem()).isEqualTo("Low-code Platform");
               assertThat(actual.getContext().getBusinessActivity())
@@ -127,7 +127,7 @@ public class SendUserNotificationByAddressIT extends BaseIT {
 
   @Test
   @Deployment(resources = "bpmn/delegate/sendUserNotificationByAddressDelegate.bpmn")
-  public void expectExceptionOnSendNotificationWithInvalidLanguage() {
+  void expectExceptionOnSendNotificationWithInvalidLanguage() {
     var ex = assertThrows(IllegalArgumentException.class, () -> runtimeService
             .startProcessInstanceByKey("sendUserNotificationDelegate_with_invalid_lang_key"));
     assertThat(ex.getMessage()).isEqualTo("Language is not in a list of ISO languages: non_iso_language");

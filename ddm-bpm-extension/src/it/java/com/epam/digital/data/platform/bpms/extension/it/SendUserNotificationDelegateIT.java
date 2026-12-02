@@ -33,7 +33,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-public class SendUserNotificationDelegateIT extends BaseIT {
+class SendUserNotificationDelegateIT extends BaseIT {
 
   @Autowired
   private EmbeddedKafkaBroker embeddedKafkaBroker;
@@ -43,7 +43,7 @@ public class SendUserNotificationDelegateIT extends BaseIT {
   private SendNotificationListener listener;
 
   @BeforeEach
-  public void setUp() {
+  void setUp() {
     kafkaListenerEndpointRegistry.getListenerContainers().forEach(container ->
             ContainerTestUtils.waitForAssignment(container,
                     embeddedKafkaBroker.getPartitionsPerTopic()));
@@ -51,7 +51,7 @@ public class SendUserNotificationDelegateIT extends BaseIT {
 
   @Test
   @Deployment(resources = "bpmn/delegate/sendUserNotificationDelegate.bpmn")
-  public void sendNotification() {
+  void sendNotification() {
     var processInstance =
         runtimeService.startProcessInstanceByKey("sendUserNotificationDelegate_key");
 
@@ -62,10 +62,10 @@ public class SendUserNotificationDelegateIT extends BaseIT {
             () -> {
               var storage = listener.getStorage();
               var actual = storage.get(processInstance.getProcessInstanceId());
-              assertThat(actual.getRecipients().get(0).getParameters())
+              assertThat(actual.getRecipients().getFirst().getParameters())
                   .isEqualTo(Map.of("name", "John"));
-              assertThat(actual.getRecipients().get(0).getId()).isEqualTo("testuser");
-              assertThat(actual.getRecipients().get(0).getRealm())
+              assertThat(actual.getRecipients().getFirst().getId()).isEqualTo("testuser");
+              assertThat(actual.getRecipients().getFirst().getRealm())
                   .isEqualTo(Recipient.RecipientRealm.CITIZEN);
               assertThat(actual.getContext().getSystem()).isEqualTo("Low-code Platform");
               assertThat(actual.getContext().getBusinessActivity())
@@ -87,7 +87,7 @@ public class SendUserNotificationDelegateIT extends BaseIT {
 
   @Test
   @Deployment(resources = "bpmn/delegate/sendUserNotificationDelegate.bpmn")
-  public void sendNotificationWithLanguage() {
+  void sendNotificationWithLanguage() {
     var processInstance =
         runtimeService.startProcessInstanceByKey("sendUserNotificationDelegate_with_lang_key");
 
@@ -98,10 +98,10 @@ public class SendUserNotificationDelegateIT extends BaseIT {
             () -> {
               var storage = listener.getStorage();
               var actual = storage.get(processInstance.getProcessInstanceId());
-              assertThat(actual.getRecipients().get(0).getParameters())
+              assertThat(actual.getRecipients().getFirst().getParameters())
                   .isEqualTo(Map.of("name", "John"));
-              assertThat(actual.getRecipients().get(0).getId()).isEqualTo("testuser");
-              assertThat(actual.getRecipients().get(0).getRealm())
+              assertThat(actual.getRecipients().getFirst().getId()).isEqualTo("testuser");
+              assertThat(actual.getRecipients().getFirst().getRealm())
                   .isEqualTo(Recipient.RecipientRealm.CITIZEN);
               assertThat(actual.getContext().getSystem()).isEqualTo("Low-code Platform");
               assertThat(actual.getContext().getBusinessActivity())
@@ -124,7 +124,7 @@ public class SendUserNotificationDelegateIT extends BaseIT {
 
   @Test
   @Deployment(resources = "bpmn/delegate/sendUserNotificationDelegate.bpmn")
-  public void expectErrorOnSendNotificationWithInvalidLanguage() {
+  void expectErrorOnSendNotificationWithInvalidLanguage() {
     var ex = assertThrows(IllegalArgumentException.class, () -> runtimeService
                     .startProcessInstanceByKey("sendUserNotificationDelegate_with_invalid_lang_key"));
     assertThat(ex.getMessage()).isEqualTo("Language is not in a list of ISO languages: non_iso_language");

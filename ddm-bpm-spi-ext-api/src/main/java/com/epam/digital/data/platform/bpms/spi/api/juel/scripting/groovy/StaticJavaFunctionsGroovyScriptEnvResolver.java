@@ -35,7 +35,7 @@ public class StaticJavaFunctionsGroovyScriptEnvResolver implements ScriptEnvReso
   @Override
   public String[] resolve(String language) {
     if (!GROOVY.equalsIgnoreCase(language)) {
-      return null;
+      return new String[0];
     }
 
     var envResource = Objects.requireNonNull(getClass().getResourceAsStream(scriptEnvPath),

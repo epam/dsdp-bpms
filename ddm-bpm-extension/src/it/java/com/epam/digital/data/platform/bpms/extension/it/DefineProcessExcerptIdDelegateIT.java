@@ -26,11 +26,11 @@ import org.camunda.bpm.engine.test.Deployment;
 import org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests;
 import org.junit.jupiter.api.Test;
 
-public class DefineProcessExcerptIdDelegateIT extends BaseIT {
+class DefineProcessExcerptIdDelegateIT extends BaseIT {
 
   @Test
   @Deployment(resources = "/bpmn/connector/testDefineProcessExcerptIdDelegate.bpmn")
-  public void testDefineProcessExcerptId() {
+  void testDefineProcessExcerptId() {
     var processInstance = runtimeService
         .startProcessInstanceByKey("testDefineProcessExcerptId");
 

@@ -66,7 +66,8 @@ public class DataFactoryConnectorCreateDelegate extends BaseJavaDelegate {
         .processExecutionHttpHeaders()
         .digitalSignatureHttpHeaders()
         .accessTokenHeader()
-        .build();
+        .build()
+        .toSingleValueMap();
 
     var response = dataFactoryFeignClient
         .performPost(resource, payload.map(Objects::toString).orElse(null), headers);

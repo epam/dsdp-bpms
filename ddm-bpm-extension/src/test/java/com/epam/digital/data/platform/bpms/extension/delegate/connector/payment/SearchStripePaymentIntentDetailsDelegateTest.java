@@ -75,7 +75,7 @@ class SearchStripePaymentIntentDetailsDelegateTest {
 
   @Test
   void executeDelegate_noPaymentIdDefined() {
-    testVariableScope.getLocalVariables().put("activityId", "someActivityId");
+    testVariableScope.localVariables().put("activityId", "someActivityId");
     var paymentIdVariable = testVariableScope.getNamedVariableAccessor("paymentId", false);
     Mockito.doReturn(paymentIdVariable).when(paymentIntentIdVariableAccessor)
         .create("someActivityId");
@@ -87,8 +87,8 @@ class SearchStripePaymentIntentDetailsDelegateTest {
 
   @Test
   void executeDelegate_paymentIdDefined() {
-    testVariableScope.getLocalVariables().put("activityId", "someActivityId");
-    testVariableScope.getGlobalVariables().put("paymentId", "somePaymentId");
+    testVariableScope.localVariables().put("activityId", "someActivityId");
+    testVariableScope.globalVariables().put("paymentId", "somePaymentId");
     var paymentIdVariable = testVariableScope.getNamedVariableAccessor("paymentId", false);
     Mockito.doReturn(paymentIdVariable).when(paymentIntentIdVariableAccessor)
         .create("someActivityId");
@@ -104,7 +104,7 @@ class SearchStripePaymentIntentDetailsDelegateTest {
 
     Assertions.assertThatCode(() -> delegate.execute(execution)).doesNotThrowAnyException();
 
-    var actualPaymentIntentDetailsResponse = testVariableScope.getTransientVariables().get("response");
+    var actualPaymentIntentDetailsResponse = testVariableScope.transientVariables().get("response");
 
     Assertions.assertThat(actualPaymentIntentDetailsResponse)
         .isSameAs(expectedPaymentIntentDetailsResponse);

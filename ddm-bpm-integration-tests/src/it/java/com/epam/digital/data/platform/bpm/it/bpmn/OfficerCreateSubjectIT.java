@@ -16,10 +16,8 @@
 
 package com.epam.digital.data.platform.bpm.it.bpmn;
 
-import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
-import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assertThat;
-import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.historyService;
-
+import com.epam.digital.data.platform.bpm.it.BaseBpmnIT;
+import com.epam.digital.data.platform.bpm.it.BaseIT;
 import com.epam.digital.data.platform.bpm.it.builder.StubData;
 import com.epam.digital.data.platform.bpm.it.dto.AssertWaitingActivityDto;
 import com.epam.digital.data.platform.bpm.it.dto.CompleteActivityDto;
@@ -27,10 +25,6 @@ import com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil;
 import com.epam.digital.data.platform.dataaccessor.sysvar.ProcessCompletionResultVariable;
 import com.epam.digital.data.platform.dataaccessor.sysvar.StartFormCephKeyVariable;
 import com.google.common.io.ByteStreams;
-import java.io.IOException;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 import org.assertj.core.api.Assertions;
 import org.camunda.bpm.engine.test.Deployment;
 import org.junit.jupiter.api.BeforeAll;
@@ -39,9 +33,18 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.io.IOException;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
+import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assertThat;
+import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.historyService;
+
 @Deployment(resources = {"bpmn/officer-create-subject-bp.bpmn", "bpmn/system-signature-bp.bpmn"})
 @SuppressWarnings("unchecked")
-public class OfficerCreateSubjectIT extends BaseBpmnIT {
+class OfficerCreateSubjectIT extends BaseBpmnIT {
 
   private static final String PROCESS_DEFINITION_KEY = "officer-create-subject-bp";
   private static final String LEGAL_SUBJECT_TYPE = "LEGAL";
@@ -53,7 +56,7 @@ public class OfficerCreateSubjectIT extends BaseBpmnIT {
   private static String indUserToken;
 
   @BeforeAll
-  public static void setup() throws IOException {
+  static void setup() throws IOException {
     legalUserToken = new String(ByteStreams.toByteArray(Objects.requireNonNull(
         BaseIT.class.getResourceAsStream("/json/officer-create-subject/legalUserToken.txt"))));
 
@@ -62,7 +65,7 @@ public class OfficerCreateSubjectIT extends BaseBpmnIT {
   }
 
   @Test
-  public void testHappyPath() throws Exception {
+  void testHappyPath() {
     SecurityContextHolder.getContext().setAuthentication(
         new UsernamePasswordAuthenticationToken(testUserName, legalUserToken));
 
@@ -73,12 +76,6 @@ public class OfficerCreateSubjectIT extends BaseBpmnIT {
             LEGAL_SUBJECT_CODE + "\"}")
         .headers(Map.of("X-Access-Token", legalUserToken))
         .response("[]")
-        .build());
-    stubDigitalSignatureRequest(StubData.builder()
-        .httpMethod(HttpMethod.POST)
-        .headers(Map.of("X-Access-Token", legalUserToken))
-        .requestBody("/json/officer-create-subject/dso/subjectSystemSignatureRequest.json")
-        .response("{\"signature\": \"userSignature\"}")
         .build());
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
@@ -123,18 +120,12 @@ public class OfficerCreateSubjectIT extends BaseBpmnIT {
         .list();
     Assertions.assertThat(processInstances).hasSize(1);
 
-    var systemSignatureCephKey = "lowcode_" + processInstanceId + "_" +
-        processInstances.get(0).getId() + "_system_signature_ceph_key";
-    addExpectedVariable("subject_system_signature_ceph_key", systemSignatureCephKey);
-
-    assertSystemSignature(processInstanceId, "subject_system_signature_ceph_key",
-        "/json/officer-create-subject/dso/subjectSignatureCephContent.json");
     assertThat(processInstance).isEnded();
     assertThat(processInstance).variables().containsAllEntriesOf(expectedVariablesMap);
   }
 
   @Test
-  public void testEntrepreneurSubjectTypeHappyPath() throws Exception {
+  void testEntrepreneurSubjectTypeHappyPath() {
     SecurityContextHolder.getContext().setAuthentication(
         new UsernamePasswordAuthenticationToken(testUserName, indUserToken));
 
@@ -145,13 +136,6 @@ public class OfficerCreateSubjectIT extends BaseBpmnIT {
             ENTREPRENEUR_SUBJECT_CODE + "\"}")
         .headers(Map.of("X-Access-Token", indUserToken))
         .response("[]")
-        .build());
-    stubDigitalSignatureRequest(StubData.builder()
-        .httpMethod(HttpMethod.POST)
-        .headers(Map.of("X-Access-Token", indUserToken))
-        .requestBody(
-            "/json/officer-create-subject/dso/entrepreneur2/subjectSystemSignatureRequest.json")
-        .response("{\"signature\": \"userSignature\"}")
         .build());
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
@@ -198,18 +182,12 @@ public class OfficerCreateSubjectIT extends BaseBpmnIT {
         .list();
     Assertions.assertThat(processInstances).hasSize(1);
 
-    var systemSignatureCephKey = "lowcode_" + processInstanceId + "_" +
-        processInstances.get(0).getId() + "_system_signature_ceph_key";
-    addExpectedVariable("subject_system_signature_ceph_key", systemSignatureCephKey);
-
-    assertSystemSignature(processInstanceId, "subject_system_signature_ceph_key",
-        "/json/officer-create-subject/dso/entrepreneur2/subjectSignatureCephContent.json");
     assertThat(processInstance).isEnded();
     assertThat(processInstance).variables().containsAllEntriesOf(expectedVariablesMap);
   }
 
   @Test
-  public void testValidationErrorSubjectCreated() throws Exception {
+  void testValidationErrorSubjectCreated() {
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
         .resource("/search/subject-equal-subject-type-equal-subject-code")
@@ -238,7 +216,7 @@ public class OfficerCreateSubjectIT extends BaseBpmnIT {
   }
 
   @Test
-  public void testValidationErrorSubjectHasCanceledOrSuspendedState() throws Exception {
+  void testValidationErrorSubjectHasCanceledOrSuspendedState() {
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
         .resource("/search/subject-equal-subject-type-equal-subject-code")
@@ -258,14 +236,14 @@ public class OfficerCreateSubjectIT extends BaseBpmnIT {
     var errors = response.get("details").get("errors");
     Assertions.assertThat(errors)
         .hasSize(1);
-    Assertions.assertThat(errors.get(0))
+    Assertions.assertThat(errors.getFirst())
         .containsAllEntriesOf(Map.of("message", "Статус суб'єкту скасовано або припинено",
             "messageKey", "Статус суб'єкту скасовано або припинено",
             "field", "subjectCode", "value", LEGAL_SUBJECT_CODE));
   }
 
   @Test
-  public void testValidationErrorSubjectNotFound() throws IOException {
+  void testValidationErrorSubjectNotFound() {
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
         .resource("/search/subject-equal-subject-type-equal-subject-code")
@@ -285,14 +263,14 @@ public class OfficerCreateSubjectIT extends BaseBpmnIT {
     var errors = response.get("details").get("errors");
     Assertions.assertThat(errors)
         .hasSize(1);
-    Assertions.assertThat(errors.get(0))
+    Assertions.assertThat(errors.getFirst())
         .containsAllEntriesOf(Map.of("message", "Суб'єкта немає в ЄДР",
             "messageKey", "Суб'єкта немає в ЄДР",
             "field", "subjectCode", "value", LEGAL_SUBJECT_CODE));
   }
 
   @Test
-  public void testAbsentEdrFlagTrueEdrResponseNotEmpty() throws IOException {
+  void testAbsentEdrFlagTrueEdrResponseNotEmpty() {
     SecurityContextHolder.getContext().setAuthentication(
         new UsernamePasswordAuthenticationToken(testUserName, indUserToken));
 
@@ -303,13 +281,6 @@ public class OfficerCreateSubjectIT extends BaseBpmnIT {
             ENTREPRENEUR_SUBJECT_CODE + "\"}")
         .headers(Map.of("X-Access-Token", indUserToken))
         .response("[]")
-        .build());
-    stubDigitalSignatureRequest(StubData.builder()
-        .httpMethod(HttpMethod.POST)
-        .headers(Map.of("X-Access-Token", indUserToken))
-        .requestBody(
-            "/json/officer-create-subject/dso/entrepreneur/subjectSystemSignatureRequest.json")
-        .response("{\"signature\": \"userSignature\"}")
         .build());
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
@@ -356,12 +327,6 @@ public class OfficerCreateSubjectIT extends BaseBpmnIT {
         .list();
     Assertions.assertThat(processInstances).hasSize(1);
 
-    var systemSignatureCephKey = "lowcode_" + processInstanceId + "_" +
-        processInstances.get(0).getId() + "_system_signature_ceph_key";
-    addExpectedVariable("subject_system_signature_ceph_key", systemSignatureCephKey);
-
-    assertSystemSignature(processInstanceId, "subject_system_signature_ceph_key",
-        "/json/officer-create-subject/dso/entrepreneur/subjectSignatureCephContent.json");
     assertThat(processInstance).isEnded();
     assertThat(processInstance).variables().containsAllEntriesOf(expectedVariablesMap);
   }

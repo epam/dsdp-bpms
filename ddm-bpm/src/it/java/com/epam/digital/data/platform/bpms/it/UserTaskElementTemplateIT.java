@@ -40,7 +40,7 @@ public class UserTaskElementTemplateIT extends BaseIT {
 
     assertThat(taskForUserWithoutAccess).isEmpty();
     assertThat(taskForUserWithAccess).hasSize(1);
-    assertThat(identityLinksForTask.get(0).getUserId()).isEqualTo("testuser");
+    assertThat(identityLinksForTask.getFirst().getUserId()).isEqualTo("testuser");
     assertThat(task.getAssignee()).isNull();
   }
 

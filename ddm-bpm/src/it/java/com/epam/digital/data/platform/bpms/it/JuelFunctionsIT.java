@@ -17,8 +17,7 @@
 package com.epam.digital.data.platform.bpms.it;
 
 import com.epam.digital.data.platform.dataaccessor.sysvar.StartFormCephKeyVariable;
-import com.epam.digital.data.platform.storage.form.model.ApplicationStepInfo;
-import com.fasterxml.jackson.core.JsonProcessingException;
+import com.epam.digital.data.platform.model.ApplicationStepInfo;
 import jakarta.inject.Inject;
 import org.camunda.bpm.engine.HistoryService;
 import org.camunda.bpm.engine.history.HistoricVariableInstance;
@@ -45,20 +44,20 @@ class JuelFunctionsIT extends BaseIT {
 
   @Test
   @Deployment(resources = "bpmn/initiator_juel_function.bpmn")
-  void testInitiatorAccessToken() throws JsonProcessingException {
+  void testInitiatorAccessToken() {
     var result = postForObject("api/process-definition/key/initiator_juel_function/start",
         "{}", Map.class);
 
     var vars = historyService.createHistoricVariableInstanceQuery()
         .processInstanceId((String) result.get("id")).list();
 
-    assertThat(vars).hasSize(2);
+    assertThat(vars).hasSize(4);
     var historicVarNames = vars.stream()
         .map(HistoricVariableInstance::getName)
         .toList();
     assertThat(historicVarNames)
-        .hasSize(2)
-        .contains("initiator", "_meta_previousActivityId");
+        .hasSize(4)
+        .contains("initiator", "_meta_previousActivityId", "x_user_context");
   }
 
   @Test

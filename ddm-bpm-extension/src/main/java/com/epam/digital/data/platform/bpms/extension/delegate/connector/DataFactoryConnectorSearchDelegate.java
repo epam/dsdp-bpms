@@ -64,7 +64,8 @@ public class DataFactoryConnectorSearchDelegate extends BaseJavaDelegate {
         .processExecutionHttpHeaders()
         .digitalSignatureHttpHeaders()
         .accessTokenHeader()
-        .build();
+        .build()
+        .toSingleValueMap();
 
     var response = dataFactoryFeignClient.performSearch(resource, searchConditions, headers);
     log.debug("Found entities on resource {}", resource);

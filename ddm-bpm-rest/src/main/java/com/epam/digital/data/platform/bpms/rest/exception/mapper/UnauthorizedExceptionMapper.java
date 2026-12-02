@@ -1,9 +1,7 @@
 package com.epam.digital.data.platform.bpms.rest.exception.mapper;
 
-import com.epam.digital.data.platform.integration.idm.exception.KeycloakException;
 import com.epam.digital.data.platform.starter.errorhandling.BaseRestExceptionHandler;
 import com.epam.digital.data.platform.starter.errorhandling.dto.SystemErrorDto;
-import com.epam.digital.data.platform.starter.errorhandling.exception.SystemException;
 import com.epam.digital.data.platform.starter.errorhandling.exception.UnauthorizedException;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
@@ -11,11 +9,10 @@ import jakarta.ws.rs.core.Response.Status;
 import jakarta.ws.rs.ext.ExceptionMapper;
 import jakarta.ws.rs.ext.Provider;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.http.HttpStatus;
 import org.slf4j.MDC;
 
 /**
- * The class represents an implementation of {@link ExceptionMapper< UnauthorizedException >} that is used to
+ * The class represents an implementation of {@link ExceptionMapper<UnauthorizedException>} that is used to
  * map camunda {@link UnauthorizedException} to response
  */
 @Slf4j

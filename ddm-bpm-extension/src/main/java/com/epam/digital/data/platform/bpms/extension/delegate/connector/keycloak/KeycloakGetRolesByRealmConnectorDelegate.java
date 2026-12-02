@@ -19,14 +19,14 @@ package com.epam.digital.data.platform.bpms.extension.delegate.connector.keycloa
 import com.epam.digital.data.platform.bpms.spi.api.delegate.BaseJavaDelegate;
 import com.epam.digital.data.platform.dataaccessor.annotation.SystemVariable;
 import com.epam.digital.data.platform.dataaccessor.named.NamedVariableAccessor;
-import java.util.List;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.camunda.bpm.engine.delegate.DelegateExecution;
 import org.camunda.bpm.engine.delegate.JavaDelegate;
 import org.keycloak.representations.idm.RoleRepresentation;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
 
 /**
  * The class represents an implementation of {@link JavaDelegate} that is used to get the list of
@@ -70,6 +70,6 @@ public class KeycloakGetRolesByRealmConnectorDelegate extends BaseJavaDelegate {
 
     log.debug("Keycloak roles {} was filtered", keycloakRolesByType);
     responseVariable.on(execution).set(
-        keycloakRolesByType.stream().map(RoleRepresentation::getName).collect(Collectors.toList()));
+        keycloakRolesByType.stream().map(RoleRepresentation::getName).toList());
   }
 }

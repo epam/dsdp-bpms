@@ -7,6 +7,8 @@ spring:
     type: caffeine
     caffeine:
       spec: expireAfterAccess=2h
+  main:
+    allow-bean-definition-overriding: true
 
 digital-signature:
   provider: nop
@@ -15,7 +17,7 @@ data-factory:
 
 registry-rest-api:
   url: http://localhost:8877/mock-server
-dso:
+digital-signature-service:
   url: http://localhost:8081
 
 storage:
@@ -78,11 +80,11 @@ data-platform:
         "[isolation.level]": read_committed
         "[enable.auto.commit]": false
     producer:
-      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
       enabled: true
       custom-config:
         "[spring.serializer.key.delegate.class]": org.apache.kafka.common.serialization.StringSerializer
-        "[spring.serializer.value.delegate.class]": org.springframework.kafka.support.serializer.JsonSerializer
+        "[spring.serializer.value.delegate.class]": org.springframework.kafka.support.serializer.JacksonJsonSerializer
         "[enable.idempotence]": true
     topic-properties:
       creation:
@@ -230,3 +232,21 @@ validation:
         - "yandex.kz"
         - "yandex.by"
         - "yandex.com"
+bpms:
+  scheduled:
+    clean-process:
+      cron: "-"
+      timezone: UTC
+
+audit:
+  kafka:
+    bootstrap: ${spring.embedded.kafka.brokers}
+    topic: audit-events
+    schema-registry:
+      url: http://localhost:8081
+      ssl:
+        enabled: false
+    ssl:
+      enabled: false
+
+CSRF_SECRET: test-csrf-secret-for-integration-tests

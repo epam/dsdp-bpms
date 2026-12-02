@@ -42,7 +42,7 @@ public abstract class BaseRestTemplateConnectorDelegate extends BaseJavaDelegate
   private final RestTemplate restTemplate;
 
   protected URI buildUri(String url, String path, MultiValueMap<String, String> requestParameters) {
-    return UriComponentsBuilder.fromHttpUrl(url)
+    return UriComponentsBuilder.fromUriString(url)
         .pathSegment(path.split("/"))
         .queryParams(requestParameters).build(true).toUri();
   }

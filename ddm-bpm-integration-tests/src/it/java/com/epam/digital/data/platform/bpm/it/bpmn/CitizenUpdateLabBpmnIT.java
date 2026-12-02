@@ -16,26 +16,27 @@
 
 package com.epam.digital.data.platform.bpm.it.bpmn;
 
-import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
-import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assertThat;
-
+import com.epam.digital.data.platform.bpm.it.BaseBpmnIT;
 import com.epam.digital.data.platform.bpm.it.builder.StubData;
 import com.epam.digital.data.platform.bpm.it.dto.AssertWaitingActivityDto;
 import com.epam.digital.data.platform.bpm.it.dto.CompleteActivityDto;
 import com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil;
 import com.epam.digital.data.platform.bpm.it.util.TestUtils;
 import com.epam.digital.data.platform.dataaccessor.sysvar.ProcessCompletionResultVariable;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
 import org.assertj.core.api.Assertions;
 import org.camunda.bpm.engine.test.Deployment;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 
-public class CitizenUpdateLabBpmnIT extends BaseBpmnIT {
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+
+import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
+import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assertThat;
+
+class CitizenUpdateLabBpmnIT extends BaseBpmnIT {
 
   private final String taskDispatcherUserName = "taskdispatcher";
   private String taskDispatcherToken;
@@ -44,7 +45,7 @@ public class CitizenUpdateLabBpmnIT extends BaseBpmnIT {
   private String testuser2Token;
 
   @BeforeEach
-  public void setUp() {
+  void setUp() {
     taskDispatcherToken = TestUtils.getContent("/json/taskDispatcherAccessToken.json");
     testuser2Token = TestUtils.getContent("/json/testuser2AccessToken.json");
     mockConnectToKeycloak(officerRealm);
@@ -52,7 +53,7 @@ public class CitizenUpdateLabBpmnIT extends BaseBpmnIT {
 
   @Test
   @Deployment(resources = {"bpmn/citizen-update-lab.bpmn", "bpmn/system-signature-bp.bpmn"})
-  public void happyPathTest() throws JsonProcessingException {
+  void happyPathTest() {
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.GET)
         .headers(Map.of("X-Access-Token", testUserToken))
@@ -104,12 +105,6 @@ public class CitizenUpdateLabBpmnIT extends BaseBpmnIT {
         .response("[]")
         .build());
     mockKeycloakGetUsersByRole("officer", "[]");
-    stubDigitalSignatureRequest(StubData.builder()
-        .httpMethod(HttpMethod.POST)
-        .headers(Map.of("X-Access-Token", testuser2Token))
-        .requestBody("/json/citizen-update-lab/dso/dsoRequest_nameUnique.json")
-        .response("{\"signature\": \"systemSignature\"}")
-        .build());
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.PUT)
         .headers(Map.of("X-Access-Token", testuser2Token))
@@ -239,9 +234,6 @@ public class CitizenUpdateLabBpmnIT extends BaseBpmnIT {
             "/json/citizen-update-lab/form-data/signLabDataOfficerActivity_nameUnique.json")
         .build());
 
-    assertSystemSignature(processInstanceId, "system_signature_ceph_key",
-        "/json/citizen-update-lab/dso/dsoCephContent_nameUnique.json");
-
     addExpectedVariable("signLabOfficerActivity_completer", testuser2UserName);
     addExpectedVariable(ProcessCompletionResultVariable.SYS_VAR_PROCESS_COMPLETION_RESULT,
         "Дані про лабораторію оновлені");
@@ -252,7 +244,7 @@ public class CitizenUpdateLabBpmnIT extends BaseBpmnIT {
 
   @Test
   @Deployment(resources = {"bpmn/citizen-update-lab.bpmn", "bpmn/system-signature-bp.bpmn"})
-  public void labNotUniqueTest() throws JsonProcessingException {
+  void labNotUniqueTest() {
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.GET)
         .headers(Map.of("X-Access-Token", testUserToken))
@@ -416,7 +408,7 @@ public class CitizenUpdateLabBpmnIT extends BaseBpmnIT {
 
   @Test
   @Deployment(resources = {"bpmn/citizen-update-lab.bpmn", "bpmn/system-signature-bp.bpmn"})
-  public void labDuplicateValidationException() throws JsonProcessingException {
+  void labDuplicateValidationException() {
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.GET)
         .headers(Map.of("X-Access-Token", testUserToken))
@@ -529,7 +521,7 @@ public class CitizenUpdateLabBpmnIT extends BaseBpmnIT {
 
     var errors = result.get("details").get("errors");
     Assertions.assertThat(errors).hasSize(1);
-    Assertions.assertThat(errors.get(0)).contains(Map.entry("field", "name"),
+    Assertions.assertThat(errors.getFirst()).contains(Map.entry("field", "name"),
         Map.entry("message", "Дані про цю лабораторію вже присутні"),
         Map.entry("value", "updatedLabName"));
   }
@@ -537,7 +529,7 @@ public class CitizenUpdateLabBpmnIT extends BaseBpmnIT {
   @Test
   @SuppressWarnings("unchecked")
   @Deployment(resources = {"bpmn/citizen-update-lab.bpmn", "bpmn/system-signature-bp.bpmn"})
-  public void subjectDisabledValidationException() throws JsonProcessingException {
+  void subjectDisabledValidationException() {
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.GET)
         .headers(Map.of("X-Access-Token", testUserToken))
@@ -553,7 +545,7 @@ public class CitizenUpdateLabBpmnIT extends BaseBpmnIT {
 
     var errors = result.get("details").get("errors");
     Assertions.assertThat(errors).hasSize(1);
-    Assertions.assertThat(errors.get(0)).contains(Map.entry("field", ""),
+    Assertions.assertThat(errors.getFirst()).contains(Map.entry("field", ""),
         Map.entry("message", "Суб'єкт скасовано або припинено"),
         Map.entry("value", ""));
   }

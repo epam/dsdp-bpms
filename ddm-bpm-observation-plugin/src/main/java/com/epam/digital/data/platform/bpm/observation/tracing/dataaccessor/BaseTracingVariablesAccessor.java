@@ -21,7 +21,7 @@ import com.epam.digital.data.platform.dataaccessor.annotation.SystemVariable;
 import com.epam.digital.data.platform.dataaccessor.named.BaseNamedVariableAccessor;
 import com.epam.digital.data.platform.dataaccessor.named.NamedVariableAccessor;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.NonNull;
+import org.jspecify.annotations.NonNull;
 
 /**
  * Base implementation of {@link TracingVariablesAccessor}. Defines business-process tracing

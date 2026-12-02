@@ -20,11 +20,8 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-
-import java.io.IOException;
-
 import lombok.RequiredArgsConstructor;
-import org.apache.commons.lang3.StringEscapeUtils;
+import org.jspecify.annotations.NullMarked;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.annotation.Order;
@@ -35,6 +32,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.util.HtmlUtils;
 
+import java.io.IOException;
+
 /**
  * The class extends {@link OncePerRequestFilter} class and represents a filter that sets camunda
  * authorizations for authenticated user.
@@ -43,6 +42,7 @@ import org.springframework.web.util.HtmlUtils;
 @RequiredArgsConstructor
 @ConditionalOnProperty(prefix = "platform.security", name = "enabled", havingValue = "true", matchIfMissing = true)
 @Order(1)
+@NullMarked
 public class CamundaAuthorizationFilter extends OncePerRequestFilter {
 
   private final CamundaAuthProvider camundaAuthProvider;
@@ -84,6 +84,6 @@ public class CamundaAuthorizationFilter extends OncePerRequestFilter {
   private boolean hasRole(Authentication authentication, String role) {
     return authentication.getAuthorities().stream()
         .map(GrantedAuthority::getAuthority)
-        .anyMatch(authority -> authority.equals(role));
+        .anyMatch(role::equals);
   }
 }

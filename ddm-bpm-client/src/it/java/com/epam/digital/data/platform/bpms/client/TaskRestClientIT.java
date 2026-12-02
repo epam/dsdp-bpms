@@ -33,7 +33,6 @@ import com.epam.digital.data.platform.starter.errorhandling.dto.ErrorsListDto;
 import com.epam.digital.data.platform.starter.errorhandling.dto.SystemErrorDto;
 import com.epam.digital.data.platform.starter.errorhandling.dto.ValidationErrorDto;
 import com.epam.digital.data.platform.starter.errorhandling.exception.ValidationException;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.github.tomakehurst.wiremock.http.RequestMethod;
 import com.github.tomakehurst.wiremock.matching.UrlPathPattern;
 import org.assertj.core.util.Lists;
@@ -81,7 +80,7 @@ class TaskRestClientIT extends BaseIT {
         .willReturn(aResponse()
             .withHeader("Content-Type", "application/json")
             .withStatus(200)
-            .withBody("[{\"id\":\"id\",\"assignee\":\"testAssignee\"}]")
+            .withBody("[{\"id\":\"id\",\"assignee\":\"testAssignee\",\"suspended\":false}]")
         )
     );
 
@@ -119,7 +118,7 @@ class TaskRestClientIT extends BaseIT {
         .willReturn(aResponse()
             .withHeader("Content-Type", "application/json")
             .withStatus(200)
-            .withBody("{\"id\":\"tid\"}")
+            .withBody("{\"id\":\"tid\",\"suspended\":false,\"eSign\":false,\"payment\":false}")
         )
     );
 
@@ -129,7 +128,7 @@ class TaskRestClientIT extends BaseIT {
   }
 
   @Test
-  void shouldReturn403TaskById() throws JsonProcessingException {
+  void shouldReturn403TaskById() {
     var errorDto403 = new SystemErrorDto("testTraceId", "type", "message403", "message403",
         Map.of());
     restClientWireMock.stubFor(get(urlPathEqualTo("/api/extended/task/tid403"))
@@ -149,7 +148,7 @@ class TaskRestClientIT extends BaseIT {
   }
 
   @Test
-  void shouldReturn404TaskById() throws JsonProcessingException {
+  void shouldReturn404TaskById() {
     var errorDto404 = new SystemErrorDto("testTraceId", "type", "message404", "message404",
         Map.of());
     restClientWireMock.stubFor(get(urlPathEqualTo("/api/extended/task/tid404"))
@@ -222,7 +221,7 @@ class TaskRestClientIT extends BaseIT {
   }
 
   @Test
-  void shouldReturnTasksByProcessInstanceIdIn() throws JsonProcessingException {
+  void shouldReturnTasksByProcessInstanceIdIn() {
     var paginationQueryDto = PaginationQueryDto.builder().build();
     var requestDto = DdmTaskQueryDto.builder()
         .processInstanceIdIn(
@@ -233,8 +232,8 @@ class TaskRestClientIT extends BaseIT {
         .willReturn(aResponse()
             .withHeader("Content-Type", "application/json")
             .withStatus(200)
-            .withBody("[{\"id\":\"id1\",\"processInstanceId\":\"testProcessInstanceId\"},"
-                + "{\"id\":\"id2\",\"processInstanceId\":\"testProcessInstanceId2\"}]")
+            .withBody("[{\"id\":\"id1\",\"processInstanceId\":\"testProcessInstanceId\",\"suspended\":false},"
+                + "{\"id\":\"id2\",\"processInstanceId\":\"testProcessInstanceId2\",\"suspended\":false}]")
         )
     );
 
@@ -250,7 +249,7 @@ class TaskRestClientIT extends BaseIT {
   }
 
   @Test
-  void shouldReturnTasksByProcessInstanceId() throws JsonProcessingException {
+  void shouldReturnTasksByProcessInstanceId() {
     var paginationQueryDto = PaginationQueryDto.builder().build();
     var requestDto = DdmTaskQueryDto.builder().processInstanceId("testProcessInstanceId").build();
 
@@ -259,7 +258,7 @@ class TaskRestClientIT extends BaseIT {
         .willReturn(aResponse()
             .withHeader("Content-Type", "application/json")
             .withStatus(200)
-            .withBody("[{\"id\":\"id\",\"processInstanceId\":\"testProcessInstanceId\"}]")
+            .withBody("[{\"id\":\"id\",\"processInstanceId\":\"testProcessInstanceId\", \"suspended\":false}]")
         )
     );
 
@@ -271,7 +270,7 @@ class TaskRestClientIT extends BaseIT {
   }
 
   @Test
-  void shouldReturn402DuringTaskCompletion() throws JsonProcessingException {
+  void shouldReturn402DuringTaskCompletion() {
     var errorDto402 = new SystemErrorDto("testTraceId", "type", "message402", "messageKey402", Map.of());
     restClientWireMock.stubFor(post(urlPathEqualTo("/api/extended/task/taskId/complete"))
         .willReturn(aResponse()
@@ -295,7 +294,7 @@ class TaskRestClientIT extends BaseIT {
   }
 
   @Test
-  void shouldReturn422DuringTaskCompletion() throws JsonProcessingException {
+  void shouldReturn422DuringTaskCompletion() {
     var details = new ErrorsListDto();
     details.setErrors(
         Lists.newArrayList(new ErrorDetailDto("test msg", "test msg", Map.of(), "key1", "val1")));
@@ -328,7 +327,7 @@ class TaskRestClientIT extends BaseIT {
         .willReturn(aResponse()
             .withHeader("Content-Type", "application/json")
             .withStatus(200)
-            .withBody("[{\"id\":\"testId\"}]")));
+            .withBody("[{\"id\":\"testId\",\"suspended\":false}]")));
 
     var requestDto = DdmTaskQueryDto.builder()
         .orQueries(List.of(DdmTaskQueryDto.builder()
@@ -344,7 +343,7 @@ class TaskRestClientIT extends BaseIT {
   }
 
   @Test
-  void shouldClaimTaskByIdSuccessfulWhenHttpStatus204() throws JsonProcessingException {
+  void shouldClaimTaskByIdSuccessfulWhenHttpStatus204() {
     var claimTaskDto = DdmClaimTaskQueryDto.builder().userId("userId").build();
     restClientWireMock.stubFor(post(urlEqualTo("/api/task/testId204/claim"))
         .withRequestBody(equalTo(objectMapper.writeValueAsString(claimTaskDto)))
@@ -355,7 +354,7 @@ class TaskRestClientIT extends BaseIT {
   }
 
   @Test
-  void shouldReturnTaskVariables() throws JsonProcessingException {
+  void shouldReturnTaskVariables() {
     var taskId = "taskId";
     var variableValue = "variableValue";
     var type = "String";
@@ -377,7 +376,7 @@ class TaskRestClientIT extends BaseIT {
   }
 
   @Test
-  void getUserTaskById() throws JsonProcessingException {
+  void getUserTaskById() {
     var id = "taskId";
     var processDefinitionName = "processDefinitionName";
     var signatureValidationPack = Set.of(Subject.ENTREPRENEUR);

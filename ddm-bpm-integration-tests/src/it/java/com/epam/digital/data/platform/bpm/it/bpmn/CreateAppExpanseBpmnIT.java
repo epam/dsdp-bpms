@@ -16,30 +16,31 @@
 
 package com.epam.digital.data.platform.bpm.it.bpmn;
 
-import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
-import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assertThat;
-import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.historyService;
-
+import com.epam.digital.data.platform.bpm.it.BaseBpmnIT;
 import com.epam.digital.data.platform.bpm.it.builder.StubData;
 import com.epam.digital.data.platform.bpm.it.dto.AssertWaitingActivityDto;
 import com.epam.digital.data.platform.bpm.it.dto.CompleteActivityDto;
 import com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil;
 import com.epam.digital.data.platform.dataaccessor.sysvar.ProcessCompletionResultVariable;
 import com.epam.digital.data.platform.dataaccessor.sysvar.StartFormCephKeyVariable;
-import java.io.IOException;
-import java.util.Map;
 import org.assertj.core.api.Assertions;
 import org.camunda.bpm.engine.test.Deployment;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 
-public class CreateAppExpanseBpmnIT extends BaseBpmnIT {
+import java.util.Map;
+
+import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
+import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assertThat;
+import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.historyService;
+
+class CreateAppExpanseBpmnIT extends BaseBpmnIT {
 
   private static final String PROCESS_DEFINITION_KEY = "create-app-expanse";
 
   @Test
   @Deployment(resources = {"bpmn/create-app-expanse.bpmn", "bpmn/system-signature-bp.bpmn"})
-  public void testAdditionHappyPass_accreditationFlagIsTrue() throws IOException {
+  void testAdditionHappyPass_accreditationFlagIsTrue() {
     var labId = "bb652d3f-a36f-465a-b7ba-232a5a1680c5";
 
     var addApplicationActivityDefinitionKey = "Activity_shared-add-application";
@@ -91,12 +92,6 @@ public class CreateAppExpanseBpmnIT extends BaseBpmnIT {
         .resource("laboratory")
         .resourceId(labId)
         .response("/json/create-app-expanse/data-factory/findLaboratoryResponse.json")
-        .build());
-    stubDigitalSignatureRequest(StubData.builder()
-        .httpMethod(HttpMethod.POST)
-        .headers(Map.of("X-Access-Token", testUserToken))
-        .requestBody("/json/create-app-expanse/dso/expanseIncludeSystemSignatureRequest.json")
-        .response("{\"signature\": \"test\"}")
         .build());
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
@@ -234,22 +229,17 @@ public class CreateAppExpanseBpmnIT extends BaseBpmnIT {
         .list();
     Assertions.assertThat(processInstances).hasSize(1);
 
-    var systemSignatureCephKey = "lowcode_" + processInstanceId + "_" +
-        processInstances.get(0).getId() + "_system_signature_ceph_key";
-    addExpectedVariable("system_signature_ceph_key", systemSignatureCephKey);
     addExpectedVariable(signAppIncludeActivityDefinitionKey + "_completer", testUserName);
     addExpectedVariable(ProcessCompletionResultVariable.SYS_VAR_PROCESS_COMPLETION_RESULT,
         "Прийнято рішення про розширення факторів");
 
-    assertSystemSignature(processInstanceId, "system_signature_ceph_key",
-        "/json/create-app-expanse/dso/expanseIncludeSystemSignatureCephContent.json");
     assertThat(processInstance).isEnded();
     assertThat(processInstance).variables().containsAllEntriesOf(expectedVariablesMap);
   }
 
   @Test
   @Deployment(resources = {"bpmn/create-app-expanse.bpmn", "bpmn/system-signature-bp.bpmn"})
-  public void testDenyingHappyPass_accreditationFlagIsTrue() throws IOException {
+  void testDenyingHappyPass_accreditationFlagIsTrue() {
     var labId = "bb652d3f-a36f-465a-b7ba-232a5a1680c5";
 
     var subjectStatusErrorActivityDefinitionKey = "Activity_shared-subject-status-error";
@@ -289,12 +279,6 @@ public class CreateAppExpanseBpmnIT extends BaseBpmnIT {
         .requestBody("{\"constantCode\":\"EXPANSE\"}")
         .response("/json/create-app-expanse/data-factory/applicationTypeExpanseResponse.json")
         .build());
-    stubDigitalSignatureRequest(StubData.builder()
-        .httpMethod(HttpMethod.POST)
-        .headers(Map.of("X-Access-Token", testUserToken))
-        .requestBody("/json/create-app-expanse/dso/expanseDenySystemSignatureRequest.json")
-        .response("{\"signature\": \"test\"}")
-        .build());
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
         .headers(Map.of("X-Access-Token", testUserToken))
@@ -304,7 +288,6 @@ public class CreateAppExpanseBpmnIT extends BaseBpmnIT {
         .build());
 
     var data = deserializeFormData("/json/create-app-expanse/form-data/start_event.json");
-    data.setAccessToken(testUserToken);
     var processInstanceId = startProcessInstanceWithStartFormAndGetId(PROCESS_DEFINITION_KEY,
         testUserToken, data);
     var processInstance = processInstance(processInstanceId);
@@ -447,23 +430,17 @@ public class CreateAppExpanseBpmnIT extends BaseBpmnIT {
         .list();
     Assertions.assertThat(processInstances).hasSize(1);
 
-    var systemSignatureCephKey = "lowcode_" + processInstanceId + "_" +
-        processInstances.get(0).getId() + "_system_signature_ceph_key";
-
-    addExpectedVariable("system_signature_ceph_key", systemSignatureCephKey);
     addExpectedVariable(signAppDenyActivityDefinitionKey + "_completer", testUserName);
     addExpectedVariable(ProcessCompletionResultVariable.SYS_VAR_PROCESS_COMPLETION_RESULT,
         "Прийнято рішення про залишення без розгляду");
 
-    assertSystemSignature(processInstanceId, "system_signature_ceph_key",
-        "/json/create-app-expanse/dso/expanseDenySystemSignatureCephContent.json");
     assertThat(processInstance).isEnded();
     assertThat(processInstance).variables().containsAllEntriesOf(expectedVariablesMap);
   }
 
   @Test
   @Deployment(resources = "bpmn/create-app-expanse.bpmn")
-  public void testValidationError() throws IOException {
+  void testValidationError() {
     var labId = "bb652d3f-a36f-465a-b7ba-232a5a1680c5";
 
     stubSearchSubjects("/xml/create-app-expanse/searchSubjectsActiveResponse.xml");
@@ -517,14 +494,14 @@ public class CreateAppExpanseBpmnIT extends BaseBpmnIT {
 
     var errors = resultMap.get("details").get("errors");
     Assertions.assertThat(errors).hasSize(1);
-    Assertions.assertThat(errors.get(0)).contains(Map.entry("field", "laboratory"),
+    Assertions.assertThat(errors.getFirst()).contains(Map.entry("field", "laboratory"),
         Map.entry("message", "Додайте кадровий склад до лабораторії"),
         Map.entry("value", labId));
   }
 
   @Test
   @Deployment(resources = "bpmn/create-app-expanse.bpmn")
-  public void testNoAccreditationFlag() throws IOException {
+  void testNoAccreditationFlag() {
     var labId = "bb652d3f-a36f-465a-b7ba-232a5a1680c5";
     var addApplicationActivityDefinitionKey = "Activity_shared-add-application";
 
@@ -593,7 +570,7 @@ public class CreateAppExpanseBpmnIT extends BaseBpmnIT {
 
   @Test
   @Deployment(resources = "bpmn/create-app-expanse.bpmn")
-  public void testAppIsNotCreated() throws IOException {
+  void testAppIsNotCreated() {
     var labId = "bb652d3f-a36f-465a-b7ba-232a5a1680c5";
 
     stubSearchSubjects("/xml/create-app-expanse/searchSubjectsActiveResponse.xml");
@@ -632,14 +609,14 @@ public class CreateAppExpanseBpmnIT extends BaseBpmnIT {
 
     var errors = errorMap.get("details").get("errors");
     Assertions.assertThat(errors).hasSize(1);
-    Assertions.assertThat(errors.get(0)).contains(Map.entry("field", "laboratory"),
+    Assertions.assertThat(errors.getFirst()).contains(Map.entry("field", "laboratory"),
         Map.entry("message", "Заява на первинне внесення не створена"),
         Map.entry("value", labId));
   }
 
   @Test
   @Deployment(resources = "bpmn/create-app-expanse.bpmn")
-  public void testSubjectIsDisabledButNoErrors() throws IOException {
+  void testSubjectIsDisabledButNoErrors() {
     var labId = "bb652d3f-a36f-465a-b7ba-232a5a1680c5";
 
     var subjectStatusErrorActivityDefinitionKey = "Activity_shared-subject-status-error";
@@ -664,7 +641,6 @@ public class CreateAppExpanseBpmnIT extends BaseBpmnIT {
         .build());
 
     var data = deserializeFormData("/json/create-app-expanse/form-data/start_event.json");
-    data.setAccessToken(testUserToken);
     var processInstanceId = startProcessInstanceWithStartFormAndGetId(PROCESS_DEFINITION_KEY,
         testUserToken, data);
 
@@ -746,7 +722,7 @@ public class CreateAppExpanseBpmnIT extends BaseBpmnIT {
 
     var errors = result.get("details").get("errors");
     Assertions.assertThat(errors).hasSize(1);
-    Assertions.assertThat(errors.get(0)).contains(Map.entry("field", "errorCheckFlag"),
+    Assertions.assertThat(errors.getFirst()).contains(Map.entry("field", "errorCheckFlag"),
         Map.entry("message",
             "Статус суб'єкта в ЄДР \"Скаcовано\" або \"Припинено\", оберіть відповідну причину відмови"),
         Map.entry("value", "false"));

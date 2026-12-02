@@ -10,6 +10,12 @@ metadata:
     {{- include "bpms.labels" . | nindent 4 }}
 spec:
   template:
+    metadata:
+      annotations:
+        {{- if .Values.istio.sidecar.enabled }}
+        sidecar.istio.io/inject: 'true'
+        sidecar.istio.io/proxyLifecycle: Native
+        {{- end }}
     spec:
       restartPolicy: OnFailure
       {{- if .Values.global.imagePullSecrets }}

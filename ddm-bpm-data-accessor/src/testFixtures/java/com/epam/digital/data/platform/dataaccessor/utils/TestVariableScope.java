@@ -24,8 +24,7 @@ import com.epam.digital.data.platform.dataaccessor.named.NamedVariableAccessor;
 import com.epam.digital.data.platform.dataaccessor.named.NamedVariableAccessorFactory;
 import java.util.HashMap;
 import java.util.Map;
-import lombok.Getter;
-import lombok.RequiredArgsConstructor;
+
 import org.camunda.bpm.engine.delegate.DelegateExecution;
 
 /**
@@ -69,14 +68,8 @@ import org.camunda.bpm.engine.delegate.DelegateExecution;
  * testVariableScope.clearScope();
  * </pre>
  */
-@RequiredArgsConstructor
-@Getter
-public class TestVariableScope {
-
-  private final DelegateExecution delegateExecution;
-  private final Map<String, Object> globalVariables;
-  private final Map<String, Object> localVariables;
-  private final Map<String, Object> transientVariables;
+public record TestVariableScope(DelegateExecution delegateExecution, Map<String, Object> globalVariables,
+                                Map<String, Object> localVariables, Map<String, Object> transientVariables) {
 
   public static TestVariableScope create(DelegateExecution delegateExecution) {
     return new TestVariableScope(delegateExecution);

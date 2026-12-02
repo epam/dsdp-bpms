@@ -20,6 +20,7 @@ import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.pr
 import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assertThat;
 import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.historyService;
 
+import com.epam.digital.data.platform.bpm.it.BaseBpmnIT;
 import com.epam.digital.data.platform.bpm.it.builder.StubData;
 import com.epam.digital.data.platform.bpm.it.dto.AssertWaitingActivityDto;
 import com.epam.digital.data.platform.bpm.it.dto.CompleteActivityDto;
@@ -27,8 +28,10 @@ import com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil;
 import com.epam.digital.data.platform.dataaccessor.sysvar.ProcessCompletionResultVariable;
 import com.epam.digital.data.platform.storage.form.dto.FormDataDto;
 import com.google.common.io.ByteStreams;
+
 import java.util.Map;
 import java.util.Objects;
+
 import org.assertj.core.api.Assertions;
 import org.camunda.bpm.engine.test.Deployment;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,13 +40,13 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
-public class CitizenOnboardingBpmnIT extends BaseBpmnIT {
+class CitizenOnboardingBpmnIT extends BaseBpmnIT {
 
   private static final String TEST_USER_NAME = "testuser";
   private static final String PROCESS_DEFINITION_KEY = "citizen-onboarding-bp";
 
   @BeforeEach
-  public void setUp() {
+  void setUp() {
     mockConnectToKeycloak(citizenRealm);
     mockKeycloakGetUsers(TEST_USER_NAME, "/json/citizen-onboarding/keycloak/usersResponse.json");
     mockKeycloakGetRole("unregistered-individual",
@@ -71,7 +74,7 @@ public class CitizenOnboardingBpmnIT extends BaseBpmnIT {
 
   @Test
   @Deployment(resources = {"bpmn/citizen-onboarding-bp.bpmn", "bpmn/system-signature-bp.bpmn"})
-  public void testHappyIndividualPass() throws Exception {
+  void testHappyIndividualPass() throws Exception {
     var testUserToken = new String(ByteStreams
         .toByteArray(Objects.requireNonNull(
             getClass().getResourceAsStream("/json/citizen-onboarding/indUserToken.txt"))));
@@ -86,15 +89,13 @@ public class CitizenOnboardingBpmnIT extends BaseBpmnIT {
         .response("[]")
         .build());
     stubSettingsRequest(StubData.builder()
-            .httpMethod(HttpMethod.GET)
-            .resource("me")
-            .headers(Map.of("X-Access-Token", testUserToken))
-            .response("/json/citizen-onboarding/data-factory/getSettingsResponse.json")
-            .build());
+        .httpMethod(HttpMethod.GET)
+        .resource("me")
+        .headers(Map.of("X-Access-Token", testUserToken))
+        .response("/json/citizen-onboarding/data-factory/getSettingsResponse.json")
+        .build());
 
-    FormDataDto dto = new FormDataDto();
-    dto.setAccessToken(testUserToken);
-    var map = startProcessInstanceWithStartForm(PROCESS_DEFINITION_KEY, testUserToken, dto);
+    var map = startProcessInstanceWithStartForm(PROCESS_DEFINITION_KEY, testUserToken, new FormDataDto());
     String processInstanceId = (String) map.get("id");
     var processInstance = processInstance(processInstanceId);
 
@@ -117,12 +118,6 @@ public class CitizenOnboardingBpmnIT extends BaseBpmnIT {
         .expectedFormData("/json/citizen-onboarding/ceph/create_subject_task_ind.json")
         .build());
 
-    stubDigitalSignatureRequest(StubData.builder()
-        .httpMethod(HttpMethod.POST)
-        .headers(Map.of("X-Access-Token", testUserToken))
-        .requestBody("/json/citizen-onboarding/dso/indSubjectSystemSignatureRequest.json")
-        .response("{\"signature\": \"test\"}")
-        .build());
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
         .headers(Map.of("X-Access-Token", testUserToken))
@@ -136,12 +131,6 @@ public class CitizenOnboardingBpmnIT extends BaseBpmnIT {
         .resource("/search/subject-equal-subject-type-equal-subject-code")
         .requestBody("{\"subjectType\":\"INDIVIDUAL\",\"subjectCode\":\"1010101010\"}")
         .response("/json/citizen-onboarding/data-factory/searchSubjectResponse.json")
-        .build());
-    stubDigitalSignatureRequest(StubData.builder()
-        .httpMethod(HttpMethod.POST)
-        .headers(Map.of("X-Access-Token", testUserToken))
-        .requestBody("/json/citizen-onboarding/dso/subjectProfileSystemSignatureRequest.json")
-        .response("{\"signature\": \"test\"}")
         .build());
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
@@ -190,30 +179,17 @@ public class CitizenOnboardingBpmnIT extends BaseBpmnIT {
         .list();
     Assertions.assertThat(processInstances).hasSize(2);
 
-    var subjectSystemSignatureCephKey = "lowcode_" + processInstanceId + "_" +
-        processInstances.get(0).getId() + "_system_signature_ceph_key";
-    addExpectedVariable("subject_system_signature_ceph_key", subjectSystemSignatureCephKey);
-
-    var subjectSettingsSystemSignatureCephKey = "lowcode_" + processInstanceId + "_" +
-        processInstances.get(1).getId() + "_system_signature_ceph_key";
-    addExpectedVariable("subject_settings_system_signature_ceph_key",
-        subjectSettingsSystemSignatureCephKey);
-
     addExpectedVariable("end_process_task_completer", testUserName);
     addExpectedVariable(ProcessCompletionResultVariable.SYS_VAR_PROCESS_COMPLETION_RESULT,
         "Суб'єкт створено");
 
     assertThat(processInstance).isEnded();
     assertThat(processInstance).variables().containsAllEntriesOf(expectedVariablesMap);
-    assertSystemSignature(processInstanceId, "subject_system_signature_ceph_key",
-        "/json/citizen-onboarding/dso/indSubjectSignatureCephContent.json");
-    assertSystemSignature(processInstanceId, "subject_settings_system_signature_ceph_key",
-        "/json/citizen-onboarding/dso/subjectProfileSignatureCephContent.json");
   }
 
   @Test
   @Deployment(resources = {"bpmn/citizen-onboarding-bp.bpmn", "bpmn/system-signature-bp.bpmn"})
-  public void testHappyEntrepreneurPass() throws Exception {
+  void testHappyEntrepreneurPass() throws Exception {
     var testUserToken = new String(ByteStreams
         .toByteArray(Objects.requireNonNull(
             getClass().getResourceAsStream("/json/citizen-onboarding/entrUserToken.txt"))));
@@ -235,16 +211,14 @@ public class CitizenOnboardingBpmnIT extends BaseBpmnIT {
             .response("/json/citizen-onboarding/data-factory/getSettingsResponse.json")
             .build());
     stubDataFactoryRequest(StubData.builder()
-            .httpMethod(HttpMethod.POST)
-            .headers(Map.of("X-Access-Token", testUserToken))
-            .resource("/search/subject-settings-equal-settings-id")
-            .requestBody("{\"settingsId\":\"c2c19401-f1b7-4954-a230-ab15566e7318\"}")
-            .response("[]")
-            .build());
+        .httpMethod(HttpMethod.POST)
+        .headers(Map.of("X-Access-Token", testUserToken))
+        .resource("/search/subject-settings-equal-settings-id")
+        .requestBody("{\"settingsId\":\"c2c19401-f1b7-4954-a230-ab15566e7318\"}")
+        .response("[]")
+        .build());
 
-    FormDataDto dto = new FormDataDto();
-    dto.setAccessToken(testUserToken);
-    var map = startProcessInstanceWithStartForm(PROCESS_DEFINITION_KEY, testUserToken, dto);
+    var map = startProcessInstanceWithStartForm(PROCESS_DEFINITION_KEY, testUserToken, new FormDataDto());
     String processInstanceId = (String) map.get("id");
     var processInstance = processInstance(processInstanceId);
 
@@ -274,12 +248,6 @@ public class CitizenOnboardingBpmnIT extends BaseBpmnIT {
         .resource("/search/subject-equal-subject-type-equal-subject-code")
         .requestBody("{\"subjectType\":\"ENTREPRENEUR\",\"subjectCode\":\"1010101010\"}")
         .response("/json/citizen-onboarding/data-factory/searchSubjectResponse.json")
-        .build());
-    stubDigitalSignatureRequest(StubData.builder()
-        .httpMethod(HttpMethod.POST)
-        .headers(Map.of("X-Access-Token", testUserToken))
-        .requestBody("/json/citizen-onboarding/dso/subjectProfileSystemSignatureRequest.json")
-        .response("{\"signature\": \"test\"}")
         .build());
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
@@ -328,24 +296,17 @@ public class CitizenOnboardingBpmnIT extends BaseBpmnIT {
         .list();
     Assertions.assertThat(processInstances).hasSize(1);
 
-    var subjectSettingsSystemSignatureCephKey = "lowcode_" + processInstanceId + "_" +
-        processInstances.get(0).getId() + "_system_signature_ceph_key";
-    addExpectedVariable("subject_settings_system_signature_ceph_key",
-        subjectSettingsSystemSignatureCephKey);
-
     addExpectedVariable("end_process_task_completer", testUserName);
     addExpectedVariable(ProcessCompletionResultVariable.SYS_VAR_PROCESS_COMPLETION_RESULT,
         "Суб'єкт створено");
 
     assertThat(processInstance).isEnded();
     assertThat(processInstance).variables().containsAllEntriesOf(expectedVariablesMap);
-    assertSystemSignature(processInstanceId, "subject_settings_system_signature_ceph_key",
-        "/json/citizen-onboarding/dso/subjectProfileSignatureCephContent.json");
   }
 
   @Test
   @Deployment(resources = {"bpmn/citizen-onboarding-bp.bpmn", "bpmn/system-signature-bp.bpmn"})
-  public void testHappyLegalPass() throws Exception {
+  void testHappyLegalPass() throws Exception {
     var testUserToken = new String(ByteStreams
         .toByteArray(Objects.requireNonNull(
             getClass().getResourceAsStream("/json/citizen-onboarding/legalUserToken.txt"))));
@@ -360,11 +321,11 @@ public class CitizenOnboardingBpmnIT extends BaseBpmnIT {
         .response("/json/citizen-onboarding/data-factory/searchSubjectResponse.json")
         .build());
     stubSettingsRequest(StubData.builder()
-            .httpMethod(HttpMethod.GET)
-            .resource("me")
-            .headers(Map.of("X-Access-Token", testUserToken))
-            .response("/json/citizen-onboarding/data-factory/getSettingsResponse.json")
-            .build());
+        .httpMethod(HttpMethod.GET)
+        .resource("me")
+        .headers(Map.of("X-Access-Token", testUserToken))
+        .response("/json/citizen-onboarding/data-factory/getSettingsResponse.json")
+        .build());
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
         .headers(Map.of("X-Access-Token", testUserToken))
@@ -373,9 +334,7 @@ public class CitizenOnboardingBpmnIT extends BaseBpmnIT {
         .response("[]")
         .build());
 
-    FormDataDto dto = new FormDataDto();
-    dto.setAccessToken(testUserToken);
-    var map = startProcessInstanceWithStartForm(PROCESS_DEFINITION_KEY, testUserToken, dto);
+    var map = startProcessInstanceWithStartForm(PROCESS_DEFINITION_KEY, testUserToken, new FormDataDto());
     String processInstanceId = (String) map.get("id");
     var processInstance = processInstance(processInstanceId);
 
@@ -405,12 +364,6 @@ public class CitizenOnboardingBpmnIT extends BaseBpmnIT {
         .resource("/search/subject-equal-subject-type-equal-subject-code")
         .requestBody("{\"subjectType\":\"INDIVIDUAL\",\"subjectCode\":\"1010101010\"}")
         .response("/json/citizen-onboarding/data-factory/searchSubjectResponse.json")
-        .build());
-    stubDigitalSignatureRequest(StubData.builder()
-        .httpMethod(HttpMethod.POST)
-        .headers(Map.of("X-Access-Token", testUserToken))
-        .requestBody("/json/citizen-onboarding/dso/subjectProfileSystemSignatureRequest.json")
-        .response("{\"signature\": \"test\"}")
         .build());
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
@@ -459,25 +412,17 @@ public class CitizenOnboardingBpmnIT extends BaseBpmnIT {
         .list();
     Assertions.assertThat(processInstances).hasSize(1);
 
-    var subjectSettingsSystemSignatureCephKey = "lowcode_" + processInstanceId + "_" +
-        processInstances.get(0).getId() + "_system_signature_ceph_key";
-    addExpectedVariable("subject_settings_system_signature_ceph_key",
-        subjectSettingsSystemSignatureCephKey);
-
     addExpectedVariable("end_process_task_completer", testUserName);
     addExpectedVariable(ProcessCompletionResultVariable.SYS_VAR_PROCESS_COMPLETION_RESULT,
         "Суб'єкт створено");
 
     assertThat(processInstance).isEnded();
     assertThat(processInstance).variables().containsAllEntriesOf(expectedVariablesMap);
-
-    assertSystemSignature(processInstanceId, "subject_settings_system_signature_ceph_key",
-        "/json/citizen-onboarding/dso/subjectProfileSignatureCephContent.json");
   }
 
   @Test
   @Deployment(resources = {"bpmn/citizen-onboarding-bp.bpmn"})
-  public void testSubjectAlreadyExistFlow() throws Exception {
+  void testSubjectAlreadyExistFlow() throws Exception {
     var testUserName = "testuser";
     var testUserToken = new String(ByteStreams
         .toByteArray(Objects.requireNonNull(getClass()

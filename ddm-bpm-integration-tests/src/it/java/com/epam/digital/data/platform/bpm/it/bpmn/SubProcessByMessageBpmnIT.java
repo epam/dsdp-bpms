@@ -16,20 +16,20 @@
 
 package com.epam.digital.data.platform.bpm.it.bpmn;
 
-import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
-
-import com.fasterxml.jackson.core.JsonProcessingException;
+import com.epam.digital.data.platform.bpm.it.BaseBpmnIT;
 import org.assertj.core.api.Assertions;
 import org.camunda.bpm.engine.history.HistoricProcessInstance;
 import org.camunda.bpm.engine.test.Deployment;
 import org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests;
 import org.junit.jupiter.api.Test;
 
-public class SubProcessByMessageBpmnIT extends BaseBpmnIT {
+import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
+
+class SubProcessByMessageBpmnIT extends BaseBpmnIT {
 
   @Test
   @Deployment(resources = "bpmn/sub-process-by-message.bpmn")
-  public void test() throws JsonProcessingException {
+  void test() {
     var receiveMessageForEventSubProcessInstanceId = startProcessInstance(
         "receiveMessageForEventSubProcess", testUserToken);
     var receiveMessageForEventSubProcessInstance = processInstance(

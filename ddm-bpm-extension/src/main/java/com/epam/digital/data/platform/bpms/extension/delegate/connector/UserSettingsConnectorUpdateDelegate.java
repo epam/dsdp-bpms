@@ -16,8 +16,8 @@
 
 package com.epam.digital.data.platform.bpms.extension.delegate.connector;
 
-import com.epam.digital.data.platform.bpms.spi.api.delegate.BaseJavaDelegate;
 import com.epam.digital.data.platform.bpms.spi.api.connector.header.builder.HeaderBuilderFactory;
+import com.epam.digital.data.platform.bpms.spi.api.delegate.BaseJavaDelegate;
 import com.epam.digital.data.platform.dataaccessor.annotation.SystemVariable;
 import com.epam.digital.data.platform.dataaccessor.named.NamedVariableAccessor;
 import com.epam.digital.data.platform.datafactory.feign.model.response.ConnectorResponse;
@@ -26,10 +26,10 @@ import com.epam.digital.data.platform.settings.model.dto.Channel;
 import com.epam.digital.data.platform.settings.model.dto.SettingsDeactivateChannelInputDto;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotNull;
-import java.util.UUID;
 import lombok.Builder;
 import lombok.Data;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import lombok.ToString;
 import lombok.extern.slf4j.Slf4j;
@@ -38,9 +38,12 @@ import org.camunda.spin.Spin;
 import org.camunda.spin.json.SpinJsonNode;
 import org.springframework.stereotype.Component;
 
+import java.util.UUID;
+
 /**
  * The class represents an implementation of {@link BaseJavaDelegate} that is used to create or
  * update user settings.
+ *
  * @deprecated - Should not be used as settings must be changed only via citizen portal,
  * will be removed in future releases
  */
@@ -69,11 +72,6 @@ public class UserSettingsConnectorUpdateDelegate extends BaseJavaDelegate {
     log.debug("Start creating or updating user settings");
     var requestBodyOpt = payload.map(node -> node.mapTo(DelegateInputDto.class));
 
-    var headers = headerBuilderFactory.builder()
-            .contentTypeJson()
-            .accessTokenHeader()
-            .csrfProtectionHeaders()
-            .build();
     var emailDeactivationDto =
         requestBodyOpt
             .map(
@@ -84,6 +82,12 @@ public class UserSettingsConnectorUpdateDelegate extends BaseJavaDelegate {
                   return deactivationDto;
                 })
             .orElse(null);
+    var headers = headerBuilderFactory.builder()
+        .contentTypeJson()
+        .accessTokenHeader()
+        .csrfProtectionHeaders()
+        .build()
+        .toSingleValueMap();
     userSettingsFeignClient.deactivateChannel(Channel.EMAIL.getValue(), emailDeactivationDto, headers);
     log.debug("Email channel is deactivated");
 
@@ -92,11 +96,11 @@ public class UserSettingsConnectorUpdateDelegate extends BaseJavaDelegate {
     log.debug("User settings successfully created or updated");
 
     var connectorResponseBodyDto = DelegateOutputDto.builder()
-            .settingsId(settingsResponse.getSettingsId())
-            .build();
+        .settingsId(settingsResponse.getSettingsId())
+        .build();
 
     var connectorResponse =
-            ConnectorResponse.builder().responseBody(Spin.JSON(connectorResponseBodyDto)).build();
+        ConnectorResponse.builder().responseBody(Spin.JSON(connectorResponseBodyDto)).build();
     responseVariable.on(execution).set(connectorResponse);
   }
 
@@ -105,9 +109,9 @@ public class UserSettingsConnectorUpdateDelegate extends BaseJavaDelegate {
     return DELEGATE_NAME;
   }
 
-  @Builder
   @Data
   @ToString
+  @NoArgsConstructor
   private static class DelegateInputDto {
     @NotNull
     @JsonProperty("e-mail")

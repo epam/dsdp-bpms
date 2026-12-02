@@ -16,20 +16,20 @@
 
 package com.epam.digital.data.platform.dataaccessor.annotation;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.clearInvocations;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
 import com.epam.digital.data.platform.dataaccessor.config.DataAccessorTestConfiguration;
 import com.epam.digital.data.platform.dataaccessor.named.NamedVariableAccessor;
 import org.camunda.bpm.engine.impl.persistence.entity.ExecutionEntity;
 import org.camunda.bpm.engine.variable.Variables;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(SpringExtension.class)
 @Import(DataAccessorTestConfiguration.class)
@@ -50,8 +50,7 @@ class SystemVariableBeanPostProcessorIT {
   @SystemVariable(name = VALID_TRANSIENT_VARIABLE_NAME, isTransient = true)
   private NamedVariableAccessor<String> validTransientVariable;
 
-  @Mock
-  private ExecutionEntity delegateExecution;
+  private final ExecutionEntity delegateExecution = Mockito.mock(ExecutionEntity.class);
 
   @Test
   void testFieldInstantiation() {

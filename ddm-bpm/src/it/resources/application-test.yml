@@ -55,7 +55,7 @@ data-platform:
       max-elapsed-time: 6000
       multiplier: 2
 
-dso:
+digital-signature-service:
   url: http://localhost:8081
 digital-signature:
   provider: nop
@@ -105,3 +105,22 @@ registry-regulation:
 kubernetes:
   namespace:
     current: current-namespace
+
+bpms:
+  scheduled:
+    clean-process:
+      cron: "-"
+      timezone: UTC
+
+audit:
+  kafka:
+    bootstrap: ${spring.embedded.kafka.brokers}
+    topic: audit-events
+    schema-registry:
+      url: http://localhost:8081
+      ssl:
+        enabled: false
+    ssl:
+      enabled: false
+
+CSRF_SECRET: test-csrf-secret-for-integration-tests

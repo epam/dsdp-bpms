@@ -34,3 +34,9 @@
 
 The ddm-bpm-client is Open Source software released under
 the [Apache 2.0 license](https://www.apache.org/licenses/LICENSE-2.0).
+
+### Lightweight Camunda transport models
+
+The Feign interfaces use transport DTOs from `ddm-bpm-api` in the
+`com.epam.digital.data.platform.bpms.api.dto` package. Neither API nor client
+requires the Camunda engine or REST server implementation.

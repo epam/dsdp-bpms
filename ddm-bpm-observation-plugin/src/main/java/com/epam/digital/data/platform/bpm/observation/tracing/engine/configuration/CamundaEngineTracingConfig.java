@@ -28,11 +28,11 @@ import com.epam.digital.data.platform.bpm.observation.tracing.processor.DdmBpmSp
 import io.micrometer.tracing.Tracer;
 import org.camunda.bpm.BpmPlatform;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.actuate.autoconfigure.tracing.ConditionalOnEnabledTracing;
-import org.springframework.boot.actuate.autoconfigure.tracing.TracingProperties;
 import org.springframework.boot.autoconfigure.condition.AllNestedConditions;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.micrometer.tracing.autoconfigure.ConditionalOnEnabledTracingExport;
+import org.springframework.boot.micrometer.tracing.autoconfigure.TracingProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
@@ -45,7 +45,7 @@ import org.springframework.context.annotation.Import;
  * @see DdmBpmTracingConfiguration
  */
 @Configuration
-@ConditionalOnEnabledTracing
+@ConditionalOnEnabledTracingExport
 @ConditionalOnClass(BpmPlatform.class)
 @Conditional(DdmEngineTracingEnabledCondition.class)
 @Import(DdmBpmTracingConfiguration.class)
@@ -94,7 +94,8 @@ public class CamundaEngineTracingConfig {
 
     }
 
-    @ConditionalOnProperty(prefix = "bpm.observation.tracing.engine", name = "enabled", havingValue = "true", matchIfMissing = true)
+    @ConditionalOnProperty(prefix = "bpm.observation.tracing.engine", name = "enabled", havingValue = "true",
+        matchIfMissing = true)
     static class EnabledDdmEngineTracingCondition {
 
     }

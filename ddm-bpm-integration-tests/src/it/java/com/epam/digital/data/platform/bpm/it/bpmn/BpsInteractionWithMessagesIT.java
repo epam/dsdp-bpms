@@ -19,11 +19,11 @@ package com.epam.digital.data.platform.bpm.it.bpmn;
 import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
 import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.task;
 
+import com.epam.digital.data.platform.bpm.it.BaseBpmnIT;
 import com.epam.digital.data.platform.bpm.it.dto.AssertWaitingActivityDto;
 import com.epam.digital.data.platform.bpm.it.dto.CompleteActivityDto;
 import com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil;
 import com.epam.digital.data.platform.storage.form.dto.FormDataDto;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,14 +31,14 @@ import org.camunda.bpm.engine.test.Deployment;
 import org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests;
 import org.junit.jupiter.api.Test;
 
-public class BpsInteractionWithMessagesIT extends BaseBpmnIT {
+class BpsInteractionWithMessagesIT extends BaseBpmnIT {
 
   private static final String USER_PROCESS_DEFINITION_KEY = "processThatStartAnotherProcessAndWaitsForResponse";
   private static final String MESSAGE_PROCESS_DEFINITION_KEY = "processThatIsStartedByAnotherProcessAndSendsResponse";
 
   @Test
   @Deployment(resources = "bpmn/bps-interaction-with-messages.bpmn")
-  public void test() throws JsonProcessingException {
+  void test() {
     var userProcessInstanceId = startProcessInstance(USER_PROCESS_DEFINITION_KEY, testUserToken);
     var userProcessInstance = processInstance(userProcessInstanceId);
 

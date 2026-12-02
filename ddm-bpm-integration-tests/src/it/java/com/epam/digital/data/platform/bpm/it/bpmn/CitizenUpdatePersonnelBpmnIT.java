@@ -16,29 +16,29 @@
 
 package com.epam.digital.data.platform.bpm.it.bpmn;
 
-import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
-import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assertThat;
-
+import com.epam.digital.data.platform.bpm.it.BaseBpmnIT;
 import com.epam.digital.data.platform.bpm.it.builder.StubData;
 import com.epam.digital.data.platform.bpm.it.dto.AssertWaitingActivityDto;
 import com.epam.digital.data.platform.bpm.it.dto.CompleteActivityDto;
 import com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil;
 import com.epam.digital.data.platform.dataaccessor.sysvar.ProcessCompletionResultVariable;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import java.io.IOException;
-import java.util.Map;
 import org.assertj.core.api.Assertions;
 import org.camunda.bpm.engine.test.Deployment;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 
-public class CitizenUpdatePersonnelBpmnIT extends BaseBpmnIT {
+import java.util.Map;
+
+import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
+import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assertThat;
+
+class CitizenUpdatePersonnelBpmnIT extends BaseBpmnIT {
 
   private static final String PROCESS_DEFINITION_ID = "citizen-update-personnel";
 
   @Test
   @Deployment(resources = {"bpmn/citizen-update-personnel.bpmn", "bpmn/system-signature-bp.bpmn"})
-  public void testUpdateCitizenPersonnel() throws IOException {
+  void testUpdateCitizenPersonnel() {
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.GET)
         .headers(Map.of("X-Access-Token", testUserToken))
@@ -75,12 +75,6 @@ public class CitizenUpdatePersonnelBpmnIT extends BaseBpmnIT {
         .resourceId("3fa85f64-5717-4562-b3fc-2c963f66afa6")
         .response("/json/citizen-update-personnel/data-factory/readResearchResponse.json")
         .build());
-    stubDigitalSignatureRequest(StubData.builder()
-        .httpMethod(HttpMethod.POST)
-        .headers(Map.of("X-Access-Token", testUserToken))
-        .requestBody("/json/citizen-update-personnel/dso/systemSignatureRequest.json")
-        .response("{\"signature\": \"test\"}")
-        .build());
 
     var startFormData = deserializeFormData(
         "/json/citizen-update-personnel/form-data/startFormDataActivity.json");
@@ -90,9 +84,7 @@ public class CitizenUpdatePersonnelBpmnIT extends BaseBpmnIT {
 
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.PUT)
-        .headers(Map.of("X-Access-Token", testUserToken, "X-Digital-Signature",
-            formDataKeyProvider
-                .generateKey("signUpdatedCitizenPersonnelFormActivity", processInstanceId)))
+        .headers(Map.of("X-Access-Token", testUserToken))
         .resource("staff")
         .resourceId("02e68684-1335-47f0-9bd6-17d937267527")
         .requestBody("/json/citizen-update-personnel/data-factory/updateStaffRequest.json")
@@ -142,15 +134,13 @@ public class CitizenUpdatePersonnelBpmnIT extends BaseBpmnIT {
     addExpectedVariable(ProcessCompletionResultVariable.SYS_VAR_PROCESS_COMPLETION_RESULT,
         "Дані про кадровий склад оновлені");
 
-    assertSystemSignature(processInstanceId, "system_signature_ceph_key",
-        "/json/citizen-update-personnel/dso/systemSignatureCephContent.json");
     assertThat(processInstance).isEnded();
     assertThat(processInstance).variables().containsAllEntriesOf(expectedVariablesMap);
   }
 
   @Test
   @Deployment(resources = {"bpmn/citizen-update-personnel.bpmn", "bpmn/system-signature-bp.bpmn"})
-  public void testValidationError() throws JsonProcessingException {
+  void testValidationError() {
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.GET)
         .headers(Map.of("X-Access-Token", testUserToken))
@@ -167,7 +157,7 @@ public class CitizenUpdatePersonnelBpmnIT extends BaseBpmnIT {
 
     var errors = resultMap.get("details").get("errors");
     Assertions.assertThat(errors).hasSize(1);
-    Assertions.assertThat(errors.get(0)).contains(Map.entry("field", ""),
+    Assertions.assertThat(errors.getFirst()).contains(Map.entry("field", ""),
         Map.entry("message", "Суб'єкт скасовано або припинено"),
         Map.entry("value", ""));
   }

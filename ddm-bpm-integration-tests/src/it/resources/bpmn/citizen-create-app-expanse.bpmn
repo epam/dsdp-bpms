@@ -231,15 +231,15 @@
       <bpmn:incoming>Flow_06vhqnd</bpmn:incoming>
       <bpmn:outgoing>Flow_0mdy9di</bpmn:outgoing>
       <bpmn:script>def cephData = [:]
-cephData['name'] = labResponse.responseBody.prop('name').stringValue()
-cephData['subjectCode'] = labResponse.responseBody.prop('edrpou').stringValue()
-cephData['accreditationFlag'] = labResponse.responseBody.hasProp('accreditationFlag') ? labResponse.responseBody.prop('accreditationFlag').value() : false
+        cephData['name'] = labResponse.responseBody.prop('name').stringValue()
+        cephData['subjectCode'] = labResponse.responseBody.prop('edrpou').stringValue()
+        cephData['accreditationFlag'] = labResponse.responseBody.hasProp('accreditationFlag') ? labResponse.responseBody.prop('accreditationFlag').value() : false
 
 
-execution.removeVariable('payload')
-set_transient_variable('payload', S(cephData, 'application/json'))
+        execution.removeVariable('payload')
+        set_transient_variable('payload', S(cephData, 'application/json'))
 
-execution.setVariable('fullName', initiator().fullName)</bpmn:script>
+        execution.setVariable('fullName', 'testuser testuser testuser')</bpmn:script>
     </bpmn:scriptTask>
     <bpmn:userTask id="Activity_citizen-shared-sign-factors" name="Підписати дані про фактори" camunda:modelerTemplate="citizenSignTaskTemplate" camunda:formKey="citizen-shared-sign-factors" camunda:assignee="${initiator}">
       <bpmn:extensionElements>
@@ -274,19 +274,19 @@ execution.setVariable('fullName', initiator().fullName)</bpmn:script>
       <bpmn:incoming>Flow_14exk72</bpmn:incoming>
       <bpmn:outgoing>Flow_0v9iq4a</bpmn:outgoing>
       <bpmn:script>def cephData = [:]
-['name', 'subjectCode'].each {
-  cephData[it] = submission('Activity_citizen-shared-sign-factors').formData.prop(it).value()
-}
-def officerAssignee = submission('Activity_shared-dispatch-task').formData.prop('userTaskAssignee')
+        ['name', 'subjectCode'].each {
+        cephData[it] = submission('Activity_citizen-shared-sign-factors').formData.prop(it).value()
+        }
+        def officerAssignee = submission('Activity_shared-dispatch-task').formData.prop('userTaskAssignee')
 
-cephData['registrationSource'] = 'електроннаПодача'
-cephData['acceptedBy'] = officerAssignee.prop('fullName').value()
-cephData['createdDate'] = createdDate
+        cephData['registrationSource'] = 'електроннаПодача'
+        cephData['acceptedBy'] = officerAssignee.prop('fullName').value()
+        cephData['createdDate'] = createdDate
 
-execution.setVariable('officerAssignee', officerAssignee.prop('userName').value())
+        execution.setVariable('officerAssignee', officerAssignee.prop('userName').value())
 
-execution.removeVariable('payload')
-set_transient_variable('payload', S(cephData, 'application/json'))</bpmn:script>
+        execution.removeVariable('payload')
+        set_transient_variable('payload', S(cephData, 'application/json'))</bpmn:script>
     </bpmn:scriptTask>
     <bpmn:userTask id="Activity_citizen-shared-add-application" name="Створити заяву" camunda:modelerTemplate="formUserTaskTemplate" camunda:formKey="citizen-shared-add-application" camunda:assignee="${officerAssignee}">
       <bpmn:extensionElements>
@@ -327,74 +327,74 @@ set_transient_variable('payload', S(cephData, 'application/json'))</bpmn:script>
       <bpmn:incoming>Flow_009kkh5</bpmn:incoming>
       <bpmn:outgoing>Flow_0p4sg0l</bpmn:outgoing>
       <bpmn:script>def cephData = [:]
-def formData = submission('Activity_citizen-shared-sign-factors').formData
+        def formData = submission('Activity_citizen-shared-sign-factors').formData
 
-['name', 'subjectCode', 'accreditationFlag'].each {
-  if(formData.hasProp(it)) {
-    cephData[it] = formData.prop(it).value()
-  }
-}
+        ['name', 'subjectCode', 'accreditationFlag'].each {
+        if(formData.hasProp(it)) {
+        cephData[it] = formData.prop(it).value()
+        }
+        }
 
-def headOfficerFormData = submission('Activity_citizen-shared-headofficer-check-complience').formData
-if (headOfficerFormData != null) {
-  if(headOfficerFormData.hasProp('notes')) {
-    cephData['notes'] = headOfficerFormData.prop('notes').value()
-  }
-	
-  //refusal reasons
-  ['errorCheckFlag', 'regComplianceFlag', 'factorComplianceFlag', 'zvtComplianceFlag', 'staffComplianceFlag', 'reagentComplianceFlag', 
-'facilityComplianceFlag', 'headOfficerCheckFlag'].each {
-    if(headOfficerFormData.hasProp(it)) {
-      cephData[it] = headOfficerFormData.prop(it).boolValue()
-    } 
-  }
+        def headOfficerFormData = submission('Activity_citizen-shared-headofficer-check-complience').formData
+        if (headOfficerFormData != null) {
+        if(headOfficerFormData.hasProp('notes')) {
+        cephData['notes'] = headOfficerFormData.prop('notes').value()
+        }
 
-  ['regRefusalReason', 'factorRefusalReason', 'zvtRefusalReason', 'staffRefusalReason', 'reagentRefusalReason', 'facilityRefusalReason'].each {
-    if (headOfficerFormData.hasProp(it)) {
-      cephData[it] = headOfficerFormData.prop(it).elements().stream().map(elem -&gt; {
+        //refusal reasons
+        ['errorCheckFlag', 'regComplianceFlag', 'factorComplianceFlag', 'zvtComplianceFlag', 'staffComplianceFlag', 'reagentComplianceFlag',
+        'facilityComplianceFlag', 'headOfficerCheckFlag'].each {
+        if(headOfficerFormData.hasProp(it)) {
+        cephData[it] = headOfficerFormData.prop(it).boolValue()
+        }
+        }
+
+        ['regRefusalReason', 'factorRefusalReason', 'zvtRefusalReason', 'staffRefusalReason', 'reagentRefusalReason', 'facilityRefusalReason'].each {
+        if (headOfficerFormData.hasProp(it)) {
+        cephData[it] = headOfficerFormData.prop(it).elements().stream().map(elem -&gt; {
         return ["refusalReasonId": elem.prop("refusalReasonId").value(), "name": elem.prop("name").value()]
-      }).collect()
-    }
-  }
-}
+        }).collect()
+        }
+        }
+        }
 
-def regNumber = submission('Activity_citizen-shared-add-application').formData.prop('registrationNo').value()
-cephData['registrationNo'] = regNumber
+        def regNumber = submission('Activity_citizen-shared-add-application').formData.prop('registrationNo').value()
+        cephData['registrationNo'] = regNumber
 
-['FactorsPhys', 'laborfact', 'biofactors', 'factorPesticide', 'chemfactgost', 'chemfacthyge', 'chemfactobrv', 'chemfactodovilni'].each {
-  if (formData.hasProp(it)) {
-    cephData[it] = formData.prop(it).elements().stream().map(elem -&gt; {
-      return ["factorId": elem.prop('factorId').value(), "name": elem.prop("name").value()]
-    }).collect()
-  }
-}
+        ['FactorsPhys', 'laborfact', 'biofactors', 'factorPesticide', 'chemfactgost', 'chemfacthyge', 'chemfactobrv', 'chemfactodovilni'].each {
+        if (formData.hasProp(it)) {
+        cephData[it] = formData.prop(it).elements().stream().map(elem -&gt; {
+        return ["factorId": elem.prop('factorId').value(), "name": elem.prop("name").value()]
+        }).collect()
+        }
+        }
 
-['zvtFile', 'zvtCertificateFile', 'reagentAvailabilityFile'].each {
-	if (formData.hasProp(it) &amp;&amp; !formData.prop(it).elements().isEmpty()) {
-	  cephData[it] = formData.prop(it).elements().stream().map(elem -&gt; {
-		return ["id": elem.prop('id').value(), "checksum": elem.prop('checksum').value()]
-	  }).collect()
-	}
-}
+        ['zvtFile', 'zvtCertificateFile', 'reagentAvailabilityFile'].each {
+        if (formData.hasProp(it) &amp;&amp; !formData.prop(it).elements().isEmpty()) {
+        cephData[it] = formData.prop(it).elements().stream().map(elem -&gt; {
+        return ["id": elem.prop('id').value(), "checksum": elem.prop('checksum').value()]
+        }).collect()
+        }
+        }
 
-execution.removeVariable('payload')
-set_transient_variable('payload', S(cephData, 'application/json'))</bpmn:script>
+        execution.removeVariable('payload')
+        set_transient_variable('payload', S(cephData, 'application/json'))</bpmn:script>
     </bpmn:scriptTask>
     <bpmn:scriptTask id="Activity_06ib8v0" name="Підготовка даних документа для показу" scriptFormat="groovy">
       <bpmn:incoming>Flow_1ke97nu</bpmn:incoming>
       <bpmn:outgoing>Flow_1id2ajx</bpmn:outgoing>
       <bpmn:script>def cephData = [:]
-['name', 'registrationNo'].each {
-  cephData[it] = submission('Activity_citizen-shared-officer-sign-app').formData.prop(it).stringValue()
-}
+        ['name', 'registrationNo'].each {
+        cephData[it] = submission('Activity_citizen-shared-officer-sign-app').formData.prop(it).stringValue()
+        }
 
-def solution = solutionResponse.responseBody.elements()[0]
-cephData['solutionName'] = solution.prop('name').stringValue()
+        def solution = solutionResponse.responseBody.elements()[0]
+        cephData['solutionName'] = solution.prop('name').stringValue()
 
-execution.removeVariable('payload')
-set_transient_variable('payload', S(cephData, 'application/json'))
+        execution.removeVariable('payload')
+        set_transient_variable('payload', S(cephData, 'application/json'))
 
-execution.setVariable('solutionTypeId', solution.prop('solutionTypeId').stringValue())</bpmn:script>
+        execution.setVariable('solutionTypeId', solution.prop('solutionTypeId').stringValue())</bpmn:script>
     </bpmn:scriptTask>
     <bpmn:serviceTask id="Activity_0sctey7" name="Отримання результату з дата фабрики" camunda:modelerTemplate="dataFactoryConnectorSearchDelegate" camunda:delegateExpression="${dataFactoryConnectorSearchDelegate}">
       <bpmn:extensionElements>
@@ -443,17 +443,17 @@ execution.setVariable('solutionTypeId', solution.prop('solutionTypeId').stringVa
       <bpmn:incoming>Flow_1q6slpi</bpmn:incoming>
       <bpmn:outgoing>Flow_0ox0j3i</bpmn:outgoing>
       <bpmn:script>def cephData = [:]
-['name', 'registrationNo'].each {
-  cephData[it] = submission('Activity_citizen-shared-officer-sign-app').formData.prop(it).stringValue()
-}
+        ['name', 'registrationNo'].each {
+        cephData[it] = submission('Activity_citizen-shared-officer-sign-app').formData.prop(it).stringValue()
+        }
 
-def solution = solutionResponse.responseBody.elements()[0]
-cephData['solutionName'] = solution.prop('name').stringValue()
+        def solution = solutionResponse.responseBody.elements()[0]
+        cephData['solutionName'] = solution.prop('name').stringValue()
 
-execution.removeVariable('payload')
-set_transient_variable('payload', S(cephData, 'application/json'))
+        execution.removeVariable('payload')
+        set_transient_variable('payload', S(cephData, 'application/json'))
 
-execution.setVariable('solutionTypeId', solution.prop('solutionTypeId').stringValue())</bpmn:script>
+        execution.setVariable('solutionTypeId', solution.prop('solutionTypeId').stringValue())</bpmn:script>
     </bpmn:scriptTask>
     <bpmn:serviceTask id="Activity_143u8ep" name="Отримання результату з дата фабрики" camunda:modelerTemplate="dataFactoryConnectorSearchDelegate" camunda:delegateExpression="${dataFactoryConnectorSearchDelegate}">
       <bpmn:extensionElements>
@@ -496,42 +496,42 @@ execution.setVariable('solutionTypeId', solution.prop('solutionTypeId').stringVa
       <bpmn:incoming>Flow_1pi4568</bpmn:incoming>
       <bpmn:outgoing>Flow_1lshq15</bpmn:outgoing>
       <bpmn:script>def cephData = [:]
-def formData = submission('Activity_citizen-shared-officer-sign-app').formData
-['name', 'subjectCode', 'registrationNo', 'accreditationFlag', 'headOfficerCheckFlag', 'notes', 'errorCheckFlag'].each {
-  if(formData.hasProp(it)) {
-    cephData[it] = formData.prop(it).value()
-  }
-}
-['FactorsPhys', 'laborfact', 'biofactors', 'factorPesticide', 'chemfactgost', 'chemfacthyge', 'chemfactobrv', 'chemfactodovilni'].each {
-  if (formData.hasProp(it)) {
-    cephData[it] = formData.prop(it).elements().stream().map(elem -&gt; {
-      return ["factorId": elem.prop('factorId').value(), "name": elem.prop("name").value()]
-  }).collect()
-  }
-}
+        def formData = submission('Activity_citizen-shared-officer-sign-app').formData
+        ['name', 'subjectCode', 'registrationNo', 'accreditationFlag', 'headOfficerCheckFlag', 'notes', 'errorCheckFlag'].each {
+        if(formData.hasProp(it)) {
+        cephData[it] = formData.prop(it).value()
+        }
+        }
+        ['FactorsPhys', 'laborfact', 'biofactors', 'factorPesticide', 'chemfactgost', 'chemfacthyge', 'chemfactobrv', 'chemfactodovilni'].each {
+        if (formData.hasProp(it)) {
+        cephData[it] = formData.prop(it).elements().stream().map(elem -&gt; {
+        return ["factorId": elem.prop('factorId').value(), "name": elem.prop("name").value()]
+        }).collect()
+        }
+        }
 
-['zvtFile', 'zvtCertificateFile', 'reagentAvailabilityFile'].each {
-	if (formData.hasProp(it) &amp;&amp; !formData.prop(it).elements().isEmpty()) {
-	  cephData[it] = formData.prop(it).elements().stream().map(elem -&gt; {
-		return ["id": elem.prop('id').value(), "checksum": elem.prop('checksum').value()]
-	  }).collect()
-	}
-}
+        ['zvtFile', 'zvtCertificateFile', 'reagentAvailabilityFile'].each {
+        if (formData.hasProp(it) &amp;&amp; !formData.prop(it).elements().isEmpty()) {
+        cephData[it] = formData.prop(it).elements().stream().map(elem -&gt; {
+        return ["id": elem.prop('id').value(), "checksum": elem.prop('checksum').value()]
+        }).collect()
+        }
+        }
 
-def headOfficerCheckFlag = formData.prop('headOfficerCheckFlag').boolValue()
-if (headOfficerCheckFlag) {
-  def headOfficerAgreeCheckFlag = submission('Activity_citizen-shared-headofficer-check-complience').formData.prop('headOfficerAgreeCheckFlag').boolValue()
-  cephData['headOfficerAgreeCheckFlag'] = headOfficerAgreeCheckFlag
-}
+        def headOfficerCheckFlag = formData.prop('headOfficerCheckFlag').boolValue()
+        if (headOfficerCheckFlag) {
+        def headOfficerAgreeCheckFlag = submission('Activity_citizen-shared-headofficer-check-complience').formData.prop('headOfficerAgreeCheckFlag').boolValue()
+        cephData['headOfficerAgreeCheckFlag'] = headOfficerAgreeCheckFlag
+        }
 
-['solutionName', 'solutionDate', 'letterNo', 'letterDate'].each { 
-  if(submission('Activity_shared-add-decision-include').formData.hasProp(it)){
-    cephData[it] = submission('Activity_shared-add-decision-include').formData.prop(it).stringValue() 
-  }
-}
+        ['solutionName', 'solutionDate', 'letterNo', 'letterDate'].each {
+        if(submission('Activity_shared-add-decision-include').formData.hasProp(it)){
+        cephData[it] = submission('Activity_shared-add-decision-include').formData.prop(it).stringValue()
+        }
+        }
 
-execution.removeVariable('payload')
-set_transient_variable('payload', S(cephData, 'application/json'))</bpmn:script>
+        execution.removeVariable('payload')
+        set_transient_variable('payload', S(cephData, 'application/json'))</bpmn:script>
     </bpmn:scriptTask>
     <bpmn:exclusiveGateway id="Gateway_0iwxwo7">
       <bpmn:incoming>Flow_1lshq15</bpmn:incoming>
@@ -554,44 +554,44 @@ set_transient_variable('payload', S(cephData, 'application/json'))</bpmn:script>
       <bpmn:incoming>Flow_1mwn1li</bpmn:incoming>
       <bpmn:outgoing>Flow_0b69ymi</bpmn:outgoing>
       <bpmn:script>def requestMap = [:]
-def factors = []
+        def factors = []
 
-def signedFormData = submission('Activity_citizen-shared-sign-app-include').formData
+        def signedFormData = submission('Activity_citizen-shared-sign-app-include').formData
 
-factorNames = ['FactorsPhys', 'laborfact', 'biofactors', 'factorPesticide', 'chemfactgost', 'chemfacthyge', 'chemfactobrv', 'chemfactodovilni']
-factorNames.each { factors.addAll(signedFormData.prop(it).elements().collect { it.prop('factorId').stringValue() }) }
+        factorNames = ['FactorsPhys', 'laborfact', 'biofactors', 'factorPesticide', 'chemfactgost', 'chemfacthyge', 'chemfactobrv', 'chemfactodovilni']
+        factorNames.each { factors.addAll(signedFormData.prop(it).elements().collect { it.prop('factorId').stringValue() }) }
 
-//files
-if (signedFormData.hasProp('zvtFile') &amp;&amp; !signedFormData.prop('zvtFile').elements().isEmpty()) {
-	requestMap['zvtFile'] = ["id": signedFormData.prop('zvtFile').elements().get(0).prop('id').value(), "checksum": signedFormData.prop('zvtFile').elements().get(0).prop('checksum').value()]
-}
-if (signedFormData.hasProp('zvtCertificateFile') &amp;&amp; !signedFormData.prop('zvtCertificateFile').elements().isEmpty()) {
-	requestMap['zvtCertificateFile'] = ["id": signedFormData.prop('zvtCertificateFile').elements().get(0).prop('id').value(), "checksum": signedFormData.prop('zvtCertificateFile').elements().get(0).prop('checksum').value()]
-}
-if (signedFormData.hasProp('reagentAvailabilityFile') &amp;&amp; !signedFormData.prop('reagentAvailabilityFile').elements().isEmpty()) {
-	requestMap['reagentFile'] = ["id": signedFormData.prop('reagentAvailabilityFile').elements().get(0).prop('id').value(), "checksum": signedFormData.prop('reagentAvailabilityFile').elements().get(0).prop('checksum').value()]
-}
-def fileNames = ['zvtFile', 'zvtCertificateFile', 'reagentAvailabilityFile']
+        //files
+        if (signedFormData.hasProp('zvtFile') &amp;&amp; !signedFormData.prop('zvtFile').elements().isEmpty()) {
+        requestMap['zvtFile'] = ["id": signedFormData.prop('zvtFile').elements().get(0).prop('id').value(), "checksum": signedFormData.prop('zvtFile').elements().get(0).prop('checksum').value()]
+        }
+        if (signedFormData.hasProp('zvtCertificateFile') &amp;&amp; !signedFormData.prop('zvtCertificateFile').elements().isEmpty()) {
+        requestMap['zvtCertificateFile'] = ["id": signedFormData.prop('zvtCertificateFile').elements().get(0).prop('id').value(), "checksum": signedFormData.prop('zvtCertificateFile').elements().get(0).prop('checksum').value()]
+        }
+        if (signedFormData.hasProp('reagentAvailabilityFile') &amp;&amp; !signedFormData.prop('reagentAvailabilityFile').elements().isEmpty()) {
+        requestMap['reagentFile'] = ["id": signedFormData.prop('reagentAvailabilityFile').elements().get(0).prop('id').value(), "checksum": signedFormData.prop('reagentAvailabilityFile').elements().get(0).prop('checksum').value()]
+        }
+        def fileNames = ['zvtFile', 'zvtCertificateFile', 'reagentAvailabilityFile']
 
-def unnecessaryFileds = ['accreditationFlag', 'errorCheckFlag', 'headOfficerAgreeCheckFlag', 'headOfficerCheckFlag', 'name', 
-'regComplianceFlag', 'solutionName', 'subjectCode']
+        def unnecessaryFileds = ['accreditationFlag', 'errorCheckFlag', 'headOfficerAgreeCheckFlag', 'headOfficerCheckFlag', 'name',
+        'regComplianceFlag', 'solutionName', 'subjectCode']
 
-signedFormData.fieldNames().findAll { fieldName -&gt; !unnecessaryFileds.contains(fieldName) &amp;&amp; !factorNames.contains(fieldName) &amp;&amp; 
-!fileNames.contains(fieldName) }.each { 
-requestMap[it] = signedFormData.prop(it).value() }
+        signedFormData.fieldNames().findAll { fieldName -&gt; !unnecessaryFileds.contains(fieldName) &amp;&amp; !factorNames.contains(fieldName) &amp;&amp;
+        !fileNames.contains(fieldName) }.each {
+        requestMap[it] = signedFormData.prop(it).value() }
 
-requestMap['factors'] = factors
-requestMap['applicationTypeId'] = applicationTypeResponse.responseBody.elements()[0].prop('applicationTypeId').stringValue()
-requestMap['laboratoryId'] = submission('start_event').formData.prop('laboratory').prop('laboratoryId').value()
-requestMap['solutionTypeId'] = solutionTypeId
+        requestMap['factors'] = factors
+        requestMap['applicationTypeId'] = applicationTypeResponse.responseBody.elements()[0].prop('applicationTypeId').stringValue()
+        requestMap['laboratoryId'] = submission('start_event').formData.prop('laboratory').prop('laboratoryId').value()
+        requestMap['solutionTypeId'] = solutionTypeId
 
-requestMap['registrationSource'] = submission('Activity_citizen-shared-add-application').formData.prop('registrationSource').value()
-requestMap['acceptedBy'] = submission('Activity_citizen-shared-add-application').formData.prop('acceptedBy').value()
-requestMap['createdDate'] = submission('Activity_citizen-shared-add-application').formData.prop('createdDate').value()
+        requestMap['registrationSource'] = submission('Activity_citizen-shared-add-application').formData.prop('registrationSource').value()
+        requestMap['acceptedBy'] = submission('Activity_citizen-shared-add-application').formData.prop('acceptedBy').value()
+        requestMap['createdDate'] = submission('Activity_citizen-shared-add-application').formData.prop('createdDate').value()
 
-var payload = S(requestMap, 'application/json')
-execution.removeVariable('payload')
-set_transient_variable('payload', payload)</bpmn:script>
+        var payload = S(requestMap, 'application/json')
+        execution.removeVariable('payload')
+        set_transient_variable('payload', payload)</bpmn:script>
     </bpmn:scriptTask>
     <bpmn:serviceTask id="Activity_1odu57w" name="Отримання унікального ідентификатору типу заяви з дата фабрики" camunda:modelerTemplate="dataFactoryConnectorSearchDelegate" camunda:delegateExpression="${dataFactoryConnectorSearchDelegate}">
       <bpmn:extensionElements>
@@ -647,57 +647,57 @@ set_transient_variable('payload', payload)</bpmn:script>
       <bpmn:incoming>Flow_1q14ckt</bpmn:incoming>
       <bpmn:outgoing>Flow_1png13n</bpmn:outgoing>
       <bpmn:script>def cephData = [:]
-def formData = submission('Activity_citizen-shared-officer-sign-app').formData
-['name', 'subjectCode', 'registrationNo', 'accreditationFlag', 'headOfficerCheckFlag', 'notes', 'regComplianceFlag', 'errorCheckFlag'].each {
-  if(formData.hasProp(it)) {
-    cephData[it] = formData.prop(it).value()
-  }
-}
-['FactorsPhys', 'laborfact', 'biofactors', 'factorPesticide', 'chemfactgost', 'chemfacthyge', 'chemfactobrv', 'chemfactodovilni'].each {
-  cephData[it] = formData.prop(it).elements().stream().map(elem -&gt; {
-    return ["factorId": elem.prop('factorId').value(), "name": elem.prop("name").value()]
-  }).collect()
-}
-['zvtFile', 'zvtCertificateFile', 'reagentAvailabilityFile'].each {
-	if (formData.hasProp(it) &amp;&amp; !formData.prop(it).elements().isEmpty()) {
-	  cephData[it] = formData.prop(it).elements().stream().map(elem -&gt; {
-		return ["id": elem.prop('id').value(), "checksum": elem.prop('checksum').value()]
-	  }).collect()
-	}
-}
+        def formData = submission('Activity_citizen-shared-officer-sign-app').formData
+        ['name', 'subjectCode', 'registrationNo', 'accreditationFlag', 'headOfficerCheckFlag', 'notes', 'regComplianceFlag', 'errorCheckFlag'].each {
+        if(formData.hasProp(it)) {
+        cephData[it] = formData.prop(it).value()
+        }
+        }
+        ['FactorsPhys', 'laborfact', 'biofactors', 'factorPesticide', 'chemfactgost', 'chemfacthyge', 'chemfactobrv', 'chemfactodovilni'].each {
+        cephData[it] = formData.prop(it).elements().stream().map(elem -&gt; {
+        return ["factorId": elem.prop('factorId').value(), "name": elem.prop("name").value()]
+        }).collect()
+        }
+        ['zvtFile', 'zvtCertificateFile', 'reagentAvailabilityFile'].each {
+        if (formData.hasProp(it) &amp;&amp; !formData.prop(it).elements().isEmpty()) {
+        cephData[it] = formData.prop(it).elements().stream().map(elem -&gt; {
+        return ["id": elem.prop('id').value(), "checksum": elem.prop('checksum').value()]
+        }).collect()
+        }
+        }
 
-def headOfficerCheckFlag = formData.prop('headOfficerCheckFlag').boolValue()
-if (headOfficerCheckFlag) {
-  def headOfficerAgreeCheckFlag = submission('Activity_citizen-shared-headofficer-check-complience')
-  .formData.prop('headOfficerAgreeCheckFlag').boolValue()
-  cephData['headOfficerAgreeCheckFlag'] = headOfficerAgreeCheckFlag
-}
+        def headOfficerCheckFlag = formData.prop('headOfficerCheckFlag').boolValue()
+        if (headOfficerCheckFlag) {
+        def headOfficerAgreeCheckFlag = submission('Activity_citizen-shared-headofficer-check-complience')
+        .formData.prop('headOfficerAgreeCheckFlag').boolValue()
+        cephData['headOfficerAgreeCheckFlag'] = headOfficerAgreeCheckFlag
+        }
 
-['solutionName', 'solutionDate', 'letterNo', 'letterDate'].each {
-  if (submission('Activity_shared-add-decision-deny').formData.hasProp(it)) {
-    cephData[it] = submission('Activity_shared-add-decision-deny').formData.prop(it).stringValue() 
-  }
-}
+        ['solutionName', 'solutionDate', 'letterNo', 'letterDate'].each {
+        if (submission('Activity_shared-add-decision-deny').formData.hasProp(it)) {
+        cephData[it] = submission('Activity_shared-add-decision-deny').formData.prop(it).stringValue()
+        }
+        }
 
 
-//refusal reasons
-['errorCheckFlag', 'regComplianceFlag', 'factorComplianceFlag', 'zvtComplianceFlag', 'staffComplianceFlag', 'reagentComplianceFlag', 
-'facilityComplianceFlag'].each { 
-  if(formData.hasProp(it)) {
-    cephData[it] = formData.prop(it).boolValue()
-  }
-}
+        //refusal reasons
+        ['errorCheckFlag', 'regComplianceFlag', 'factorComplianceFlag', 'zvtComplianceFlag', 'staffComplianceFlag', 'reagentComplianceFlag',
+        'facilityComplianceFlag'].each {
+        if(formData.hasProp(it)) {
+        cephData[it] = formData.prop(it).boolValue()
+        }
+        }
 
-['regRefusalReason', 'factorRefusalReason', 'zvtRefusalReason', 'staffRefusalReason', 'reagentRefusalReason', 'facilityRefusalReason'].each {
-	if (formData.hasProp(it)) {
-	  cephData[it] = formData.prop(it).elements().stream().map(elem -&gt; {
-	  return ["refusalReasonId": elem.prop("refusalReasonId").value(), "name": elem.prop("name").value()]
-	  }).collect()
-    }
-}
+        ['regRefusalReason', 'factorRefusalReason', 'zvtRefusalReason', 'staffRefusalReason', 'reagentRefusalReason', 'facilityRefusalReason'].each {
+        if (formData.hasProp(it)) {
+        cephData[it] = formData.prop(it).elements().stream().map(elem -&gt; {
+        return ["refusalReasonId": elem.prop("refusalReasonId").value(), "name": elem.prop("name").value()]
+        }).collect()
+        }
+        }
 
-execution.removeVariable('payload')
-set_transient_variable('payload', S(cephData, 'application/json'))</bpmn:script>
+        execution.removeVariable('payload')
+        set_transient_variable('payload', S(cephData, 'application/json'))</bpmn:script>
     </bpmn:scriptTask>
     <bpmn:exclusiveGateway id="Gateway_06g14p1">
       <bpmn:incoming>Flow_1png13n</bpmn:incoming>
@@ -736,58 +736,58 @@ set_transient_variable('payload', S(cephData, 'application/json'))</bpmn:script>
       <bpmn:incoming>Flow_13ikof6</bpmn:incoming>
       <bpmn:outgoing>Flow_0749kus</bpmn:outgoing>
       <bpmn:script>def requestMap = [:]
-def factors = []
+        def factors = []
 
-def signedFormData = submission('Activity_citizen-shared-sign-app-deny').formData
+        def signedFormData = submission('Activity_citizen-shared-sign-app-deny').formData
 
-factorNames = ['FactorsPhys', 'laborfact', 'biofactors', 'factorPesticide', 'chemfactgost', 'chemfacthyge', 'chemfactobrv', 'chemfactodovilni']
-factorNames.each { factors.addAll(signedFormData.prop(it).elements().collect { it.prop('factorId').stringValue() }) }
+        factorNames = ['FactorsPhys', 'laborfact', 'biofactors', 'factorPesticide', 'chemfactgost', 'chemfacthyge', 'chemfactobrv', 'chemfactodovilni']
+        factorNames.each { factors.addAll(signedFormData.prop(it).elements().collect { it.prop('factorId').stringValue() }) }
 
-//files
-if (signedFormData.hasProp('zvtFile') &amp;&amp; !signedFormData.prop('zvtFile').elements().isEmpty()) {
-	requestMap['zvtFile'] = ["id": signedFormData.prop('zvtFile').elements().get(0).prop('id').value(), "checksum": signedFormData.prop('zvtFile').elements().get(0).prop('checksum').value()]
-}
-if (signedFormData.hasProp('zvtCertificateFile') &amp;&amp; !signedFormData.prop('zvtCertificateFile').elements().isEmpty()) {
-	requestMap['zvtCertificateFile'] = ["id": signedFormData.prop('zvtCertificateFile').elements().get(0).prop('id').value(), "checksum": signedFormData.prop('zvtCertificateFile').elements().get(0).prop('checksum').value()]
-}
-if (signedFormData.hasProp('reagentAvailabilityFile') &amp;&amp; !signedFormData.prop('reagentAvailabilityFile').elements().isEmpty()) {
-	requestMap['reagentFile'] = ["id": signedFormData.prop('reagentAvailabilityFile').elements().get(0).prop('id').value(), "checksum": signedFormData.prop('reagentAvailabilityFile').elements().get(0).prop('checksum').value()]
-}
-def fileNames = ['zvtFile', 'zvtCertificateFile', 'reagentAvailabilityFile']
+        //files
+        if (signedFormData.hasProp('zvtFile') &amp;&amp; !signedFormData.prop('zvtFile').elements().isEmpty()) {
+        requestMap['zvtFile'] = ["id": signedFormData.prop('zvtFile').elements().get(0).prop('id').value(), "checksum": signedFormData.prop('zvtFile').elements().get(0).prop('checksum').value()]
+        }
+        if (signedFormData.hasProp('zvtCertificateFile') &amp;&amp; !signedFormData.prop('zvtCertificateFile').elements().isEmpty()) {
+        requestMap['zvtCertificateFile'] = ["id": signedFormData.prop('zvtCertificateFile').elements().get(0).prop('id').value(), "checksum": signedFormData.prop('zvtCertificateFile').elements().get(0).prop('checksum').value()]
+        }
+        if (signedFormData.hasProp('reagentAvailabilityFile') &amp;&amp; !signedFormData.prop('reagentAvailabilityFile').elements().isEmpty()) {
+        requestMap['reagentFile'] = ["id": signedFormData.prop('reagentAvailabilityFile').elements().get(0).prop('id').value(), "checksum": signedFormData.prop('reagentAvailabilityFile').elements().get(0).prop('checksum').value()]
+        }
+        def fileNames = ['zvtFile', 'zvtCertificateFile', 'reagentAvailabilityFile']
 
-//reasonIds
-def refusalReasons = []
-def reasonIds = ['regRefusalReason', 'factorRefusalReason', 'zvtRefusalReason', 'staffRefusalReason', 'reagentRefusalReason', 'facilityRefusalReason']
-reasonIds.each {
-  if (signedFormData.hasProp(it) &amp;&amp; signedFormData.prop(it).elements().size() &gt; 0) {
-      signedFormData.prop(it).elements().each { reason -&gt;
-      refusalReasons &lt;&lt; reason.prop("refusalReasonId").value()
-    }
-  }
-}
-requestMap['refusalReasons'] = refusalReasons
+        //reasonIds
+        def refusalReasons = []
+        def reasonIds = ['regRefusalReason', 'factorRefusalReason', 'zvtRefusalReason', 'staffRefusalReason', 'reagentRefusalReason', 'facilityRefusalReason']
+        reasonIds.each {
+        if (signedFormData.hasProp(it) &amp;&amp; signedFormData.prop(it).elements().size() &gt; 0) {
+        signedFormData.prop(it).elements().each { reason -&gt;
+        refusalReasons &lt;&lt; reason.prop("refusalReasonId").value()
+        }
+        }
+        }
+        requestMap['refusalReasons'] = refusalReasons
 
-def unnecessaryFileds = ['accreditationFlag', 'errorCheckFlag', 'headOfficerAgreeCheckFlag', 'headOfficerCheckFlag', 'name', 
-'regComplianceFlag', 'solutionName', 'subjectCode', 'factorComplianceFlag', 'zvtComplianceFlag', 'staffComplianceFlag', 'reagentComplianceFlag', 
-'facilityComplianceFlag']
+        def unnecessaryFileds = ['accreditationFlag', 'errorCheckFlag', 'headOfficerAgreeCheckFlag', 'headOfficerCheckFlag', 'name',
+        'regComplianceFlag', 'solutionName', 'subjectCode', 'factorComplianceFlag', 'zvtComplianceFlag', 'staffComplianceFlag', 'reagentComplianceFlag',
+        'facilityComplianceFlag']
 
-signedFormData.fieldNames().findAll { fieldName -&gt; !unnecessaryFileds.contains(fieldName) &amp;&amp; !factorNames.contains(fieldName) &amp;&amp; !fileNames.contains(fieldName) &amp;&amp; 
-!reasonIds.contains(fieldName) }.each { 
-requestMap[it] = signedFormData.prop(it).value() }
+        signedFormData.fieldNames().findAll { fieldName -&gt; !unnecessaryFileds.contains(fieldName) &amp;&amp; !factorNames.contains(fieldName) &amp;&amp; !fileNames.contains(fieldName) &amp;&amp;
+        !reasonIds.contains(fieldName) }.each {
+        requestMap[it] = signedFormData.prop(it).value() }
 
-requestMap['factors'] = factors
-requestMap['applicationTypeId'] = applicationTypeResponse.responseBody.elements()[0].prop('applicationTypeId').stringValue()
-requestMap['laboratoryId'] = submission('start_event').formData.prop('laboratory').prop('laboratoryId').value()
-requestMap['solutionTypeId'] = solutionTypeId
+        requestMap['factors'] = factors
+        requestMap['applicationTypeId'] = applicationTypeResponse.responseBody.elements()[0].prop('applicationTypeId').stringValue()
+        requestMap['laboratoryId'] = submission('start_event').formData.prop('laboratory').prop('laboratoryId').value()
+        requestMap['solutionTypeId'] = solutionTypeId
 
-requestMap['registrationSource'] = submission('Activity_citizen-shared-add-application').formData.prop('registrationSource').value()
-requestMap['acceptedBy'] = submission('Activity_citizen-shared-add-application').formData.prop('acceptedBy').value()
-requestMap['createdDate'] = submission('Activity_citizen-shared-add-application').formData.prop('createdDate').value()
+        requestMap['registrationSource'] = submission('Activity_citizen-shared-add-application').formData.prop('registrationSource').value()
+        requestMap['acceptedBy'] = submission('Activity_citizen-shared-add-application').formData.prop('acceptedBy').value()
+        requestMap['createdDate'] = submission('Activity_citizen-shared-add-application').formData.prop('createdDate').value()
 
-var payload = S(requestMap, 'application/json')
+        var payload = S(requestMap, 'application/json')
 
-execution.removeVariable('payload')
-set_transient_variable('payload', payload)</bpmn:script>
+        execution.removeVariable('payload')
+        set_transient_variable('payload', payload)</bpmn:script>
     </bpmn:scriptTask>
     <bpmn:callActivity id="Activity_0rl0sj1" name="Підписати дані системним ключем" calledElement="system-signature-bp">
       <bpmn:extensionElements>
@@ -857,9 +857,9 @@ set_transient_variable('payload', payload)</bpmn:script>
       <bpmn:incoming>Flow_0fxzetj</bpmn:incoming>
       <bpmn:outgoing>Flow_19oe4wj</bpmn:outgoing>
       <bpmn:script>import java.time.LocalDate
-import java.time.format.DateTimeFormatter
+        import java.time.format.DateTimeFormatter
 
-execution.setVariable('createdDate', LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd")))</bpmn:script>
+        execution.setVariable('createdDate', LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd")))</bpmn:script>
     </bpmn:scriptTask>
     <bpmn:startEvent id="start_event" name="Початок" camunda:formKey="citizen-shared-search-lab" camunda:initiator="initiator">
       <bpmn:outgoing>Flow_0237w77</bpmn:outgoing>
@@ -1095,23 +1095,23 @@ execution.setVariable('createdDate', LocalDate.now().format(DateTimeFormatter.of
     </bpmn:serviceTask>
     <bpmn:textAnnotation id="TextAnnotation_1qc2o8d">
       <bpmn:text>СК возвращает последюю заявку
-если если вернулся NULL или последняя заявка была на удаление - то формируется валидационная ошибка
- 
-если вернулась последняя заявка на первичное внесение двигаемся дальше по процессу процессу</bpmn:text>
+        если если вернулся NULL или последняя заявка была на удаление - то формируется валидационная ошибка
+         
+        если вернулась последняя заявка на первичное внесение двигаемся дальше по процессу процессу</bpmn:text>
     </bpmn:textAnnotation>
     <bpmn:textAnnotation id="TextAnnotation_0urqhlg">
       <bpmn:text>на этой форме Чиновник может, нажав чекбокс, отправить на рассмотрение руководителю,
 
-Чекбокс headOfficerAgreeCheckFlag - true - будет отправлено к руководителю,
+        Чекбокс headOfficerAgreeCheckFlag - true - будет отправлено к руководителю,
 
-Чекбокс headOfficerAgreeCheckFlag- false- переходим к проверке чекбокса по ошибкам - errorCheckFlag</bpmn:text>
+        Чекбокс headOfficerAgreeCheckFlag- false- переходим к проверке чекбокса по ошибкам - errorCheckFlag</bpmn:text>
     </bpmn:textAnnotation>
     <bpmn:textAnnotation id="TextAnnotation_0jtqp57">
       <bpmn:text>на этой форме Руководитель может, нажав чекбокс, согласовать заявку или отравить на доработку 
 
-Чекбокс headOfficerAgreeCheckFlag - true -  переходим к проверке чекбокса по ошибкам - errorCheckFlag
+        Чекбокс headOfficerAgreeCheckFlag - true -  переходим к проверке чекбокса по ошибкам - errorCheckFlag
 
-Чекбокс headOfficerAgreeCheckFlag- false- будет отправлено к чиновнику на доработку</bpmn:text>
+        Чекбокс headOfficerAgreeCheckFlag- false- будет отправлено к чиновнику на доработку</bpmn:text>
     </bpmn:textAnnotation>
     <bpmn:association id="Association_1vmwfar" sourceRef="Activity_1tpq36r" targetRef="TextAnnotation_1qc2o8d" />
     <bpmn:association id="Association_01ygldz" sourceRef="Gateway_17u3e5t" targetRef="TextAnnotation_1qc2o8d" />

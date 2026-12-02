@@ -16,7 +16,7 @@
 
 package com.epam.digital.data.platform.bpms.engine.config.businesskey;
 
-import com.google.common.collect.Lists;
+import java.util.ArrayList;
 import java.util.Objects;
 import org.camunda.bpm.engine.impl.bpmn.parser.BpmnParseListener;
 import org.camunda.bpm.engine.impl.cfg.AbstractProcessEnginePlugin;
@@ -41,7 +41,8 @@ public class BusinessKeyParseListenerPlugin extends AbstractProcessEnginePlugin 
 
   private void registerParseListener(ProcessEngineConfigurationImpl processEngineConfiguration,
       BpmnParseListener parseListener) {
-    final var customPreBPMNParseListeners = Lists.newArrayList(parseListener);
+    final var customPreBPMNParseListeners = new ArrayList<BpmnParseListener>();
+    customPreBPMNParseListeners.add(parseListener);
 
     if (Objects.nonNull(processEngineConfiguration.getCustomPreBPMNParseListeners())) {
       customPreBPMNParseListeners.addAll(

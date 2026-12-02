@@ -19,7 +19,6 @@ package com.epam.digital.data.platform.bpms.extension.it;
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
-import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
@@ -27,7 +26,6 @@ import static org.awaitility.Awaitility.await;
 import com.epam.digital.data.platform.bpms.extension.delegate.AsyncDataLoadDelegate;
 import com.epam.digital.data.platform.bpms.extension.it.config.DataLoadListener;
 import com.epam.digital.data.platform.dso.api.dto.SignResponseDto;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import java.util.concurrent.TimeUnit;
 import org.camunda.bpm.engine.test.Deployment;
 import org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests;
@@ -39,7 +37,7 @@ import org.springframework.kafka.test.EmbeddedKafkaBroker;
 import org.springframework.kafka.test.utils.ContainerTestUtils;
 
 
-public class AsyncDataLoadDelegateIT extends BaseIT {
+class AsyncDataLoadDelegateIT extends BaseIT {
 
   @Autowired
   private EmbeddedKafkaBroker embeddedKafkaBroker;
@@ -49,7 +47,7 @@ public class AsyncDataLoadDelegateIT extends BaseIT {
   private DataLoadListener listener;
 
   @BeforeEach
-  public void setUp() {
+  void setUp() {
     kafkaListenerEndpointRegistry.getListenerContainers().forEach(container ->
         ContainerTestUtils.waitForAssignment(container,
             embeddedKafkaBroker.getPartitionsPerTopic()));
@@ -57,11 +55,11 @@ public class AsyncDataLoadDelegateIT extends BaseIT {
 
   @Test
   @Deployment(resources = {"bpmn/delegate/testAsyncDataLoadDelegate.bpmn"})
-  public void shouldSendMessageToKafka() throws JsonProcessingException {
+  void shouldSendMessageToKafka() {
     var response = SignResponseDto.builder().signature("test").build();
     var expectedPayload = "{\"file\":{\"checksum\":\"test-checksum\",\"id\":\"file-id\"},\"derivedFile\":{\"checksum\":\"derived-checksum\",\"id\":\"derived-file-id\"}}";
 
-    digitalSignatureMockServer.addStubMapping(
+    digitalSignatureMockServer.
         stubFor(post(urlPathEqualTo("/api/eseal/sign"))
             .withHeader("Content-Type", equalTo("application/json"))
             .withHeader("X-Access-Token", equalTo("token"))
@@ -69,7 +67,7 @@ public class AsyncDataLoadDelegateIT extends BaseIT {
                 "{\"data\":\"{\\\"file\\\":{\\\"checksum\\\":\\\"test-checksum\\\",\\\"id\\\":\\\"file-id\\\"},\\\"derivedFile\\\":{\\\"checksum\\\":\\\"derived-checksum\\\",\\\"id\\\":\\\"derived-file-id\\\"}}\"}"))
             .willReturn(
                 aResponse().withHeader("Content-Type", "application/json").withStatus(200)
-                    .withBody(objectMapper.writeValueAsString(response)))));
+                    .withBody(objectMapper.writeValueAsString(response))));
 
     var processInstance = runtimeService
         .startProcessInstanceByKey("testAsyncDataLoadDelegate_key");

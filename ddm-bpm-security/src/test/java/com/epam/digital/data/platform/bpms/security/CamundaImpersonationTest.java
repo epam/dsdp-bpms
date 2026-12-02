@@ -29,7 +29,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
-public class CamundaImpersonationTest {
+class CamundaImpersonationTest {
 
   @Mock
   private ProcessEngine processEngine;
@@ -37,7 +37,7 @@ public class CamundaImpersonationTest {
   private IdentityService identityService;
 
   @Test
-  public void testImpersonation() {
+  void testImpersonation() {
     var impersonator = new Authentication("impersonator", null);
     var impersonatee = new Authentication("impersonatee", null);
     when(processEngine.getIdentityService()).thenReturn(identityService);

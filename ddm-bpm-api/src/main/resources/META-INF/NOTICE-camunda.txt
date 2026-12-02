@@ -1,0 +1,9 @@
+The Camunda-derived transport classes in com.epam.digital.data.platform.bpms.api.dto
+are adapted from Camunda Platform's REST transport models, distributed under
+Apache License 2.0.
+Copyright Camunda Services GmbH and/or licensed to Camunda Services GmbH.
+
+Modifications: engine conversion constructors, factories, validation and execution
+methods were removed; response property setters and a transport-only form
+reference were added. Classes were relocated from org.camunda.bpm.engine.rest.dto
+and its subpackages to the shared API package. JSON properties are retained.

@@ -16,27 +16,28 @@
 
 package com.epam.digital.data.platform.bpm.it.bpmn;
 
-import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
-
+import com.epam.digital.data.platform.bpm.it.BaseBpmnIT;
 import com.epam.digital.data.platform.bpm.it.builder.StubData;
 import com.epam.digital.data.platform.bpm.it.dto.AssertWaitingActivityDto;
 import com.epam.digital.data.platform.bpm.it.dto.CompleteActivityDto;
 import com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil;
-import java.io.IOException;
-import java.util.Map;
 import org.assertj.core.api.Assertions;
 import org.camunda.bpm.engine.test.Deployment;
 import org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 
-public class CreateAppExcludeBpmnIT extends BaseBpmnIT {
+import java.util.Map;
+
+import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
+
+class CreateAppExcludeBpmnIT extends BaseBpmnIT {
 
   private static final String PROCESS_DEFINITION_KEY = "create-app-exclude";
 
   @Test
   @Deployment(resources = {"bpmn/create-app-exclude.bpmn", "bpmn/system-signature-bp.bpmn"})
-  public void testHappyPath() throws IOException {
+  void testHappyPath() {
     var laboratoryId = "d2943186-0f1f-4a77-9de9-a5a59c07db02";
 
     stubDataFactoryRequest(StubData.builder()
@@ -91,12 +92,6 @@ public class CreateAppExcludeBpmnIT extends BaseBpmnIT {
         .resource("registration")
         .requestBody("/json/create-app-exclude/data-factory/addRegistrationBody.json")
         .response("{}")
-        .build());
-    stubDigitalSignatureRequest(StubData.builder()
-        .httpMethod(HttpMethod.POST)
-        .headers(Map.of("X-Access-Token", testUserToken))
-        .requestBody("/json/create-app-exclude/dso/digitalSignatureRequestBody.json")
-        .response("{\"signature\": \"test\"}")
         .build());
 
     var startFormData = deserializeFormData(
@@ -201,14 +196,11 @@ public class CreateAppExcludeBpmnIT extends BaseBpmnIT {
             "addDecisionExcludeFormActivity", "addLetterDataFormForExclusionActivity",
             "signAppExcludeFormActivity")
         .isEnded();
-
-    assertSystemSignature(processInstanceId, "system_signature_ceph_key",
-        "/json/create-app-exclude/dso/digitalSignatureCephContent.json");
   }
 
   @Test
   @Deployment(resources = {"bpmn/create-app-exclude.bpmn", "bpmn/system-signature-bp.bpmn"})
-  public void testPathWithMistakes() throws IOException {
+  void testPathWithMistakes() {
     var laboratoryId = "d2943186-0f1f-4a77-9de9-a5a59c07db02";
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
@@ -262,12 +254,6 @@ public class CreateAppExcludeBpmnIT extends BaseBpmnIT {
         .resource("registration")
         .requestBody("/json/create-app-exclude/data-factory/addRegistrationNoConsiderBody.json")
         .response("{}")
-        .build());
-    stubDigitalSignatureRequest(StubData.builder()
-        .httpMethod(HttpMethod.POST)
-        .headers(Map.of("X-Access-Token", testUserToken))
-        .requestBody("/json/create-app-exclude/dso/digitalSignatureNoConsiderRequestBody.json")
-        .response("{\"signature\": \"test\"}")
         .build());
 
     var startFormData = deserializeFormData(
@@ -373,14 +359,11 @@ public class CreateAppExcludeBpmnIT extends BaseBpmnIT {
             "addDecisionDenyFormActivity", "addLetterDataFormForDenyActivity",
             "signAppDenyFormActivity")
         .isEnded();
-
-    assertSystemSignature(processInstanceId, "system_signature_ceph_key",
-        "/json/create-app-exclude/dso/digitalSignatureNoConsiderCephContent.json");
   }
 
   @Test
   @Deployment(resources = "bpmn/create-app-exclude.bpmn")
-  public void testValidationError() throws IOException {
+  void testValidationError() {
     var laboratoryId = "d2943186-0f1f-4a77-9de9-a5a59c07db02";
 
     stubDataFactoryRequest(StubData.builder()
@@ -414,7 +397,7 @@ public class CreateAppExcludeBpmnIT extends BaseBpmnIT {
 
     var errors = resultMap.get("details").get("errors");
     Assertions.assertThat(errors).hasSize(1);
-    Assertions.assertThat(errors.get(0)).contains(Map.entry("field", "laboratory"),
+    Assertions.assertThat(errors.getFirst()).contains(Map.entry("field", "laboratory"),
         Map.entry("message", "Заява на видалення вже створена"),
         Map.entry("value", laboratoryId));
   }

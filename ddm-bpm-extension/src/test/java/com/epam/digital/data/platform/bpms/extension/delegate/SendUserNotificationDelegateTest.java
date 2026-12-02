@@ -27,7 +27,9 @@ import static org.mockito.Mockito.when;
 import com.epam.digital.data.platform.bpms.extension.delegate.notification.SendUserNotificationDelegate;
 import com.epam.digital.data.platform.dataaccessor.named.NamedVariableAccessor;
 import com.epam.digital.data.platform.dataaccessor.named.NamedVariableReadAccessor;
+import com.epam.digital.data.platform.notification.dto.NotificationCategory;
 import com.epam.digital.data.platform.notification.dto.NotificationContextDto;
+import com.epam.digital.data.platform.notification.dto.NotificationStatus;
 import com.epam.digital.data.platform.notification.dto.Recipient;
 import com.epam.digital.data.platform.notification.dto.Recipient.RecipientRealm;
 import com.epam.digital.data.platform.notification.dto.UserNotificationDto;
@@ -35,6 +37,7 @@ import com.epam.digital.data.platform.notification.dto.UserNotificationMessageDt
 import com.epam.digital.data.platform.starter.notifications.facade.UserNotificationFacade;
 import java.util.List;
 import java.util.Map;
+
 import org.camunda.bpm.engine.impl.persistence.entity.ExecutionEntity;
 import org.camunda.bpm.engine.impl.persistence.entity.ProcessDefinitionEntity;
 import org.camunda.spin.json.SpinJsonNode;
@@ -82,6 +85,18 @@ class SendUserNotificationDelegateTest {
   private NamedVariableAccessor<String> languageVariableAccessor;
   @Mock
   private NamedVariableReadAccessor<String> languageVariableReadAccessor;
+  @Mock
+  private NamedVariableAccessor<String> categoryVariableAccessor;
+  @Mock
+  private NamedVariableReadAccessor<String> categoryVariableReadAccessor;
+  @Mock
+  private NamedVariableAccessor<String> statusVariableAccessor;
+  @Mock
+  private NamedVariableReadAccessor<String> statusVariableReadAccessor;
+  @Mock
+  private NamedVariableAccessor<Map<String, Object>> dataVariableAccessor;
+  @Mock
+  private NamedVariableReadAccessor<Map<String, Object>> dataVariableReadAccessor;
 
   @Mock
   private UserNotificationFacade notificationFacade;
@@ -103,6 +118,12 @@ class SendUserNotificationDelegateTest {
         realmVariableAccessor);
     ReflectionTestUtils.setField(sendUserNotificationDelegate, "notificationLanguageVariable",
         languageVariableAccessor);
+    ReflectionTestUtils.setField(sendUserNotificationDelegate, "notificationCategoryVariable",
+        categoryVariableAccessor);
+    ReflectionTestUtils.setField(sendUserNotificationDelegate, "notificationStatusVariable",
+        statusVariableAccessor);
+    ReflectionTestUtils.setField(sendUserNotificationDelegate, "notificationDataVariable",
+        dataVariableAccessor);
 
     lenient()
         .when(recipientVariableAccessor.from(execution))
@@ -118,6 +139,15 @@ class SendUserNotificationDelegateTest {
     lenient()
         .when(languageVariableAccessor.from(execution))
         .thenReturn(languageVariableReadAccessor);
+    lenient()
+        .when(categoryVariableAccessor.from(execution))
+        .thenReturn(categoryVariableReadAccessor);
+    lenient()
+        .when(statusVariableAccessor.from(execution))
+        .thenReturn(statusVariableReadAccessor);
+    lenient()
+        .when(dataVariableAccessor.from(execution))
+        .thenReturn(dataVariableReadAccessor);
   }
 
   @Test
@@ -128,6 +158,8 @@ class SendUserNotificationDelegateTest {
     when(templateModelVariableReadAccessor.get()).thenReturn(
         SpinJsonNode.S("{\"key\": \"value\"}"));
     when(languageVariableReadAccessor.get()).thenReturn("fr");
+    when(categoryVariableReadAccessor.get()).thenReturn("SERVICE");
+    when(statusVariableReadAccessor.get()).thenReturn("PENDING");
 
     when(execution.getProcessDefinition()).thenReturn(processDefinitionEntity);
     when(processDefinitionEntity.getKey()).thenReturn("add-lab");
@@ -136,6 +168,7 @@ class SendUserNotificationDelegateTest {
     when(execution.getProcessInstanceId()).thenReturn("e2503352-bcb2-11ec-b217-0a580a831054");
     when(execution.getProcessDefinitionId()).thenReturn("add-lab:5:ac2dfa60-bbe2-11ec-8421-0a58");
     when(realmVariableReadAccessor.get()).thenReturn("citizen");
+    when(dataVariableReadAccessor.getLocal()).thenReturn(Map.of("data", "value"));
 
     sendUserNotificationDelegate.execute(execution);
 
@@ -158,6 +191,9 @@ class SendUserNotificationDelegateTest {
             .templateName("template")
             .title("subject")
             .language("fr")
+            .category(NotificationCategory.SERVICE)
+            .status(NotificationStatus.PENDING)
+            .data(Map.of("data", "value"))
             .build())
         .build();
 
@@ -172,6 +208,8 @@ class SendUserNotificationDelegateTest {
     when(templateModelVariableReadAccessor.get()).thenReturn(
         SpinJsonNode.S("{\"key\": \"value\"}"));
     when(languageVariableReadAccessor.get()).thenReturn("fr");
+    when(categoryVariableReadAccessor.get()).thenReturn("SERVICE");
+    when(statusVariableReadAccessor.get()).thenReturn("PENDING");
 
     when(execution.getProcessDefinition()).thenReturn(processDefinitionEntity);
     when(processDefinitionEntity.getKey()).thenReturn("add-lab");
@@ -202,6 +240,9 @@ class SendUserNotificationDelegateTest {
             .templateName("template")
             .title("subject")
             .language("fr")
+            .category(NotificationCategory.SERVICE)
+            .status(NotificationStatus.PENDING)
+            .data(null)
             .build())
         .build();
 

@@ -33,6 +33,6 @@ class CamundaVariableElIT extends BaseIT {
     assertFalse(processInstance.isEnded());
     var tasks = taskService.createTaskQuery().processInstanceId(processInstance.getId()).list();
     assertThat(tasks).hasSize(1);
-    assertThat(tasks.get(0).getTaskDefinitionKey()).isEqualTo("Activity_0hdcjra");
+    assertThat(tasks.getFirst().getTaskDefinitionKey()).isEqualTo("Activity_0hdcjra");
   }
 }

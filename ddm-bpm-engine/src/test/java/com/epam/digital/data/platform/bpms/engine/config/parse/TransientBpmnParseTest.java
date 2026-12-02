@@ -3,6 +3,7 @@ package com.epam.digital.data.platform.bpms.engine.config.parse;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -10,7 +11,11 @@ import static org.mockito.Mockito.when;
 import java.util.Collections;
 import java.util.List;
 
+import com.epam.digital.data.platform.bpms.engine.config.rabbitmq.ExternalTaskRabbitProperties;
+import com.epam.digital.data.platform.bpms.engine.rabbitmq.ExternalTaskRabbitPublisher;
+import com.epam.digital.data.platform.bpms.engine.rabbitmq.RabbitMqExternalTaskActivityBehavior;
 import org.camunda.bpm.engine.impl.bpmn.parser.BpmnParser;
+import org.camunda.bpm.engine.impl.core.model.Properties;
 import org.camunda.bpm.engine.impl.core.variable.mapping.InputParameter;
 import org.camunda.bpm.engine.impl.core.variable.mapping.IoMapping;
 import org.camunda.bpm.engine.impl.core.variable.mapping.value.ParameterValueProvider;
@@ -88,7 +93,7 @@ class TransientBpmnParseTest {
 
     var capturedList = captor.getValue();
     assertThat(capturedList).hasSize(1);
-    assertThat(capturedList.get(0)).isInstanceOf(TransientInputParameter.class);
+    assertThat(capturedList.getFirst()).isInstanceOf(TransientInputParameter.class);
   }
 
   @Test
@@ -122,5 +127,26 @@ class TransientBpmnParseTest {
     transientBpmnParse.validateAndSetHTTL(processElement, processDefinition, false);
 
     verify(processDefinition).setHistoryTimeToLive(180);
+  }
+
+  @Test
+  void parseExternalServiceTask_noBehaviourCreated() {
+    when(activity.getProperties()).thenReturn(mock(Properties.class));
+
+    transientBpmnParse.parseExternalServiceTask(activity, taskElement, taskElement);
+
+    verify(activity, never()).setActivityBehavior(any(RabbitMqExternalTaskActivityBehavior.class));
+  }
+
+  @Test
+  void parseExternalServiceTask_behaviourCreated() {
+    when(activity.getProperties()).thenReturn(mock(Properties.class));
+
+    transientBpmnParse = new TransientBpmnParse(bpmnParser,
+        mock(ExternalTaskRabbitPublisher.class), mock(ExternalTaskRabbitProperties.class));
+
+    transientBpmnParse.parseExternalServiceTask(activity, taskElement, taskElement);
+
+    verify(activity).setActivityBehavior(any(RabbitMqExternalTaskActivityBehavior.class));
   }
 }

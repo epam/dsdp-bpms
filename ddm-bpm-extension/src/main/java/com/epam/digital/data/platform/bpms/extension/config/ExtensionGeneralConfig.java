@@ -21,28 +21,28 @@ import com.epam.digital.data.platform.datafactory.factory.client.DataFactoryFeig
 import com.epam.digital.data.platform.datafactory.factory.client.PlatformGatewayFeignClient;
 import com.epam.digital.data.platform.datafactory.settings.client.UserSettingsFeignClient;
 import com.epam.digital.data.platform.dso.client.config.DigitalOpsFeignConfig;
+import com.epam.digital.data.platform.integration.idm.service.IdmService;
+import com.epam.digital.data.platform.storage.form.impl.FormDataKeyProviderImpl;
 import com.epam.digital.data.platform.storage.form.service.FormDataKeyProvider;
-import com.epam.digital.data.platform.storage.form.service.FormDataKeyProviderImpl;
 import lombok.val;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.apache.hc.client5.http.impl.io.BasicHttpClientConnectionManager;
-import org.apache.hc.client5.http.socket.ConnectionSocketFactory;
-import org.apache.hc.client5.http.socket.PlainConnectionSocketFactory;
+import org.apache.hc.client5.http.ssl.ClientTlsStrategyBuilder;
 import org.apache.hc.client5.http.ssl.NoopHostnameVerifier;
-import org.apache.hc.client5.http.ssl.SSLConnectionSocketFactory;
+import org.apache.hc.client5.http.ssl.TlsSocketStrategy;
 import org.apache.hc.client5.http.ssl.TrustAllStrategy;
 import org.apache.hc.core5.http.URIScheme;
-import org.apache.hc.core5.http.config.Registry;
 import org.apache.hc.core5.http.config.RegistryBuilder;
 import org.apache.hc.core5.ssl.SSLContexts;
 import org.camunda.connect.httpclient.soap.SoapHttpConnector;
 import org.camunda.connect.httpclient.soap.impl.SoapHttpConnectorImpl;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.boot.web.client.RestTemplateBuilder;
+import org.springframework.boot.restclient.RestTemplateBuilder;
 import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -61,10 +61,10 @@ import java.util.Map;
  */
 @Configuration
 @EnableFeignClients(clients = {
-    ExcerptFeignClient.class, 
+    ExcerptFeignClient.class,
     UserSettingsFeignClient.class,
     PlatformGatewayFeignClient.class
-    }
+}
 )
 public class ExtensionGeneralConfig {
 
@@ -86,7 +86,8 @@ public class ExtensionGeneralConfig {
 
   @Bean
   @ConditionalOnMissingBean(RestTemplate.class)
-  public RestTemplate restTemplate(RestTemplateBuilder builder,
+  public RestTemplate restTemplate(
+      RestTemplateBuilder builder,
       @Value("${spring.rest-template.ssl-checking-enabled:true}") String sslCheckingEnabled,
       LogbookClientHttpRequestInterceptor interceptor) throws GeneralSecurityException {
     RestTemplate result;
@@ -94,10 +95,17 @@ public class ExtensionGeneralConfig {
       result = builder.additionalInterceptors(interceptor).build();
     } else {
       val sslContext = SSLContexts.custom().loadTrustMaterial(TrustAllStrategy.INSTANCE).build();
-      val csf = new SSLConnectionSocketFactory(sslContext, NoopHostnameVerifier.INSTANCE);
+      val tslStrategy = ClientTlsStrategyBuilder.create()
+          .setSslContext(sslContext)
+          .setHostnameVerifier(NoopHostnameVerifier.INSTANCE)
+          .buildClassic();
 
       val connectionManager =
-          new BasicHttpClientConnectionManager(createSocketFactoryRegistry(csf));
+          BasicHttpClientConnectionManager.create(
+              RegistryBuilder.<TlsSocketStrategy>create()
+                  .register(URIScheme.HTTPS.id, tslStrategy)
+                  .build()
+          );
 
       val httpClient = HttpClients.custom().setConnectionManager(connectionManager).build();
 
@@ -107,14 +115,6 @@ public class ExtensionGeneralConfig {
           builder.requestFactory(() -> requestFactory).additionalInterceptors(interceptor).build();
     }
     return result;
-  }
-
-  private static Registry<ConnectionSocketFactory> createSocketFactoryRegistry(
-      SSLConnectionSocketFactory csf) {
-    return RegistryBuilder.<ConnectionSocketFactory>create()
-                             .register(URIScheme.HTTPS.id, csf)
-                             .register(URIScheme.HTTP.id, PlainConnectionSocketFactory.getSocketFactory())
-                             .build();
   }
 
   @Bean
@@ -134,7 +134,8 @@ public class ExtensionGeneralConfig {
   }
 
   @Bean
-  public HeaderBuilderFactory headerBuilderFactory() {
-    return new HeaderBuilderFactory();
+  public HeaderBuilderFactory headerBuilderFactory(
+      @Qualifier("systemUserKeycloakClientService") IdmService idmService) {
+    return new HeaderBuilderFactory(idmService);
   }
 }

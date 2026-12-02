@@ -15,6 +15,8 @@ Business-process-management-service provides a set of components that extend Cam
 * [ddm-bpm-engine](ddm-bpm-engine) - extending business-processes parsing and processing.
 * [ddm-bpm-extension](ddm-bpm-extension) - custom business-process extensions that implemented as
   ExecutionDelegates.
+* [ddm-bpm-juel-function](ddm-bpm-juel-function) - custom JUEL functions available in BPMN
+  expressions and conditions.
 * [ddm-bpm-history-event-handler](ddm-bpm-history-event-handler) - sending Camunda history events to
   external database.
 * [ddm-bpm-integration-tests](ddm-bpm-integration-tests) - integration testing of whole application.
@@ -35,7 +37,7 @@ instruction only for usage for local development.
 
 #### Prerequisites
 
-1. Installed [Java OpenJDK 17](https://openjdk.org/install/), [Maven](https://maven.apache.org/)
+1. Installed [Java OpenJDK 21](https://openjdk.org/install/), [Maven](https://maven.apache.org/)
    and [Docker](https://www.docker.com/) or [Minikube](https://minikube.sigs.k8s.io/docs/start/).
 2. Maven is configured to use Nexus repository with all needed dependencies.
 
@@ -45,8 +47,6 @@ instruction only for usage for local development.
   here [application-local.yml](ddm-bpm/src/main/resources/application-local.yml).
 * Any jvm attributes can be added to JAVA_OPTS environment variable in
   business-process-management-service in [docker-compose.yml](docker-compose.yml).
-* In case if you don't need any service-mock or redis just set ```deploy.replicas: 0``` for this
-  service in [docker-compose.yml](docker-compose.yml).
 * Wiremock stubs can be added in [docker-local](docker-local) folder with mounting
   in [docker-compose.yml](docker-compose.yml).
   E.g. [digital-signature-ops-mock](docker-local/digital-signature-ops-mock).
@@ -65,7 +65,7 @@ instruction only for usage for local development.
     ```
 2. Copy the application jar file to root project directory
     ```shell
-    mkdir -p target && cp ddm-bpm/target/ddm-bpm-0.1.0-SNAPSHOT.jar target/
+    mkdir -p target && cp ddm-bpm/target/ddm-bpm-1.0.0-SNAPSHOT.jar target/
     ```
 3. Create registry-network. All services in compose file are in this network. If you needed to use
    real service instead of a mock add it to this network instead:
@@ -91,15 +91,15 @@ instruction only for usage for local development.
 
 #### Prerequisites
 
-1. Installed [Java OpenJDK 17](https://openjdk.org/install/), [Maven](https://maven.apache.org/)
+1. Installed [Java OpenJDK 21](https://openjdk.org/install/), [Maven](https://maven.apache.org/)
    and [Minikube](https://minikube.sigs.k8s.io/docs/).
 2. Maven is configured to use Nexus repository with all needed dependencies.
 3. On the running minikube cluster installed:
    1. [Kafka](#kafka-installation)
-   2. [Redis](#redis-installation)
-   3. [Keycloak](#keycloak-installation)
-   4. [Postgres](#postgres-installation)
-   5. [Istio](#istio-installation)
+   2. [Keycloak](#keycloak-installation)
+   3. [Postgres](#postgres-installation)
+   4. [Istio](#istio-installation)
+   5. [RabbitMQ](#rabbitmq-installation) (optional — required only when `rabbitmq.enabled: true`)
    6. [Stubs](#stub-installation)
 
 ##### Kafka installation
@@ -125,25 +125,6 @@ instruction only for usage for local development.
       kubectl -n kafka port-forward svc/kafka-ui 8083:80
       ```
    3. Go to [Kafka-UI](http://localhost:8083)
-
-##### Redis installation
-
-1. Deploy redis-operator:
-   ```shell
-   helm repo add redis-operator https://spotahome.github.io/redis-operator
-   helm repo update
-   helm install my-redis-operator redis-operator/redis-operator --version 3.2.9
-   ```
-   For more info see [GitHub project](https://github.com/spotahome/redis-operator).
-2. Deploy redis-sentinel
-   ```shell
-   kubectl apply -f ./minikube-local/redis.yml
-   ```
-3. After redis-sentinel installing you can access redis GUI by:
-   ```shell
-    kubectl port-forward service/redis-commander 8081:8081
-   ```
-   And go to [RedisCommander-UI](http://localhost:8081)
 
 ##### Keycloak installation
 1. Install keycloak operator and keycloak
@@ -181,6 +162,51 @@ instruction only for usage for local development.
    helm install istio-base istio/base -n istio-system --set defaultRevision=default --create-namespace
    ```
    For more info see [Istio Install with Helm](https://istio.io/latest/docs/setup/install/helm/).
+
+##### RabbitMQ installation
+
+RabbitMQ is optional. Install it when you need the external-task notification feature
+(`rabbitmq.enabled: true` in `minikube-local/values.yaml`).
+
+The [RabbitMQ Cluster Operator](https://www.rabbitmq.com/kubernetes/operator/install-operator)
+is used — it is the official operator from the RabbitMQ team, requires no external Helm registry,
+and uses the free official `rabbitmq` Docker Hub image.
+No certificate generation is needed for local dev (`rabbitmq.ssl.enabled: false`).
+
+1. Pull the required images inside Minikube (only needed once):
+   ```shell
+   minikube ssh -- docker pull ghcr.io/rabbitmq/cluster-operator:2.21.0
+   minikube ssh -- docker pull rabbitmq:4-management
+   ```
+2. Install the RabbitMQ Cluster Operator into the cluster:
+   ```shell
+   kubectl apply -f "https://github.com/rabbitmq/cluster-operator/releases/latest/download/cluster-operator.yml"
+   kubectl wait --for=condition=available deployment/rabbitmq-cluster-operator \
+     -n rabbitmq-system --timeout=120s
+   ```
+3. Deploy the RabbitMQ cluster:
+   ```shell
+   kubectl apply -f ./minikube-local/rabbitmq.yml
+   kubectl wait --for=condition=ready pod -l app.kubernetes.io/name=rabbitmq --timeout=180s
+   ```
+4. Create the `rabbitmq-bpms-secret` from the operator-generated credentials:
+   ```shell
+   kubectl create secret generic rabbitmq-bpms-secret \
+     --from-literal=address="rabbitmq.default.svc.cluster.local" \
+     --from-literal=port="5672" \
+     --from-literal=username="$(kubectl get secret rabbitmq-default-user -o jsonpath='{.data.username}' | base64 -d)" \
+     --from-literal=password="$(kubectl get secret rabbitmq-default-user -o jsonpath='{.data.password}' | base64 -d)"
+   ```
+5. Optional: access the management UI:
+   ```shell
+   kubectl port-forward svc/rabbitmq 15672:15672
+   ```
+   Go to [http://localhost:15672](http://localhost:15672).
+   Retrieve credentials: `kubectl get secret rabbitmq-default-user -o jsonpath='{.data.username}' | base64 -d`
+
+> **TLS for non-local environments:** set `rabbitmq.ssl.enabled: true` in your values and
+> populate `cacert`, `cert`, and `key` fields in `rabbitmq-bpms-secret` with PEM content.
+> Also change `port` to `5671` and configure the `RabbitmqCluster` CR with a TLS secret.
 
 ##### Stub installation
 1. Install stub secrets and configmaps that are required for deployment:
@@ -243,6 +269,7 @@ instruction only for usage for local development.
 
 ### Usage
 
+### Usage
 1. Generate JWT token for the service (e.g. [here](https://jwt.io/)). The token **must** have
    _preferred_username_ claim. And use it in ```Authorize```
    in [Swagger](http://localhost:8080/openapi).
@@ -254,29 +281,17 @@ instruction only for usage for local development.
    see your process in the list of processes.
 3. Start business-process using _POST /process-definition/key/{key}/start_ where ```key``` is
    business-process-definition key defined in bpmn file. If your business-process requires
-   start-form then it's needed to add required document to Redis first:
-   1. On docker-compose go to http://localhost:8081/ and login username - root, password qwerty. On
-      Minikube go to redis-commander service ```minikube service redis-commander --url```.
-   2. Select local($host:$port:) and press ```Add New Key...```
-   3. Set any ```Key```, choose type ```Hash```. In field ```Field``` set ```data```. And
-      in ```Value``` set needed json object.
-   4. Used ```Key``` is needed to pass as variable with name ```start_form_ceph_key``` in starting
-      business-process request body.
-4. Mock every request that will be needed for business-process using Wiremock UIby
+   a start-form, provide the form data through the application external context and reference it
+   via the ```start_form_ceph_key``` variable in the starting business-process request body.
+4. Mock every request that will be needed for business-process using Wiremock UI by
    path ```__admin/webapp/mappings```.
 5. Complete business-process tasks using _POST /extended/task/{id}/complete_ where ```id``` is a
    task id which can be retrieved by selecting task list (_/extended/task_ or
    _/extended/task/lightweight_).
-   Every task will require to add corresponding document to Redis first:
-   1. On docker-compose go to http://localhost:8081/ and login username - root, password qwerty. On
-      Minikube go to redis-commander service ```minikube service redis-commander --url```.
-   2. Select local($host:$port:) and press ```Add New Key...```
-   3. In ```Key``` field set
-      value ```bpm-form-submissions:process/{processInstanceId}/task/{taskDefinitionKey}```
-      where ```processInstanceId``` is an id of current process-instance
-      and ```taskDefinitionKey``` is key of the task defined in bpmn file.
-   4. Choose type ```Hash```. In field ```Field``` set ```data```. And
-      in ```Value``` set needed json object.
+   The corresponding task-form data is read from the application external context using the key
+   ```bpm-form-submissions:process/{processInstanceId}/task/{taskDefinitionKey}```
+   where ```processInstanceId``` is the id of the current process-instance
+   and ```taskDefinitionKey``` is the key of the task defined in the bpmn file.
 
 ### Testing
 
@@ -288,8 +303,6 @@ instruction only for usage for local development.
     ```shell
     mvn verify
     ```
-3. On Mac it can ask for accepting incoming network connections to _redis-server_ app.
-   Click ```Accept```.
 
 ## License
 

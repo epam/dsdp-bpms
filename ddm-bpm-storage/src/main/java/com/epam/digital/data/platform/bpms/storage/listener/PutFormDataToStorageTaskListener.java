@@ -18,20 +18,23 @@ package com.epam.digital.data.platform.bpms.storage.listener;
 
 import com.epam.digital.data.platform.dataaccessor.annotation.SystemVariable;
 import com.epam.digital.data.platform.dataaccessor.named.NamedVariableAccessor;
-import com.epam.digital.data.platform.storage.form.model.ApplicationStepInfo;
-import com.epam.digital.data.platform.storage.form.service.ApplicationContextService;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.epam.digital.data.platform.model.ApplicationStepInfo;
+import com.epam.digital.data.platform.storage.context.service.ApplicationContextService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.camunda.bpm.engine.delegate.DelegateTask;
 import org.camunda.bpm.engine.delegate.TaskListener;
+import org.camunda.bpm.engine.impl.cfg.TransactionState;
+import org.camunda.bpm.engine.impl.context.Context;
 import org.camunda.bpm.engine.impl.persistence.entity.ExecutionEntity;
 import org.camunda.bpm.model.bpmn.instance.camunda.CamundaProperties;
 import org.camunda.spin.json.SpinJsonNode;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * The class represents an implementation of {@link TaskListener} listener that is used to save
@@ -51,14 +54,19 @@ public class PutFormDataToStorageTaskListener implements TaskListener {
 
   @SystemVariable(name = "userTaskInputFormDataPrepopulate", isTransient = true)
   private NamedVariableAccessor<SpinJsonNode> userTaskInputFormDataPrepopulateVariable;
+  @SystemVariable(name = "_meta_pollInitialDelay")
+  private NamedVariableAccessor<Object> pollInitialDelayVariable;
+  @SystemVariable(name = "_meta_pollMaxDelay")
+  private NamedVariableAccessor<Object> pollMaxDelayVariable;
 
   @Override
   public void notify(DelegateTask delegateTask) {
+    var execution = (ExecutionEntity) delegateTask.getExecution();
     var formDataPrepopulate =
-        userTaskInputFormDataPrepopulateVariable.from(delegateTask.getExecution()).getOptional();
+        userTaskInputFormDataPrepopulateVariable.from(execution).getOptional();
 
     var taskDefinitionKey = delegateTask.getTaskDefinitionKey();
-    var processInstanceId = ((ExecutionEntity) delegateTask.getExecution()).getRootProcessInstanceId();
+    var processInstanceId = execution.getRootProcessInstanceId();
 
     var taskId = delegateTask.getId();
     var stepType = getStepType(delegateTask);
@@ -76,7 +84,52 @@ public class PutFormDataToStorageTaskListener implements TaskListener {
             Application-id - {}""",
         taskDefinitionKey, delegateTask.getProcessDefinitionId(), processInstanceId);
 
-    applicationContextService.steps().put(processInstanceId, taskDefinitionKey, step);
+    Context.getCommandContext()
+        .getTransactionContext()
+        .addTransactionListener(TransactionState.COMMITTED, commandContext ->
+            applicationContextService.steps().put(processInstanceId, taskDefinitionKey, step));
+
+    // reset the transient variables as nontransient. Its required to remove variable before setting because resetting
+    // will fail if the variable type (transient/nontransietn) is changing
+    resetVariableAsNonTransientLong(pollInitialDelayVariable, execution);
+    resetVariableAsNonTransientLong(pollMaxDelayVariable, execution);
+  }
+
+  /**
+   * Reset the transient Object variable as nonTransient Long variable.
+   * It is required to remove variable before setting because resetting will fail if the variable type
+   * is changing from transient to nontransient and otherwise.
+   *
+   * @param variableAccessor the variable accessor to reset the variable
+   * @param execution        an execution on which is required to reset the variables
+   */
+  private void resetVariableAsNonTransientLong(NamedVariableAccessor<Object> variableAccessor,
+                                               ExecutionEntity execution) {
+    variableAccessor.from(execution).getOptional()
+        .flatMap(this::mapToLong)
+        .ifPresent(variable -> {
+          variableAccessor.on(execution).remove();
+          variableAccessor.on(execution).set(variable);
+        });
+  }
+
+  /**
+   * Converts object value to long if possible
+   *
+   * @param value value to be converted to Long
+   * @return Optional Long value
+   */
+  private Optional<Long> mapToLong(Object value) {
+    if (value instanceof Number number) {
+      return Optional.of(number.longValue());
+    } else {
+      var stringValue = value.toString();
+      try {
+        return Optional.of(Long.parseLong(stringValue));
+      } catch (NumberFormatException e) {
+        return Optional.empty();
+      }
+    }
   }
 
   private Map<String, Object> getExistingFormData(

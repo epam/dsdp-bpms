@@ -17,14 +17,7 @@
 
 package com.epam.digital.data.platform.bpms.rest.service.repository;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
-
 import com.epam.digital.data.platform.bpms.rest.dto.PaginationQueryDto;
-import java.util.List;
-import java.util.stream.Collectors;
 import org.camunda.bpm.engine.ProcessEngine;
 import org.camunda.bpm.engine.RuntimeService;
 import org.camunda.bpm.engine.impl.persistence.entity.ExecutionEntity;
@@ -36,6 +29,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class ProcessInstanceRuntimeServiceTest {
@@ -129,7 +129,7 @@ class ProcessInstanceRuntimeServiceTest {
     var subInstances = service.getCallActivityProcessInstances(rootProcessInstanceId);
     var ids = subInstances.stream()
         .map(ProcessInstance::getId)
-        .collect(Collectors.toList());
+        .toList();
     assertThat(subInstances).hasSize(3);
     assertThat(ids).contains(subEntityFistLevelId, subEntityFistLevel2Id, subEntitySecondLevelId);
   }

@@ -1,3 +1,5 @@
 registry-rest-api:
   url: http://localhost:8877/mock-server
 
+CSRF_SECRET: test-secret
+

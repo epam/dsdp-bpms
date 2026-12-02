@@ -1,2 +1,3 @@
 bpms:
   url: http://localhost:8090
+CSRF_SECRET: test-secret

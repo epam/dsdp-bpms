@@ -18,12 +18,14 @@ package com.epam.digital.data.platform.bpms.spi.api.connector.header.builder;
 
 import com.epam.digital.data.platform.bpms.api.dto.enums.PlatformHttpHeader;
 import com.epam.digital.data.platform.dataaccessor.named.NamedVariableAccessor;
+import com.epam.digital.data.platform.integration.idm.service.IdmService;
 import io.micrometer.common.util.StringUtils;
 import lombok.RequiredArgsConstructor;
 import org.camunda.bpm.engine.context.DelegateExecutionContext;
 import org.camunda.bpm.engine.impl.persistence.entity.ExecutionEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.UUID;
 
@@ -40,6 +42,7 @@ public class HeaderBuilder {
   private final NamedVariableAccessor<String> xDigitalSignatureCephKeyVariable;
   private final NamedVariableAccessor<String> xDigitalSignatureDerivedCephKeyVariable;
   private final String springAppName;
+  private final IdmService idmService;
 
   private final HttpHeaders httpHeadersList = new HttpHeaders();
 
@@ -76,9 +79,14 @@ public class HeaderBuilder {
   }
 
   public HeaderBuilder accessTokenHeader() {
-    var execution = DelegateExecutionContext.getCurrentDelegationExecution();
-    xAccessTokenVariable.from(execution).getOptional().ifPresent(xAccessToken ->
-        httpHeadersList.add(PlatformHttpHeader.X_ACCESS_TOKEN.getName(), xAccessToken));
+    var authentication = SecurityContextHolder.getContext().getAuthentication();
+    if (authentication == null) {
+      httpHeadersList.add(PlatformHttpHeader.X_ACCESS_TOKEN.getName(), idmService.getClientAccessToken());
+      return this;
+    }
+
+    var token = (String) authentication.getCredentials();
+    httpHeadersList.add(PlatformHttpHeader.X_ACCESS_TOKEN.getName(), token);
     return this;
   }
 

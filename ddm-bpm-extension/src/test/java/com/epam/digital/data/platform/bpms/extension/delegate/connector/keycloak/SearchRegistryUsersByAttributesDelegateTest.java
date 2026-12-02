@@ -177,7 +177,7 @@ class SearchRegistryUsersByAttributesDelegateTest {
   @Test
   @SneakyThrows
   void testOfficerRequestWithNullOfficerIdmService() {
-    delegate.setOfficerIdmService(null);
+    ReflectionTestUtils.setField(delegate, "officerIdmService", null);
     Mockito.doReturn("officer").when(realmVariableReadAccessor).getOrThrow();
 
     Assertions.assertThatThrownBy(() -> delegate.execute(delegateExecution))

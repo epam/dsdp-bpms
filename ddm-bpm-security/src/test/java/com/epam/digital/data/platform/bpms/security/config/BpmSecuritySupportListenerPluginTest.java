@@ -16,11 +16,6 @@
 
 package com.epam.digital.data.platform.bpms.security.config;
 
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
-import com.google.common.collect.Lists;
-import java.util.List;
 import org.camunda.bpm.engine.impl.bpmn.parser.BpmnParseListener;
 import org.camunda.bpm.engine.impl.cfg.ProcessEngineConfigurationImpl;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,8 +24,14 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 @ExtendWith(MockitoExtension.class)
-public class BpmSecuritySupportListenerPluginTest {
+class BpmSecuritySupportListenerPluginTest {
 
   @Mock
   private ProcessEngineConfigurationImpl processEngineConfiguration;
@@ -40,18 +41,18 @@ public class BpmSecuritySupportListenerPluginTest {
   private BpmSecuritySupportListenerPlugin bpmSecuritySupportListenerPlugin;
 
   @BeforeEach
-  public void init() {
+  void init() {
     bpmSecuritySupportListenerPlugin = new BpmSecuritySupportListenerPlugin(
         bpmSecuritySupportListener);
   }
 
   @Test
-  public void testPreInit() {
+  void testPreInit() {
     when(processEngineConfiguration.getCustomPreBPMNParseListeners()).thenReturn(null);
 
     bpmSecuritySupportListenerPlugin.preInit(processEngineConfiguration);
 
-    List<BpmnParseListener> listeners = Lists.newArrayList();
+    List<BpmnParseListener> listeners = new ArrayList<>();
     listeners.add(bpmSecuritySupportListener);
     verify(processEngineConfiguration).setCustomPreBPMNParseListeners(listeners);
   }

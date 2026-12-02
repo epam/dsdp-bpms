@@ -18,7 +18,7 @@ package com.epam.digital.data.platform.dataaccessor.named;
 
 import com.epam.digital.data.platform.dataaccessor.utils.TestVariableScope;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.NonNull;
+import org.jspecify.annotations.NonNull;
 
 /**
  * Test implementation of {@link NamedVariableAccessorFactory} over test variable scope.

@@ -2,6 +2,9 @@ camunda:
   bpm:
     database-history-level: NONE
 
+digital-signature-service:
+  url: http://localhost:8082
+
 data-platform:
   kafka:
     bootstrap: ${spring.embedded.kafka.brokers}
@@ -33,3 +36,15 @@ data-platform:
       initial-interval: 1500
       max-elapsed-time: 6000
       multiplier: 2
+audit:
+  kafka:
+    bootstrap: ${spring.embedded.kafka.brokers}
+    topic: audit-events
+    schema-registry:
+      url: http://localhost:8081
+      ssl:
+        enabled: false
+    ssl:
+      enabled: false
+
+CSRF_SECRET: test-secret

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" id="Definitions_0n63aab" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.8.0">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" id="Definitions_0n63aab" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.33.1">
   <bpmn:collaboration id="Collaboration_0no0s7q">
     <bpmn:participant id="Participant_0pzrw9t" name="Створення лабораторії" processRef="citizen-add-lab" />
   </bpmn:collaboration>
@@ -99,7 +99,7 @@
       <bpmn:outgoing>Flow_07iwhy0</bpmn:outgoing>
       <bpmn:script>def cephData = [:]
 
-        cephData['edrpou'] = initiator().edrpou
+        cephData['edrpou'] = '01010101'
 
         execution.removeVariable('payload')
         set_transient_variable('payload', S(cephData, 'application/json'))</bpmn:script>
@@ -111,7 +111,7 @@
           <camunda:inputParameter name="searchConditions">
             <camunda:map>
               <camunda:entry key="subjectType">${completer('signLabCitizenActivity').subjectType}</camunda:entry>
-              <camunda:entry key="subjectCode">${completer('signLabCitizenActivity').edrpou}</camunda:entry>
+              <camunda:entry key="subjectCode">01010101</camunda:entry>
             </camunda:map>
           </camunda:inputParameter>
           <camunda:inputParameter name="x_access_token">${completer('signLabCitizenActivity').accessToken}</camunda:inputParameter>
@@ -347,7 +347,7 @@
         &lt;SOAP-ENV:Body&gt;
         &lt;ns2:SearchSubjects xmlns:ns2="http://nais.gov.ua/api/sevdeir/EDR"
         xmlns:ns3="http://x-road.eu/xsd/xroad.xsd" xmlns:ns4="http://x-road.eu/xsd/identifiers"&gt;
-        &lt;ns2:code&gt;${initiator().edrpou}&lt;/ns2:code&gt;
+        &lt;ns2:code&gt;01010101&lt;/ns2:code&gt;
         &lt;/ns2:SearchSubjects&gt;
         &lt;/SOAP-ENV:Body&gt;
         &lt;/SOAP-ENV:Envelope&gt;
@@ -411,9 +411,6 @@
     <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_0no0s7q">
       <bpmndi:BPMNShape id="Participant_0pzrw9t_di" bpmnElement="Participant_0pzrw9t" isHorizontal="true">
         <dc:Bounds x="160" y="80" width="3540" height="890" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="TextAnnotation_13kwco7_di" bpmnElement="TextAnnotation_13kwco7" bioc:stroke="rgb(30, 136, 229)" bioc:fill="rgb(187, 222, 251)">
-        <dc:Bounds x="3260" y="260" width="340" height="41" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Gateway_1om31b8_di" bpmnElement="Gateway_1om31b8" isMarkerVisible="true">
         <dc:Bounds x="895" y="415" width="50" height="50" />
@@ -541,10 +538,9 @@
         <dc:Bounds x="390" y="400" width="100" height="80" />
         <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNEdge id="Association_1a6ugii_di" bpmnElement="Association_1a6ugii">
-        <di:waypoint x="3282" y="400" />
-        <di:waypoint x="3335" y="301" />
-      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="TextAnnotation_13kwco7_di" bpmnElement="TextAnnotation_13kwco7" bioc:stroke="rgb(30, 136, 229)" bioc:fill="rgb(187, 222, 251)">
+        <dc:Bounds x="3260" y="260" width="340" height="41" />
+      </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Event_0w9fx8f_di" bpmnElement="Event_0w9fx8f">
         <dc:Bounds x="3242" y="382" width="36" height="36" />
       </bpmndi:BPMNShape>
@@ -695,6 +691,10 @@
       <bpmndi:BPMNEdge id="Flow_0qzqsbp_di" bpmnElement="Flow_0qzqsbp">
         <di:waypoint x="490" y="440" />
         <di:waypoint x="570" y="440" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_1a6ugii_di" bpmnElement="Association_1a6ugii">
+        <di:waypoint x="3282" y="400" />
+        <di:waypoint x="3335" y="301" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="DataOutputAssociation_1qzh82z_di" bpmnElement="DataOutputAssociation_1qzh82z">
         <di:waypoint x="1410" y="480" />

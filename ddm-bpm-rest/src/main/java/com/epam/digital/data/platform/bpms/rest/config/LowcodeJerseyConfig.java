@@ -18,7 +18,6 @@ package com.epam.digital.data.platform.bpms.rest.config;
 
 import com.epam.digital.data.platform.bpms.rest.controller.ExtendedAuthorizationController;
 import com.epam.digital.data.platform.bpms.rest.controller.ProcessDefinitionController;
-import com.epam.digital.data.platform.bpms.rest.controller.ProcessInstanceController;
 import com.epam.digital.data.platform.bpms.rest.controller.TaskController;
 import com.epam.digital.data.platform.bpms.rest.exception.binder.CamundaRestExceptionMapperBinder;
 import com.epam.digital.data.platform.bpms.rest.exception.mapper.CamundaForbiddenOperationExceptionMapper;
@@ -29,8 +28,6 @@ import com.epam.digital.data.platform.bpms.rest.exception.mapper.KeycloakExcepti
 import com.epam.digital.data.platform.bpms.rest.exception.mapper.TaskAlreadyInCompletionExceptionMapper;
 import com.epam.digital.data.platform.bpms.rest.exception.mapper.UnauthorizedExceptionMapper;
 import com.epam.digital.data.platform.bpms.rest.exception.mapper.UserDataValidationExceptionMapper;
-import org.camunda.bpm.engine.rest.impl.CamundaRestResources;
-import org.camunda.bpm.engine.rest.mapper.JacksonConfigurator;
 import org.camunda.bpm.spring.boot.starter.rest.CamundaJerseyResourceConfig;
 import org.springframework.stereotype.Component;
 
@@ -42,15 +39,8 @@ import org.springframework.stereotype.Component;
 public class LowcodeJerseyConfig extends CamundaJerseyResourceConfig {
 
   @Override
-  public void afterPropertiesSet() throws Exception {
-    CamundaRestResources.getConfigurationClasses().remove(JacksonConfigurator.class);
-    super.afterPropertiesSet();
-  }
-
-  @Override
   protected void registerAdditionalResources() {
     register(TaskController.class);
-    register(ProcessInstanceController.class);
     register(ProcessDefinitionController.class);
     register(ExtendedAuthorizationController.class);
 

@@ -19,39 +19,37 @@ package com.epam.digital.data.platform.bpms.extension.listener.kafka;
 import com.epam.digital.data.platform.bpms.extension.delegate.AsyncDataLoadDelegate;
 import com.epam.digital.data.platform.bpms.extension.delegate.dto.AsyncDataLoadResponse;
 import com.epam.digital.data.platform.bpms.extension.delegate.dto.Result;
-import com.epam.digital.data.platform.starter.kafka.config.properties.KafkaProperties;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.base.CaseFormat;
+import lombok.RequiredArgsConstructor;
 import org.camunda.bpm.engine.RuntimeService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.messaging.MessageHeaders;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Kafka listener that receives messages from the Data Factory and notifies the business process
  * about the completion of data load.
  */
 @Component
+@RequiredArgsConstructor
 @ConditionalOnProperty(prefix = "data-platform", name = {
     "kafka.consumer.enabled"}, havingValue = "true")
 @ConditionalOnBean(AsyncDataLoadDelegate.class)
 public class AsyncDataLoadResponseKafkaListener {
 
   private static final String ACTION = "__data-load-csv__";
-  @Autowired
-  private RuntimeService runtimeService;
-  @Autowired
-  private KafkaProperties kafkaProperties;
-  @Autowired
-  private ObjectMapper mapper;
+
+  private final RuntimeService runtimeService;
+  private final ObjectMapper mapper;
 
   @KafkaListener(topics = "#{kafkaProperties.topics.get('data-load-csv-topic-outbound')}",
-      groupId = "#{kafkaProperties.consumer.groupId}")
+      groupId = "#{kafkaProperties.consumer.groupId}",
+      containerFactory = "concurrentKafkaListenerContainerFactory")
   public void processAsyncMessages(
       @Payload String message,
       MessageHeaders headers) {
@@ -74,7 +72,7 @@ public class AsyncDataLoadResponseKafkaListener {
   private AsyncDataLoadResponse readKafkaResponse(String payload) {
     try {
       return mapper.readValue(payload, AsyncDataLoadResponse.class);
-    } catch (JsonProcessingException e) {
+    } catch (JacksonException e) {
       throw new IllegalArgumentException("Unable to read value from Kafka", e);
     }
   }

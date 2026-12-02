@@ -16,12 +16,13 @@
 
 package com.epam.digital.data.platform.dataaccessor.completer;
 
-import org.springframework.lang.NonNull;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Class that is used for <i>completer</i> variables write only accessing
  */
+@NullMarked
 public interface CompleterVariablesWriteAccessor {
 
   /**
@@ -30,7 +31,7 @@ public interface CompleterVariablesWriteAccessor {
    * @param taskDefinitionKey task definition key of the completed task
    * @param completerName     name of the user that completed the task
    */
-  void setTaskCompleter(@NonNull String taskDefinitionKey, @Nullable String completerName);
+  void setTaskCompleter(String taskDefinitionKey, @Nullable String completerName);
 
   /**
    * Set task completer token to a transient process variable
@@ -38,5 +39,5 @@ public interface CompleterVariablesWriteAccessor {
    * @param taskDefinitionKey task definition key of the completed task
    * @param completerToken    token of the user that completed the task
    */
-  void setTaskCompleterToken(@NonNull String taskDefinitionKey, @Nullable String completerToken);
+  void setTaskCompleterToken(String taskDefinitionKey, @Nullable String completerToken);
 }

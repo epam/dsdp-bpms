@@ -33,12 +33,12 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
 import org.springframework.beans.factory.support.RootBeanDefinition;
-import org.springframework.boot.autoconfigure.orm.jpa.JpaBaseConfiguration;
 import lombok.val;
+import org.springframework.boot.jpa.autoconfigure.JpaBaseConfiguration;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
-public class GeneralConfigTest {
+class GeneralConfigTest {
 
   @Mock
   private DataSource dataSourceMock;

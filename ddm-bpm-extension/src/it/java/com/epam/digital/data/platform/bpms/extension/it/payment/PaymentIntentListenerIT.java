@@ -16,7 +16,20 @@
 
 package com.epam.digital.data.platform.bpms.extension.it.payment;
 
-import com.epam.digital.data.platform.storage.form.model.ApplicationStepInfo;
+import com.epam.digital.data.platform.bpms.extension.exception.PaymentNotCompletedException;
+import com.epam.digital.data.platform.bpms.extension.it.BaseIT;
+import com.epam.digital.data.platform.model.ApplicationStepInfo;
+import com.github.tomakehurst.wiremock.WireMockServer;
+import com.stripe.Stripe;
+import org.assertj.core.api.Assertions;
+import org.camunda.bpm.engine.test.Deployment;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+
+import java.util.Map;
+
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
@@ -24,19 +37,6 @@ import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assertThat;
 import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.complete;
 import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.task;
-
-import com.epam.digital.data.platform.bpms.extension.exception.PaymentNotCompletedException;
-import com.epam.digital.data.platform.bpms.extension.it.BaseIT;
-import com.github.tomakehurst.wiremock.WireMockServer;
-import com.stripe.Stripe;
-import java.util.Map;
-import org.assertj.core.api.Assertions;
-import org.camunda.bpm.engine.test.Deployment;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 
 class PaymentIntentListenerIT extends BaseIT {
 

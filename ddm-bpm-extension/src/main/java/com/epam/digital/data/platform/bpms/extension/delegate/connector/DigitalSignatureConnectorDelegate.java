@@ -17,6 +17,8 @@
 package com.epam.digital.data.platform.bpms.extension.delegate.connector;
 
 import java.util.Objects;
+
+import com.epam.digital.data.platform.dso.client.DigitalSealClient;
 import org.camunda.bpm.engine.delegate.DelegateExecution;
 import org.camunda.spin.Spin;
 import org.camunda.spin.json.SpinJsonNode;
@@ -27,8 +29,6 @@ import com.epam.digital.data.platform.bpms.spi.api.delegate.BaseJavaDelegate;
 import com.epam.digital.data.platform.dataaccessor.annotation.SystemVariable;
 import com.epam.digital.data.platform.dataaccessor.named.NamedVariableAccessor;
 import com.epam.digital.data.platform.dso.api.dto.SignRequestDto;
-import com.epam.digital.data.platform.dso.client.DigitalSealRestClient;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -41,7 +41,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 @Component(DigitalSignatureConnectorDelegate.DELEGATE_NAME)
 @Deprecated(forRemoval = true)
-@ConditionalOnBean(DigitalSealRestClient.class)
+@ConditionalOnBean(DigitalSealClient.class)
 public class DigitalSignatureConnectorDelegate extends BaseJavaDelegate {
 
   public static final String DELEGATE_NAME = "digitalSignatureConnectorDelegate";
@@ -53,11 +53,11 @@ public class DigitalSignatureConnectorDelegate extends BaseJavaDelegate {
   @SystemVariable(name = "payload", isTransient = true)
   protected NamedVariableAccessor<SpinJsonNode> payloadVariable;
 
-  private final DigitalSealRestClient digitalSealRestClient;
+  private final DigitalSealClient digitalSealClient;
   private final HeaderBuilderFactory headerBuilderFactory;
 
   @Override
-  public void executeInternal(DelegateExecution execution) throws JsonProcessingException {
+  public void executeInternal(DelegateExecution execution) {
     dsoResponseVariable.on(execution).set(Spin.JSON("{}"));
 
     var payload = payloadVariable.from(execution).get();
@@ -73,8 +73,9 @@ public class DigitalSignatureConnectorDelegate extends BaseJavaDelegate {
     var headers = headerBuilderFactory.builder()
         .contentTypeJson()
         .accessTokenHeader()
-        .build();
-    var response = digitalSealRestClient.sign(reqBody, headers);
+        .build()
+        .toSingleValueMap();
+    var response = digitalSealClient.sign(reqBody, headers);
     log.debug("Got digital signature");
 
     dsoResponseVariable.on(execution).set(Spin.JSON(response));

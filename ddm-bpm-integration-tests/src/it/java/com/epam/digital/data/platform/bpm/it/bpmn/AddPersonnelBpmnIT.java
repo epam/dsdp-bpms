@@ -16,27 +16,28 @@
 
 package com.epam.digital.data.platform.bpm.it.bpmn;
 
-import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
-import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assertThat;
-
+import com.epam.digital.data.platform.bpm.it.BaseBpmnIT;
 import com.epam.digital.data.platform.bpm.it.builder.StubData;
 import com.epam.digital.data.platform.bpm.it.dto.AssertWaitingActivityDto;
 import com.epam.digital.data.platform.bpm.it.dto.CompleteActivityDto;
 import com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil;
 import com.epam.digital.data.platform.dataaccessor.sysvar.ProcessCompletionResultVariable;
-import java.io.IOException;
-import java.util.Map;
 import org.camunda.bpm.engine.test.Deployment;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 
-public class AddPersonnelBpmnIT extends BaseBpmnIT {
+import java.util.Map;
+
+import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
+import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assertThat;
+
+class AddPersonnelBpmnIT extends BaseBpmnIT {
 
   private static final String PROCESS_DEFINITION_KEY = "add-personnel";
 
   @Test
   @Deployment(resources = {"bpmn/add-personnel.bpmn"})
-  public void test() throws IOException {
+  void test() {
     var labId = "bb652d3f-a36f-465a-b7ba-232a5a1680c5";
 
     stubDataFactoryRequest(StubData.builder()
@@ -46,12 +47,6 @@ public class AddPersonnelBpmnIT extends BaseBpmnIT {
         .resourceId(labId)
         .response("/json/add-personnel/data-factory/findLaboratoryResponse.json")
         .build());
-    stubDigitalSignatureRequest(StubData.builder()
-        .httpMethod(HttpMethod.POST)
-        .headers(Map.of("X-Access-Token", testUserToken))
-        .requestBody("/json/add-personnel/dso/systemSignatureRequest.json")
-        .response("{\"signature\": \"test\"}")
-        .build());
 
     var startFormData = deserializeFormData("/json/add-personnel/form-data/start_event.json");
     var processInstanceId = startProcessInstanceWithStartFormAndGetId(PROCESS_DEFINITION_KEY,
@@ -60,8 +55,7 @@ public class AddPersonnelBpmnIT extends BaseBpmnIT {
 
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
-        .headers(Map.of("X-Access-Token", testUserToken, "X-Digital-Signature",
-            formDataKeyProvider.generateKey("signPersonnelFormActivity", processInstanceId)))
+        .headers(Map.of("X-Access-Token", testUserToken))
         .resource("staff")
         .requestBody("/json/add-personnel/data-factory/createStaffRequest.json")
         .response("{}")
@@ -107,8 +101,6 @@ public class AddPersonnelBpmnIT extends BaseBpmnIT {
     addExpectedVariable(ProcessCompletionResultVariable.SYS_VAR_PROCESS_COMPLETION_RESULT,
         "Дані про кадровий склад внесені");
 
-    assertSystemSignatureBathCreationForOneOperation(processInstanceId,
-        "/json/add-personnel/dso/systemSignatureCephContent.json");
     assertThat(processInstance).isEnded();
     assertThat(processInstance).variables().containsAllEntriesOf(expectedVariablesMap);
   }

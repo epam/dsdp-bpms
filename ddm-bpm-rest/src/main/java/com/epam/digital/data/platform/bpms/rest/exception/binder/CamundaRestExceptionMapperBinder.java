@@ -19,7 +19,7 @@ package com.epam.digital.data.platform.bpms.rest.exception.binder;
 import com.epam.digital.data.platform.bpms.rest.exception.mapper.CamundaRestExceptionMapper;
 import jakarta.inject.Singleton;
 import org.camunda.bpm.engine.rest.exception.RestExceptionHandler;
-import org.glassfish.jersey.internal.inject.AbstractBinder;
+import org.glassfish.hk2.utilities.binding.AbstractBinder;
 
 /**
  * JAX-RS binder that forces to use custom {@link RestExceptionHandler} instead standard Camunda

@@ -16,18 +16,18 @@
 
 package com.epam.digital.data.platform.bpm.it.bpmn;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
+import com.epam.digital.data.platform.bpm.it.BaseBpmnIT;
 import org.assertj.core.api.Assertions;
 import org.camunda.bpm.engine.history.HistoricProcessInstance;
 import org.camunda.bpm.engine.test.Deployment;
 import org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests;
 import org.junit.jupiter.api.Test;
 
-public class SubProcessByErrorBpmnIT extends BaseBpmnIT {
+class SubProcessByErrorBpmnIT extends BaseBpmnIT {
 
   @Test
   @Deployment(resources = "bpmn/sub-process-by-error.bpmn")
-  public void testCatchError() throws JsonProcessingException {
+  void testCatchError() {
     var subProcessByCatchErrorProcessInstanceId = startProcessInstance(
         "start_sub_process_by_catch_error", testUserToken);
 
@@ -56,7 +56,7 @@ public class SubProcessByErrorBpmnIT extends BaseBpmnIT {
 
   @Test
   @Deployment(resources = "bpmn/sub-process-by-error.bpmn")
-  public void testThrowError() throws JsonProcessingException {
+  void testThrowError() {
     var subProcessByThrowErrorProcessInstanceId = startProcessInstance(
         "start_sub_process_by_throw_error", testUserToken);
 

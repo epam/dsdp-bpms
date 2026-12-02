@@ -26,3 +26,8 @@ registry-regulation:
         description: 'Task dispatcher role'
   citizen:
     roles: [ ]
+
+CSRF_SECRET: test-secret
+
+logging:
+  config: classpath:log4j2-local-console.xml

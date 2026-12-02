@@ -18,7 +18,7 @@ package com.epam.digital.data.platform.dataaccessor.named;
 
 import com.epam.digital.data.platform.dataaccessor.utils.TestVariableScope;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Test implementation of {@link NamedVariableWriteAccessor} over test variable scope.
@@ -35,31 +35,31 @@ class TestNamedVariableWriteAccessor<T> implements NamedVariableWriteAccessor<T>
   @Override
   public void set(@Nullable T value) {
     if (isTransient) {
-      testVariableScope.getTransientVariables().put(name, value);
+      testVariableScope.transientVariables().put(name, value);
     } else {
-      testVariableScope.getGlobalVariables().put(name, value);
+      testVariableScope.globalVariables().put(name, value);
     }
   }
 
   @Override
   public void setLocal(@Nullable T value) {
     if (isTransient) {
-      testVariableScope.getTransientVariables().put(name, value);
+      testVariableScope.transientVariables().put(name, value);
     } else {
-      testVariableScope.getLocalVariables().put(name, value);
+      testVariableScope.localVariables().put(name, value);
     }
   }
 
   @Override
   public void remove() {
-    testVariableScope.getGlobalVariables().remove(name);
-    testVariableScope.getLocalVariables().remove(name);
-    testVariableScope.getTransientVariables().remove(name);
+    testVariableScope.globalVariables().remove(name);
+    testVariableScope.localVariables().remove(name);
+    testVariableScope.transientVariables().remove(name);
   }
 
   @Override
   public void removeLocal() {
-    testVariableScope.getLocalVariables().remove(name);
-    testVariableScope.getTransientVariables().remove(name);
+    testVariableScope.localVariables().remove(name);
+    testVariableScope.transientVariables().remove(name);
   }
 }

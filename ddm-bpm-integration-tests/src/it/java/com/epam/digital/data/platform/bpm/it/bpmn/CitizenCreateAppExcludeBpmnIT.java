@@ -16,26 +16,27 @@
 
 package com.epam.digital.data.platform.bpm.it.bpmn;
 
-import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
-import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assertThat;
-
+import com.epam.digital.data.platform.bpm.it.BaseBpmnIT;
 import com.epam.digital.data.platform.bpm.it.builder.StubData;
 import com.epam.digital.data.platform.bpm.it.dto.AssertWaitingActivityDto;
 import com.epam.digital.data.platform.bpm.it.dto.CompleteActivityDto;
 import com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil;
 import com.epam.digital.data.platform.bpm.it.util.TestUtils;
 import com.epam.digital.data.platform.dataaccessor.sysvar.ProcessCompletionResultVariable;
-import java.io.IOException;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
 import org.assertj.core.api.Assertions;
 import org.camunda.bpm.engine.test.Deployment;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 
-public class CitizenCreateAppExcludeBpmnIT extends BaseBpmnIT {
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+
+import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
+import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assertThat;
+
+class CitizenCreateAppExcludeBpmnIT extends BaseBpmnIT {
 
   private static final String PROCESS_DEFINITION_ID = "citizen-create-app-exclude";
 
@@ -47,7 +48,7 @@ public class CitizenCreateAppExcludeBpmnIT extends BaseBpmnIT {
   private String citizenToken;
 
   @BeforeEach
-  public void setUp() {
+  void setUp() {
     headOfficerToken = TestUtils
         .getContent("/json/citizen-create-app-exclude/token/headOfficerAccessToken.json");
     officerToken = TestUtils
@@ -61,7 +62,7 @@ public class CitizenCreateAppExcludeBpmnIT extends BaseBpmnIT {
 
   @Test
   @Deployment(resources = {"bpmn/citizen-create-app-exclude.bpmn", "system-signature-bp"})
-  public void testHappyPathWithHeadOfficerActivity() throws IOException {
+  void testHappyPathWithHeadOfficerActivity() {
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
         .headers(Map.of("X-Access-Token", headOfficerToken))
@@ -84,12 +85,6 @@ public class CitizenCreateAppExcludeBpmnIT extends BaseBpmnIT {
         .resource("registration")
         .requestBody("/json/citizen-create-app-exclude/data-factory/addRegistrationBody.json")
         .response("{}")
-        .build());
-    stubDigitalSignatureRequest(StubData.builder()
-        .httpMethod(HttpMethod.POST)
-        .headers(Map.of("X-Access-Token", headOfficerToken))
-        .requestBody("/json/citizen-create-app-exclude/dso/digitalSignatureRequestBody.json")
-        .response("{\"signature\": \"test\"}")
         .build());
 
     var startFormData = deserializeFormData(
@@ -317,7 +312,7 @@ public class CitizenCreateAppExcludeBpmnIT extends BaseBpmnIT {
 
   @Test
   @Deployment(resources = {"bpmn/citizen-create-app-exclude.bpmn", "system-signature-bp"})
-  public void testDenyPathWithoutHeadOfficerActivity() throws IOException {
+  void testDenyPathWithoutHeadOfficerActivity() {
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
         .headers(Map.of("X-Access-Token", officerToken))
@@ -341,13 +336,6 @@ public class CitizenCreateAppExcludeBpmnIT extends BaseBpmnIT {
         .requestBody(
             "/json/citizen-create-app-exclude/data-factory/addRegistrationNoConsiderBody.json")
         .response("{}")
-        .build());
-    stubDigitalSignatureRequest(StubData.builder()
-        .httpMethod(HttpMethod.POST)
-        .headers(Map.of("X-Access-Token", headOfficerToken))
-        .requestBody(
-            "/json/citizen-create-app-exclude/dso/digitalSignatureNoConsiderRequestBody.json")
-        .response("{\"signature\": \"test\"}")
         .build());
 
     var startFormData = deserializeFormData(
@@ -497,7 +485,7 @@ public class CitizenCreateAppExcludeBpmnIT extends BaseBpmnIT {
 
   @Test
   @Deployment(resources = {"bpmn/citizen-create-app-exclude.bpmn", "system-signature-bp"})
-  public void testValidationError() throws IOException {
+  void testValidationError() {
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
         .headers(Map.of("X-Access-Token", citizenToken))
@@ -514,7 +502,7 @@ public class CitizenCreateAppExcludeBpmnIT extends BaseBpmnIT {
 
     var errors = resultMap.get("details").get("errors");
     Assertions.assertThat(errors).hasSize(1);
-    Assertions.assertThat(errors.get(0)).contains(Map.entry("field", "laboratory"),
+    Assertions.assertThat(errors.getFirst()).contains(Map.entry("field", "laboratory"),
         Map.entry("message",
             "Немає заяви на первинне внесення або заява на видалення вже створена"),
         Map.entry("value", "3fa85f64-5717-4562-b3fc-2c963f66afa6"));

@@ -16,20 +16,33 @@
 
 package com.epam.digital.data.platform.bpms.engine.config.parse;
 
+import com.epam.digital.data.platform.bpms.engine.rabbitmq.ExternalTaskRabbitPublisher;
+import com.epam.digital.data.platform.bpms.engine.config.rabbitmq.ExternalTaskRabbitProperties;
+import lombok.RequiredArgsConstructor;
 import org.camunda.bpm.engine.impl.bpmn.parser.BpmnParse;
 import org.camunda.bpm.engine.impl.bpmn.parser.BpmnParser;
 import org.camunda.bpm.engine.impl.cfg.BpmnParseFactory;
 import org.springframework.stereotype.Component;
+
+import java.util.Optional;
 
 /**
  * The class represents an implementation of {@link BpmnParseFactory} that is used for creating an
  * instance of custom {@link  TransientBpmnParse} parser.
  */
 @Component
+@RequiredArgsConstructor
 public class TransientBpmnParseFactory implements BpmnParseFactory {
+
+  private final Optional<ExternalTaskRabbitPublisher> publisher;
+  private final Optional<ExternalTaskRabbitProperties> properties;
 
   @Override
   public BpmnParse createBpmnParse(BpmnParser bpmnParser) {
-    return new TransientBpmnParse(bpmnParser);
+    if (properties.isPresent() && publisher.isPresent()) {
+      return new TransientBpmnParse(bpmnParser, publisher.get(), properties.get());
+    } else {
+      return new TransientBpmnParse(bpmnParser);
+    }
   }
 }

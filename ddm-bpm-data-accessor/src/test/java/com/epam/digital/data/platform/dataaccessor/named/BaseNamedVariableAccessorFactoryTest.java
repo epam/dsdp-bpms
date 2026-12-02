@@ -37,7 +37,7 @@ class BaseNamedVariableAccessorFactoryTest {
   private VariableAccessorFactory variableAccessorFactory;
 
   @BeforeEach
-  public void setUp() {
+  void setUp() {
     baseFixedVariableAccessorFactory = new BaseNamedVariableAccessorFactory(
         variableAccessorFactory);
   }

@@ -2,6 +2,9 @@ server:
   port: 8080
   max-http-request-header-size: 16KB
 
+logging:
+  config: classpath:log4j2-json-console.xml
+
 camunda:
   admin-user-id: camunda
   admin-group-id: camunda-admin
@@ -55,15 +58,19 @@ platform-gateway:
   url: http://platform-gateway:8080
 
 spring:
-  autoconfigure:
-    exclude:
-      - org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration
   main:
     allow-bean-definition-overriding: true
   jersey:
     application-path: api
   application:
     name: ddm-bpm.${kubernetes.namespace.current}
+  cloud:
+    openfeign:
+      httpclient:
+        hc5:
+          enabled: true
+        max-connections: 64
+        max-connections-per-route: 5
   datasource:
     hikari:
       minimum-idle: 5
@@ -77,18 +84,24 @@ spring:
 # Micrometer
 management:
   endpoints:
+    access:
+      default: none
     web:
       exposure:
-        include: 'health'
+        include: "health"
   endpoint:
     health:
-      enabled: true
-      show-details: always
+      access: read-only
+      show-details: never
       group:
         liveness:
           include: livenessState
         readiness:
           include: readinessState, db
+      probes:
+        enabled: true
+    prometheus:
+      access: read-only
   health:
     livenessstate:
       enabled: true
@@ -96,6 +109,8 @@ management:
       enabled: true
     kafka:
       enabled: false
+  opentelemetry:
+    enabled: false
   tracing:
     baggage:
       correlation:
@@ -103,12 +118,13 @@ management:
         fields: 
           - x-request-id
           - X-Primary-Request-URL
-        remote-fields:
-          - x-request-id
-          - X-Primary-Request-URL
+      remote-fields:
+        - x-request-id
+        - X-Primary-Request-URL
       enabled: true
     propagation:
-      type: ["w3c", "b3"]
+      produce: ["w3c", "b3"]
+      consume: ["w3c", "b3"]
     sampling:
       probability: 1.0
 
@@ -117,6 +133,14 @@ bpm:
     tracing:
       enabled: false
       service-name: ddm-bpm-business-processes.${kubernetes.namespace.current}
+  rabbitmq:
+    enabled: false
+    lock-expiry-check-pool-size: 2
+    recovery-page-size: 100
+    notification-retry-attempts: 5
+    notification-retry-initial-interval-ms: 1000
+    notification-retry-multiplier: 2
+    notification-retry-max-interval-ms: 30000
 
 ceph:
   bucket: ${CEPH_BUCKET_NAME:bucket}
@@ -126,8 +150,6 @@ user-settings-service:
 
 platform:
   logging:
-    aspect:
-      enabled: false
     primary-url:
       enabled: true
   security:
@@ -136,7 +158,9 @@ platform:
       - /openapi
       - /v3/api-docs/**
       - /swagger-ui/**
-      - /actuator/**
+      - /actuator/health/liveness
+      - /actuator/health/readiness
+      - /actuator/prometheus
 
 logbook:
   feign:
@@ -144,16 +168,20 @@ logbook:
   info-logging:
     enabled: true
   strategy: without-body
-  exclude:
-    - /actuator/**
-    - /openapi
-    - /v3/api-docs/**
-    - /swagger-ui/**
   obfuscate:
     headers:
+      - proxy-authorization
+      - set-cookie
       - authorization
       - x-access-token
       - cookie
+      - baggage
+  predicate:
+    exclude:
+      - path: /actuator/**
+      - path: /openapi
+      - path: /v3/api-docs/**
+      - path: /swagger-ui/**
 
 jdbc:
   datasource-proxy:
@@ -171,4 +199,11 @@ cleanup:
     file-cleaner:
       enabled: true
     form-data-cleaner:
+      delay-seconds: 30
       enabled: true
+
+bpms:
+  scheduled:
+    clean-process:
+      cron: "-"
+      timezone: UTC

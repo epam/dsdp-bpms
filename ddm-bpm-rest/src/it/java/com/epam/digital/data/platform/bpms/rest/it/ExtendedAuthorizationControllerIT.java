@@ -20,7 +20,6 @@ package com.epam.digital.data.platform.bpms.rest.it;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.epam.digital.data.platform.bpms.api.dto.DdmCountResultDto;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import org.camunda.bpm.engine.authorization.Permission;
 import org.camunda.bpm.engine.authorization.Permissions;
 import org.junit.jupiter.api.Test;
@@ -28,7 +27,7 @@ import org.junit.jupiter.api.Test;
 class ExtendedAuthorizationControllerIT extends BaseIT {
 
   @Test
-  void shouldCreateProcessDefinitionAuthorizations() throws Exception {
+  void shouldCreateProcessDefinitionAuthorizations() {
     var expectedGroupId = "officer-pd-test";
 
     var result = postForObject("api/extended/authorizations/process-definition/create",
@@ -36,7 +35,7 @@ class ExtendedAuthorizationControllerIT extends BaseIT {
         DdmCountResultDto.class);
 
     var authorization = authorizationService.createAuthorizationQuery()
-        .groupIdIn(expectedGroupId).list().get(0);
+        .groupIdIn(expectedGroupId).list().getFirst();
     var permissions = authorization.getPermissions(
         new Permission[]{Permissions.READ, Permissions.CREATE_INSTANCE});
 
@@ -47,14 +46,14 @@ class ExtendedAuthorizationControllerIT extends BaseIT {
   }
 
   @Test
-  void shouldCreateProcessInstanceAuthorizations() throws Exception {
+  void shouldCreateProcessInstanceAuthorizations() {
     var expectedGroupId = "officer-pi-test";
 
     var result = postForObject("api/extended/authorizations/process-instance/create",
         "[\"officer-pi-test\"]", DdmCountResultDto.class);
 
     var authorization = authorizationService.createAuthorizationQuery()
-        .groupIdIn(expectedGroupId).list().get(0);
+        .groupIdIn(expectedGroupId).list().getFirst();
     var permissions = authorization.getPermissions(new Permission[]{Permissions.CREATE});
 
     assertThat(result).isNotNull();
@@ -65,7 +64,7 @@ class ExtendedAuthorizationControllerIT extends BaseIT {
   }
 
   @Test
-  void shouldDeleteAuthorizations() throws Exception {
+  void shouldDeleteAuthorizations() {
     // 6 authorizations will be created by BaseIT#setAuthorization() method
 
     var result = deleteForAuthorization("api/extended/authorizations/delete");
@@ -74,7 +73,7 @@ class ExtendedAuthorizationControllerIT extends BaseIT {
     assertThat(result.getCount()).isGreaterThanOrEqualTo(6);
   }
 
-  private DdmCountResultDto deleteForAuthorization(String url) throws JsonProcessingException {
+  private DdmCountResultDto deleteForAuthorization(String url) {
     String jsonResponse = jerseyClient.target(String.format("http://localhost:%d/%s", port, url))
         .request()
         .header(TOKEN_HEADER, validAccessToken)

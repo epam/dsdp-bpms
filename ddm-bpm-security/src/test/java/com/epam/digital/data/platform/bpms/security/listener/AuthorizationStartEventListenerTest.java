@@ -39,7 +39,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
-public class AuthorizationStartEventListenerTest {
+class AuthorizationStartEventListenerTest {
 
   @InjectMocks
   private AuthorizationStartEventListener authorizationStartEventListener;
@@ -57,7 +57,7 @@ public class AuthorizationStartEventListenerTest {
   private Authentication impersonator;
 
   @Test
-  public void testAuthorizationCreation() throws Exception {
+  void testAuthorizationCreation() throws Exception {
     var userId = "userId";
     when(camundaImpersonationFactory.getCamundaImpersonation()).thenReturn(
         Optional.of(camundaImpersonation));

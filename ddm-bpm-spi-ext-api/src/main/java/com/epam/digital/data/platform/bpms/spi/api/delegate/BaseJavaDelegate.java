@@ -34,6 +34,12 @@ public abstract class BaseJavaDelegate implements JavaDelegate {
     logDelegateExecution(execution);
   }
 
+  /** FalsePositive
+   * Rule java:S112 flags "throws Exception" because executeInternal is declared here for the first time.
+   * It is a template method called from execute(), which implements Camunda's
+   * JavaDelegate#execute(DelegateExecution) throws Exception, so the generic exception is part of that contract.
+   * Subclasses may propagate any checked exception (Feign, Keycloak, etc.), and narrowing the type would break them.
+   */
   @SuppressWarnings("java:S112")
   protected abstract void executeInternal(DelegateExecution execution) throws Exception;
 

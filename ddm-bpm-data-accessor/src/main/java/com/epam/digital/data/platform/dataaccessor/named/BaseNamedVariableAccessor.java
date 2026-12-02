@@ -20,7 +20,7 @@ import com.epam.digital.data.platform.dataaccessor.DelegateExecutionVariableAcce
 import com.epam.digital.data.platform.dataaccessor.VariableAccessorFactory;
 import lombok.RequiredArgsConstructor;
 import org.camunda.bpm.engine.delegate.DelegateExecution;
-import org.springframework.lang.NonNull;
+import org.jspecify.annotations.NullMarked;
 
 /**
  * Base implementation of {@link NamedVariableAccessor} that contains info about variable name and
@@ -31,6 +31,7 @@ import org.springframework.lang.NonNull;
  *
  * @param <T> type of the variable
  */
+@NullMarked
 @RequiredArgsConstructor
 public class BaseNamedVariableAccessor<T> implements NamedVariableAccessor<T> {
 
@@ -44,14 +45,12 @@ public class BaseNamedVariableAccessor<T> implements NamedVariableAccessor<T> {
     return variableName;
   }
 
-  @NonNull
   @Override
   public NamedVariableReadAccessor<T> from(DelegateExecution execution) {
     var baseVariableAccessor = variableAccessorFactory.from(execution);
     return new BaseNamedVariableReadAccessor<>(variableName, baseVariableAccessor);
   }
 
-  @NonNull
   @Override
   public NamedVariableWriteAccessor<T> on(DelegateExecution execution) {
     var baseVariableAccessor = variableAccessorFactory.from(execution);

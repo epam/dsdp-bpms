@@ -24,44 +24,74 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.Phaser;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.TestInfo;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
+@Timeout(value = 30, unit = TimeUnit.SECONDS)
 class SynchronizationServiceTest {
 
   private final SynchronizationService service = new SynchronizationService();
-  private final ExecutorService threadPool = Executors.newFixedThreadPool(2);
+  private ExecutorService threadPool;
+
+  @BeforeEach
+  void setUp(TestInfo testInfo) {
+    var testName = testInfo.getDisplayName();
+    var counter = new AtomicInteger(0);
+    threadPool = Executors.newFixedThreadPool(2,
+        r -> new Thread(r, testName + "-worker-" + counter.incrementAndGet()));
+  }
+
+  @AfterEach
+  void tearDown() throws InterruptedException {
+    threadPool.shutdown();
+    if (!threadPool.awaitTermination(5, TimeUnit.SECONDS)) {
+      threadPool.shutdownNow();
+    }
+  }
 
   @Test
-  void testConsistentOperations() throws ExecutionException, InterruptedException {
+  void testConsistentOperations() throws ExecutionException, InterruptedException, TimeoutException {
     var list = new ArrayList<Integer>();
-    var latch = new CountDownLatch(1);
-    var phaser = new Phaser(2);
+    var lockAcquired = new CountDownLatch(1);
+    var proceedWithWork = new CountDownLatch(1);
 
-    threadPool.execute(() -> {
-      phaser.arriveAndAwaitAdvance();
-      service.execute(1, () -> {
-        list.add(1);
-        latch.countDown();
-      });
-    });
-
-    phaser.arriveAndAwaitAdvance();
-
-    var result = threadPool.submit(() -> service.evaluate(1, () -> {
+    var future1 = threadPool.submit(() -> service.execute(1, () -> {
+      lockAcquired.countDown();
       try {
-        latch.await();
+        if (!proceedWithWork.await(5, TimeUnit.SECONDS)) {
+          throw new RuntimeException("Timeout waiting for proceedWithWork");
+        }
       } catch (InterruptedException e) {
         Thread.currentThread().interrupt();
         throw new RuntimeException(e);
       }
+      list.add(1);
+    }));
+
+    if (!lockAcquired.await(5, TimeUnit.SECONDS)) {
+      throw new RuntimeException("Timeout waiting for lockAcquired");
+    }
+
+    var evaluateFuture = threadPool.submit(() -> service.evaluate(1, () -> {
       list.add(2);
       return 2;
-    })).get();
+    }));
+
+    proceedWithWork.countDown();
+
+    getWithTimeout(future1, "first thread (execute) to finish its work after being unblocked");
+    var result = getWithTimeout(evaluateFuture, "second thread (evaluate) to finish after acquiring the released lock");
 
     assertThat(result).isEqualTo(2);
     assertThat(list.get(0)).isEqualTo(1);
@@ -69,7 +99,7 @@ class SynchronizationServiceTest {
   }
 
   @Test
-  void testThrowsIfLocked() throws ExecutionException, InterruptedException {
+  void testThrowsIfLocked() throws ExecutionException, InterruptedException, TimeoutException {
     var list = new ArrayList<Integer>();
     var latch = new CountDownLatch(1);
     var lockAcquired = new CountDownLatch(1);
@@ -77,7 +107,9 @@ class SynchronizationServiceTest {
     var future1 = threadPool.submit(() -> service.executeOrThrow(1, () -> {
       lockAcquired.countDown();
       try {
-        latch.await();
+        if (!latch.await(5, TimeUnit.SECONDS)) {
+          throw new RuntimeException("Timeout waiting for latch");
+        }
       } catch (InterruptedException e) {
         Thread.currentThread().interrupt();
         throw new RuntimeException(e);
@@ -85,15 +117,22 @@ class SynchronizationServiceTest {
       list.add(1);
     }, RuntimeException::new));
 
-    lockAcquired.await();
+    if (!lockAcquired.await(5, TimeUnit.SECONDS)) {
+      throw new RuntimeException("Timeout waiting for lockAcquired");
+    }
 
     var future2 = threadPool.submit(
       () -> service.evaluateOrThrow(1, () -> "result", () -> new RuntimeException("error")));
 
-    var exception = assertThrows(ExecutionException.class, future2::get);
+    ExecutionException exception;
+    try {
+      exception = assertThrows(ExecutionException.class,
+          () -> getWithTimeout(future2, "second thread to be immediately rejected because the first thread is holding the lock"));
+    } finally {
+      latch.countDown();
+    }
 
-    latch.countDown();
-    future1.get();
+    getWithTimeout(future1, "first thread to finish its work after being unblocked by the latch");
 
     assertThat(exception.getCause()).isInstanceOf(RuntimeException.class);
     assertThat(exception.getCause().getMessage()).isEqualTo("error");
@@ -108,14 +147,16 @@ class SynchronizationServiceTest {
   }
 
   @Test
-  void evaluateOrThrow_shouldThrowException_whenLockIsHeld() throws InterruptedException, ExecutionException {
+  void evaluateOrThrow_shouldThrowException_whenLockIsHeld() throws InterruptedException, ExecutionException, TimeoutException {
     var lockAcquired = new CountDownLatch(1);
     var releaseLock = new CountDownLatch(1);
 
     var future1 = threadPool.submit(() -> service.evaluateOrThrow(1, () -> {
       lockAcquired.countDown();
       try {
-        releaseLock.await();
+        if (!releaseLock.await(5, TimeUnit.SECONDS)) {
+          throw new RuntimeException("Timeout waiting for releaseLock");
+        }
       } catch (InterruptedException e) {
         Thread.currentThread().interrupt();
         throw new RuntimeException(e);
@@ -123,15 +164,22 @@ class SynchronizationServiceTest {
       return "result1";
     }, RuntimeException::new));
 
-    lockAcquired.await();
+    if (!lockAcquired.await(5, TimeUnit.SECONDS)) {
+      throw new RuntimeException("Timeout waiting for lockAcquired");
+    }
 
     var future2 = threadPool.submit(() -> service.evaluateOrThrow(1, () -> "result2",
       () -> new RuntimeException("locked")));
 
-    var exception = assertThrows(ExecutionException.class, future2::get);
+    ExecutionException exception;
+    try {
+      exception = assertThrows(ExecutionException.class,
+          () -> getWithTimeout(future2, "second thread to be rejected with an exception because the first thread still holds the lock"));
+    } finally {
+      releaseLock.countDown();
+    }
 
-    releaseLock.countDown();
-    future1.get();
+    getWithTimeout(future1, "first thread to finish returning its result after the lock was released");
 
     assertThat(exception.getCause()).isInstanceOf(RuntimeException.class);
     assertThat(exception.getCause().getMessage()).isEqualTo("locked");
@@ -165,7 +213,9 @@ class SynchronizationServiceTest {
     var future1 = threadPool.submit(() -> service.evaluateOrThrow(1, () -> {
       lockAcquired.countDown();
       try {
-        releaseLock.await();
+        if (!releaseLock.await(5, TimeUnit.SECONDS)) {
+          throw new RuntimeException("Timeout waiting for releaseLock");
+        }
       } catch (InterruptedException e) {
         Thread.currentThread().interrupt();
         throw new RuntimeException(e);
@@ -173,41 +223,69 @@ class SynchronizationServiceTest {
       return "result1";
     }, RuntimeException::new));
 
-    lockAcquired.await();
+    if (!lockAcquired.await(5, TimeUnit.SECONDS)) {
+      releaseLock.countDown();
+      throw new RuntimeException("Timeout waiting for lockAcquired");
+    }
 
-    var result = service.evaluateOrThrow(2, () -> "result2", () -> new RuntimeException("error"));
+    try {
+      var result = service.evaluateOrThrow(2, () -> "result2", () -> new RuntimeException("error"));
+      assertThat(result).isEqualTo("result2");
+    } finally {
+      releaseLock.countDown();
+    }
 
-    assertThat(result).isEqualTo("result2");
-
-    releaseLock.countDown();
-    future1.get();
+    getWithTimeout(future1, "first thread (locked on key 1) to finish after its lock was released");
   }
 
   @Test
-  void executeOrThrow_shouldThrowException_whenLockIsHeld() throws InterruptedException {
+  void executeOrThrow_shouldThrowException_whenLockIsHeld() throws InterruptedException, ExecutionException, TimeoutException {
     var lockAcquired = new CountDownLatch(1);
     var releaseLock = new CountDownLatch(1);
 
-    threadPool.submit(() -> service.executeOrThrow(1, () -> {
+    var future1 = threadPool.submit(() -> service.executeOrThrow(1, () -> {
       lockAcquired.countDown();
       try {
-        releaseLock.await();
+        if (!releaseLock.await(5, TimeUnit.SECONDS)) {
+          throw new RuntimeException("Timeout waiting for releaseLock");
+        }
       } catch (InterruptedException e) {
         Thread.currentThread().interrupt();
         throw new RuntimeException(e);
       }
     }, RuntimeException::new));
 
-    lockAcquired.await();
+    if (!lockAcquired.await(5, TimeUnit.SECONDS)) {
+      releaseLock.countDown();
+      throw new RuntimeException("Timeout waiting for lockAcquired");
+    }
 
     var future2 = threadPool.submit(() -> service.executeOrThrow(1, () -> {},
       () -> new RuntimeException("locked")));
 
-    var exception = assertThrows(ExecutionException.class, future2::get);
+    ExecutionException exception;
+    try {
+      exception = assertThrows(ExecutionException.class,
+          () -> getWithTimeout(future2, "second thread to be rejected with an exception because the first thread still holds the lock"));
+    } finally {
+      releaseLock.countDown();
+    }
 
-    releaseLock.countDown();
+    getWithTimeout(future1, "first thread to finish executing its task after the lock was released");
 
     assertThat(exception.getCause()).isInstanceOf(RuntimeException.class);
     assertThat(exception.getCause().getMessage()).isEqualTo("locked");
+  }
+
+  private static <T> T getWithTimeout(Future<T> future, String description)
+      throws ExecutionException, InterruptedException, TimeoutException {
+    try {
+      return future.get(10, TimeUnit.SECONDS);
+    } catch (TimeoutException e) {
+      var message = new TimeoutException(
+          "[" + Thread.currentThread().getName() + "] Timed out after 10s waiting for: " + description);
+      message.initCause(e);
+      throw message;
+    }
   }
 }

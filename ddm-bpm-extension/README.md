@@ -34,8 +34,8 @@ spring:
 registry-rest-api:
   url: data factory base url;
 
-dso:
-  url: digital signature ops service base url;
+digital-signature-service:
+  url: digital signature service base url;
 
 excerpt-service-api:
   url: base url for Excerpt connectors;

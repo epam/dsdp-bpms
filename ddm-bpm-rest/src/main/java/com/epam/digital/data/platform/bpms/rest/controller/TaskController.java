@@ -33,6 +33,7 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.camunda.bpm.engine.rest.dto.task.CompleteTaskDto;
 import org.camunda.bpm.engine.rest.dto.task.TaskQueryDto;
 import org.springframework.stereotype.Component;
@@ -41,6 +42,7 @@ import org.springframework.stereotype.Component;
  * The controller that contains additional and extended endpoints for managing and getting user
  * tasks.
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 @Path("/extended/task")
@@ -69,6 +71,7 @@ public class TaskController {
   @Produces(MediaType.APPLICATION_JSON)
   public List<DdmLightweightTaskDto> getLightweightTasksByParam(DdmTaskQueryDto taskQueryDto,
       @BeanParam PaginationQueryDto paginationQueryDto) {
+    log.info("Getting lightweight user tasks by params: {}, {}", taskQueryDto, paginationQueryDto);
     return taskService.getLightweightTasksByParam(taskQueryDto, paginationQueryDto);
   }
 

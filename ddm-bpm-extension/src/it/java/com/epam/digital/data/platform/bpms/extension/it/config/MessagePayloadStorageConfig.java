@@ -30,7 +30,7 @@ import org.springframework.context.annotation.Primary;
 @ConditionalOnProperty(prefix = "storage.message-payload", name = "type", havingValue = "external")
 public class MessagePayloadStorageConfig {
 
-  @Bean
+  @Bean("mockMessagePayloadStorageService")
   @Primary
   public MessagePayloadStorageService messagePayloadStorageService() {
     return new MockMessagePayloadStorageService();

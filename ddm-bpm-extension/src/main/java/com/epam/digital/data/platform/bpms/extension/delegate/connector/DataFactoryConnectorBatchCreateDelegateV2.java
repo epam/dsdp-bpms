@@ -94,7 +94,8 @@ public class DataFactoryConnectorBatchCreateDelegateV2 extends BaseJavaDelegate 
         .processExecutionHttpHeaders()
         .digitalSignatureHttpHeaders()
         .accessTokenHeader()
-        .build();
+        .build()
+        .toSingleValueMap();
     dataFactoryFeignClient.performPostBatch(resource, creationType.toLowerCase(), payload.toString(), headers);
     log.debug("Entities was created successfully");
     return ConnectorResponse.builder()
@@ -102,7 +103,7 @@ public class DataFactoryConnectorBatchCreateDelegateV2 extends BaseJavaDelegate 
         .build();
   }
 
-  private void signNode(DelegateExecution execution, SpinJsonNode stringJsonNode) throws Exception {
+  private void signNode(DelegateExecution execution, SpinJsonNode stringJsonNode) {
     var systemSignatureDto = SystemSignatureDto.builder()
                                                .payload(stringJsonNode)
                                                .build();

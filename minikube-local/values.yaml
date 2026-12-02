@@ -5,7 +5,7 @@ config:
   dds:
     url: http://digital-document-service:8080
 
-  dso:
+  digital-signature-service:
     url: http://digital-signature-ops:8080
 
   esa:
@@ -63,6 +63,13 @@ config:
     enabled: false
     samplingProbability: 0.1
 
+  rabbitmq:
+    enabled: true
+    secretName: rabbitmq-bpms-secret
+    virtualHost: /
+    exchangeName: bpm.external-tasks
+    ssl:
+      enabled: false
 
 kafka:
   bootstrapServers: my-cluster-kafka-bootstrap.kafka:9092
@@ -78,15 +85,18 @@ kafka:
     enabled: false
 
 s3:
-  host: "stub-host"  # MinIO host in format [address]:[port]/[address]
-  transportProtocol: "http"  # http/https - Java configuration wait for http/https
+  url: "http://stub-host"
+  certificateAuthority:
+    private: false
+    secret:
+      name: ""
+      key: "cacert"
+      mountPath: "/etc/x509/s3"
   fileStorageBucket:
     secretName: lowcode-file-storage  # [REQUIRED] Secret should be created in environment.
 
-sentinel:
-  host: "rfs-redis-sentinel"
-  port: "26379"
-  secretName: redis-auth
+serviceMonitor:
+  enabled: false
 
 postgres:
   database: "camunda"

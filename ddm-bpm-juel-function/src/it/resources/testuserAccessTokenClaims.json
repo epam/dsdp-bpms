@@ -1,0 +1,26 @@
+{
+  "iat" : 1624007319,
+  "scope" : "email profile",
+  "roles" : [ "citizen", "offline_access", "uma_authorization", "unregistered-legal" ],
+  "subjectType" : "LEGAL",
+  "representative" : false,
+  "jti" : "c1f98b8d-c74f-47ee-b5f4-edbd0105fe03",
+  "iss" : "https://platform-keycloak.apps.cicd2.mdtu-ddm.projects.epam.com/auth/realms/mdtu-ddm-edp-cicd-lowcode-dev-dev-citizen-portal",
+  "aud" : "account",
+  "sub" : "813f3056-ee48-48cc-84ce-b8540b1b97cb",
+  "typ" : "Bearer",
+  "azp" : "citizen-portal",
+  "preferred_username" : "testuser",
+  "email_verified" : false,
+  "acr" : "1",
+  "allowed-origins" : [ "https://citizen-portal-lowcode-dev-dev.apps.cicd2.mdtu-ddm.projects.epam.com" ],
+  "realm_access" : {
+    "roles" : [ "citizen", "offline_access", "uma_authorization", "unregistered-legal" ]
+  },
+  "resource_access" : {
+    "account" : {
+      "roles" : [ "manage-account", "manage-account-links", "view-profile" ]
+    }
+  },
+  "session_state" : "e91e6958-f24e-4c51-80f9-d859b61f7916"
+}

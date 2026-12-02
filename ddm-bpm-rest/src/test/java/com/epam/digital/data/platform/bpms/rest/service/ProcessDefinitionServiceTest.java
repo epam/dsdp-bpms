@@ -29,6 +29,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import jakarta.ws.rs.core.Response.Status;
+import org.camunda.bpm.engine.AuthorizationService;
+import org.camunda.bpm.engine.IdentityService;
+import org.camunda.bpm.engine.authorization.Permissions;
+import org.camunda.bpm.engine.authorization.Resources;
+import org.camunda.bpm.engine.impl.identity.Authentication;
 import org.camunda.bpm.engine.impl.persistence.entity.ProcessDefinitionEntity;
 import org.camunda.bpm.engine.impl.persistence.entity.SuspensionState;
 import org.camunda.bpm.engine.rest.dto.repository.ProcessDefinitionQueryDto;
@@ -44,12 +49,19 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class ProcessDefinitionServiceTest {
 
+  private static final String USER_ID = "user123";
+  private static final List<String> USER_GROUPS = List.of("citizens");
+
   @InjectMocks
   private ProcessDefinitionService processDefinitionService;
   @Mock
   private ProcessDefinitionRepositoryService processDefinitionRepositoryService;
   @Mock
   private BatchFormService batchFormService;
+  @Mock
+  private IdentityService identityService;
+  @Mock
+  private AuthorizationService authorizationService;
   @Spy
   private ProcessDefinitionMapper processDefinitionMapper = Mappers.getMapper(
       ProcessDefinitionMapper.class);
@@ -68,7 +80,7 @@ class ProcessDefinitionServiceTest {
   }
 
   @Test
-  void getUserProcessDefinitionDtoByKey_throwsRestException() {
+  void getUserProcessDefinitionDtoByKey_throwsNotFoundException_whenUserHasPermissionButNotFound() {
     var key = "key";
 
     when(processDefinitionRepositoryService.getProcessDefinitionDtoByKey(key))
@@ -84,6 +96,25 @@ class ProcessDefinitionServiceTest {
   }
 
   @Test
+  void getUserProcessDefinitionDtoByKey_throwsForbiddenException_whenUserHasNoPermission() {
+    var key = "key";
+    var processDefinition = mockProcessDefinition(createUserProcessDefinitionDto(key));
+
+    when(processDefinitionRepositoryService.getProcessDefinitionDtoByKey(key))
+        .thenReturn(Optional.of(processDefinition));
+    when(identityService.getCurrentAuthentication()).thenReturn(new Authentication(USER_ID, USER_GROUPS));
+    when(authorizationService.isUserAuthorized(USER_ID, USER_GROUPS,
+        Permissions.READ, Resources.PROCESS_DEFINITION, key))
+        .thenReturn(false);
+
+    var ex = assertThrows(RestException.class,
+        () -> processDefinitionService.getDdmProcessDefinitionDtoByKey(key));
+
+    assertThat(ex)
+        .hasFieldOrPropertyWithValue("status", Status.FORBIDDEN);
+  }
+
+  @Test
   void getUserProcessDefinitionDtos() {
     var expectedResult = createUserProcessDefinitionDto("key");
 
@@ -93,7 +124,7 @@ class ProcessDefinitionServiceTest {
     var result = processDefinitionService.getDdmProcessDefinitionDtos(queryDto);
 
     assertThat(result).hasSize(1);
-    assertThat(result.get(0)).isEqualTo(expectedResult);
+    assertThat(result.getFirst()).isEqualTo(expectedResult);
   }
 
   private DdmProcessDefinitionDto createUserProcessDefinitionDto(String key) {

@@ -16,29 +16,22 @@
 
 package com.epam.digital.data.platform.bpms.security;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.google.common.io.ByteStreams;
-import java.io.IOException;
-import java.util.stream.Stream;
 import org.camunda.bpm.engine.rest.dto.repository.ProcessDefinitionDto;
 import org.camunda.bpm.engine.rest.dto.runtime.ProcessInstanceDto;
 import org.camunda.bpm.engine.rest.dto.task.TaskDto;
 import org.camunda.bpm.engine.test.Deployment;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 class AuthorizationFilterIT extends BaseIT {
 
-  @BeforeEach
-  void init() {
-    objectMapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
-  }
-
   @Test
   @Deployment(resources = "bpmn/testInitSystemVariablesProcess.bpmn")
-  void shouldReadUserTasks() throws IOException {
+  void shouldReadUserTasks() {
     ProcessDefinitionDto[] processDefinitionDtos = getForObject("api/process-definition",
         ProcessDefinitionDto[].class);
     ProcessDefinitionDto processDefinition = Stream.of(processDefinitionDtos)
@@ -68,8 +61,8 @@ class AuthorizationFilterIT extends BaseIT {
         ProcessInstanceDto.class);
 
     //get user tasks by another user
-    String testuser2Token = new String(ByteStreams
-        .toByteArray(BaseIT.class.getResourceAsStream("/json/testuser2AccessToken.json")));
+    String testuser2Token = new String(BaseIT.class.getResourceAsStream("/json/testuser2AccessToken.json")
+        .readAllBytes());
     TaskDto[] userTasks = getForObject(
         String.format("api/task?processInstanceId=%s", processInstance.getId()), TaskDto[].class,
         testuser2Token);
@@ -91,8 +84,8 @@ class AuthorizationFilterIT extends BaseIT {
         ProcessInstanceDto.class);
 
     //testuser2
-    String testuser2Token = new String(ByteStreams
-        .toByteArray(BaseIT.class.getResourceAsStream("/json/testuser2AccessToken.json")));
+    String testuser2Token = new String(BaseIT.class.getResourceAsStream("/json/testuser2AccessToken.json")
+        .readAllBytes());
     ProcessInstanceDto testUser2ProcessInstance = postForObject(
         "api/process-definition/" + processDefinition.getId() + "/start", "{}",
         ProcessInstanceDto.class);

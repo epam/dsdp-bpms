@@ -16,16 +16,17 @@
 
 package com.epam.digital.data.platform.bpms.client;
 
+import com.epam.digital.data.platform.bpms.api.dto.CountResultDto;
 import com.epam.digital.data.platform.bpms.api.dto.DdmProcessInstanceCountQueryDto;
-import com.epam.digital.data.platform.bpms.api.dto.PaginationQueryDto;
 import com.epam.digital.data.platform.bpms.api.dto.DdmProcessInstanceDto;
 import com.epam.digital.data.platform.bpms.api.dto.DdmProcessInstanceQueryDto;
+import com.epam.digital.data.platform.bpms.api.dto.PaginationQueryDto;
+import com.epam.digital.data.platform.bpms.api.dto.ProcessInstanceDto;
+import com.epam.digital.data.platform.bpms.api.dto.VariableValueDto;
 import com.epam.digital.data.platform.bpms.client.exception.ProcessInstanceVariableNotFoundException;
 import feign.error.ErrorCodes;
 import feign.error.ErrorHandling;
 import java.util.List;
-import org.camunda.bpm.engine.rest.dto.CountResultDto;
-import org.camunda.bpm.engine.rest.dto.VariableValueDto;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.cloud.openfeign.SpringQueryMap;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -33,6 +34,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 
 /**
  * The interface extends {@link BaseFeignClient} and used to perform operations on camunda process
@@ -80,6 +82,24 @@ public interface ProcessInstanceRestClient extends BaseFeignClient {
       @PathVariable("processInstanceId") String processInstanceId,
       @PathVariable("variableName") String variableName,
       @RequestBody VariableValueDto variableValueDto);
+
+  /**
+   * Retrieves a runtime process instance by its identifier.
+   *
+   * <p>Used to verify that the caller has read access to the process instance.
+   * Returns normally on 200; inherits base class error mappings:
+   * 403 → {@link com.epam.digital.data.platform.bpms.client.exception.AuthorizationException},
+   * 404 → {@link com.epam.digital.data.platform.bpms.client.exception.NotFoundException}.
+   *
+   * @param accessToken X-Access-Token JWT forwarded from the originating request
+   * @param id          the process instance identifier
+   * @return {@link ProcessInstanceDto} with process instance details
+   */
+  @GetMapping("/process-instance/{id}")
+  @ErrorHandling
+  ProcessInstanceDto getProcessInstanceById(
+      @RequestHeader("X-Access-Token") String accessToken,
+      @PathVariable String id);
 
   @Deprecated(forRemoval = true)
   @PostMapping("/extended/process-instance")

@@ -16,22 +16,23 @@
 
 package com.epam.digital.data.platform.bpm.it.bpmn;
 
+import com.epam.digital.data.platform.bpm.it.BaseBpmnIT;
 import com.epam.digital.data.platform.bpm.it.dto.AssertWaitingActivityDto;
 import com.epam.digital.data.platform.bpm.it.dto.CompleteActivityDto;
 import com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import java.util.Map;
 import org.camunda.bpm.engine.test.Deployment;
 import org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests;
 import org.junit.jupiter.api.Test;
 
-public class TimerBasedEventIT extends BaseBpmnIT {
+import java.util.Map;
+
+class TimerBasedEventIT extends BaseBpmnIT {
 
   private static final String PROCESS_DEFINITION_KEY = "testTimerProcess";
 
   @Test
   @Deployment(resources = "bpmn/testTimerProcess.bpmn")
-  public void testTimerBoundaryEvent() throws JsonProcessingException {
+  void testTimerBoundaryEvent() {
     var processInstanceId = startProcessInstance(PROCESS_DEFINITION_KEY, testUserToken);
     var processInstance = CamundaAssertionUtil.processInstance(processInstanceId);
 
@@ -51,7 +52,7 @@ public class TimerBasedEventIT extends BaseBpmnIT {
 
   @Test
   @Deployment(resources = "bpmn/testTimerProcess.bpmn")
-  public void testTimerIntermediateEvent() throws JsonProcessingException {
+  void testTimerIntermediateEvent() {
     var processInstanceId = startProcessInstance(PROCESS_DEFINITION_KEY, testUserToken);
     var processInstance = CamundaAssertionUtil.processInstance(processInstanceId);
 

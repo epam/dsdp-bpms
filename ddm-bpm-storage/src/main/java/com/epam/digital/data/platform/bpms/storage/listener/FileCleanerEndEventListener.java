@@ -17,24 +17,17 @@
 package com.epam.digital.data.platform.bpms.storage.listener;
 
 import com.epam.digital.data.platform.bpms.api.dto.FileStorageCleanupDto;
-import com.epam.digital.data.platform.bpms.api.dto.enums.PlatformHttpHeader;
-import com.epam.digital.data.platform.dgtldcmnt.client.DigitalDocumentServiceRestClient;
-import com.epam.digital.data.platform.integration.idm.service.IdmService;
 import com.epam.digital.data.platform.starter.kafka.config.properties.KafkaProperties;
 import com.google.common.annotations.VisibleForTesting;
-import java.util.Objects;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.camunda.bpm.engine.delegate.DelegateExecution;
 import org.camunda.bpm.engine.delegate.ExecutionListener;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
-import org.springframework.core.task.TaskExecutor;
-import org.springframework.http.HttpHeaders;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
+
+import java.util.Objects;
 
 /**
  * The class represents an implementation of {@link ExecutionListener} listener that is used to
@@ -48,42 +41,13 @@ public class FileCleanerEndEventListener implements ExecutionListener {
   @VisibleForTesting
   static final String TOPIC_KEY = "lowcode-file-storage-cleanup-topic";
 
-  @Qualifier("systemUserKeycloakClientService")
-  private final IdmService idmService;
-  private final DigitalDocumentServiceRestClient digitalDocumentServiceRestClient;
-
-  @Value("${data-platform.kafka.enabled:true}")
-  private final boolean kafkaEnabled;
   private final KafkaTemplate<String, Object> kafkaTemplate;
   @Lazy
   private final KafkaProperties kafkaProperties;
 
   @Override
   public void notify(DelegateExecution execution) {
-    if (kafkaEnabled) {
-      sendToKafka(execution);
-    } else {
-      sendThroughHttp(execution);
-    }
-  }
-
-  private void sendThroughHttp(DelegateExecution execution) {
-    var processInstanceId = execution.getProcessInstanceId();
-    try {
-      digitalDocumentServiceRestClient.delete(processInstanceId, createHeaders());
-    } catch (RuntimeException ex) {
-      log.warn("Error while deleting documents, processDefinitionId={}, processInstanceId={}",
-          execution.getProcessDefinitionId(), processInstanceId, ex);
-    }
-  }
-
-  private HttpHeaders createHeaders() {
-    var headers = new HttpHeaders();
-    headers.add(PlatformHttpHeader.X_ACCESS_TOKEN.getName(), idmService.getClientAccessToken());
-    var requestXsrfToken = UUID.randomUUID().toString();
-    headers.add(PlatformHttpHeader.X_XSRF_TOKEN.getName(), requestXsrfToken);
-    headers.add("Cookie", String.format("%s=%s", "XSRF-TOKEN", requestXsrfToken));
-    return headers;
+    sendToKafka(execution);
   }
 
   private void sendToKafka(DelegateExecution execution) {

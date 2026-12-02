@@ -21,7 +21,10 @@ import org.apache.commons.lang3.StringUtils;
 import java.util.Arrays;
 import java.util.Locale;
 
-public class LanguageUtils {
+public final class LanguageUtils {
+
+  private LanguageUtils() {
+  }
 
   public static void validateLanguage(String localeLanguage) {
     if (StringUtils.isNotBlank(localeLanguage)) {

@@ -22,11 +22,14 @@ import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.process
 import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.task;
 
 import com.epam.digital.data.platform.bpm.it.dto.AssertWaitingActivityDto;
+import com.epam.digital.data.platform.model.ApplicationStepInfo;
 import com.epam.digital.data.platform.storage.form.dto.FormDataDto;
-import com.epam.digital.data.platform.storage.form.service.FormDataStorageService;
+import com.epam.digital.data.platform.storage.context.service.ApplicationContextService;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+
 import lombok.extern.slf4j.Slf4j;
 import org.assertj.core.api.Assertions;
 import org.camunda.bpm.engine.runtime.ProcessInstance;
@@ -40,17 +43,17 @@ import org.camunda.bpm.model.bpmn.instance.camunda.CamundaProperty;
 @Slf4j
 public final class CamundaAssertionUtil {
 
-  private static final ThreadLocal<FormDataStorageService<?>> fromDataStorageService = new ThreadLocal<>();
+  private static final ThreadLocal<ApplicationContextService> applicationContextService = new ThreadLocal<>();
 
   private CamundaAssertionUtil() {
   }
 
-  public static FormDataStorageService<?> formDataStorageService() {
-    return fromDataStorageService.get();
+  public static ApplicationContextService applicationContextService() {
+    return applicationContextService.get();
   }
 
-  public static void setFromDataStorageService(FormDataStorageService<?> formDataStorageService) {
-    fromDataStorageService.set(formDataStorageService);
+  public static void setApplicationContextService(ApplicationContextService service) {
+    applicationContextService.set(service);
   }
 
   public static ProcessInstance processInstance(String processInstanceId) {
@@ -61,6 +64,7 @@ public final class CamundaAssertionUtil {
 
   public static void assertWaitingActivity(AssertWaitingActivityDto assertWaitingActivityDto) {
     var processInstanceId = assertWaitingActivityDto.getProcessInstanceId();
+    var rootProcessInstanceId = processInstance(processInstanceId).getRootProcessInstanceId();
     var activityDefinitionId = assertWaitingActivityDto.getActivityDefinitionId();
 
     assertThat(processInstance(processInstanceId)).isWaitingAt(activityDefinitionId);
@@ -72,8 +76,7 @@ public final class CamundaAssertionUtil {
 
     var expectedFormData = assertWaitingActivityDto.getExpectedFormDataPrePopulation();
     if (Objects.nonNull(expectedFormData)) {
-      var cephKey = generateStorageKey(activityDefinitionId, processInstanceId);
-      assertStorageContains(cephKey, expectedFormData);
+      assertStorageContains(rootProcessInstanceId, activityDefinitionId, expectedFormData);
     }
 
     var expectedVariables = assertWaitingActivityDto.getExpectedVariables();
@@ -83,13 +86,14 @@ public final class CamundaAssertionUtil {
     }
   }
 
-  public static String generateStorageKey(String activityDefinitionId, String processInstanceId) {
-    return String.format("process/%s/task/%s", processInstanceId, activityDefinitionId);
-  }
-
-  public static void assertStorageContains(String cephKey, FormDataDto cephContent) {
-    Assertions.assertThat(formDataStorageService().getFormData(cephKey)).get()
-        .isEqualTo(cephContent);
+  public static void assertStorageContains(String processInstanceId, String activityDefinitionId, FormDataDto cephContent) {
+    Optional<ApplicationStepInfo> step = applicationContextService().steps().get(processInstanceId, activityDefinitionId);
+    Assertions.assertThat(step).isNotEmpty()
+        .get()
+        .extracting(ApplicationStepInfo::form)
+        .hasFieldOrPropertyWithValue("token", cephContent.getAccessToken())
+        .hasFieldOrPropertyWithValue("data", cephContent.getData())
+        .hasFieldOrPropertyWithValue("language", cephContent.getLanguage());
   }
 
   private static void assertUserTask(AssertWaitingActivityDto assertWaitingActivityDto,

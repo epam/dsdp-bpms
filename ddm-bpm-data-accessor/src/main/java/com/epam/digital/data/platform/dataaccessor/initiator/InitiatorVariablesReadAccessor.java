@@ -16,12 +16,14 @@
 
 package com.epam.digital.data.platform.dataaccessor.initiator;
 
+import org.jspecify.annotations.NullMarked;
+
 import java.util.Optional;
-import org.springframework.lang.NonNull;
 
 /**
  * Class that is used for <i>initiator</i> variables read only accessing
  */
+@NullMarked
 public interface InitiatorVariablesReadAccessor {
 
   /**
@@ -29,7 +31,6 @@ public interface InitiatorVariablesReadAccessor {
    *
    * @return name of the user that initiated the process instance
    */
-  @NonNull
   Optional<String> getInitiatorName();
 
   /**
@@ -37,6 +38,5 @@ public interface InitiatorVariablesReadAccessor {
    *
    * @return token of the user that initiated the process instance
    */
-  @NonNull
   Optional<String> getInitiatorAccessToken();
 }

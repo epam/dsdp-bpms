@@ -17,13 +17,19 @@
 package com.epam.digital.data.platform.bpm.history.kafka;
 
 import com.epam.digital.data.platform.bpm.history.base.handler.ProcessPublisherHistoryEventHandler;
+import com.epam.digital.data.platform.bpm.history.base.listener.TransactionListenerRegistar;
+import com.epam.digital.data.platform.bpm.history.base.mapper.HistoryMapper;
 import com.epam.digital.data.platform.bpm.history.base.publisher.ProcessHistoryEventPublisher;
+import com.epam.digital.data.platform.bpms.rest.service.repository.ProcessInstanceRuntimeService;
+import com.epam.digital.data.platform.bpms.security.CamundaImpersonationFactory;
 import com.epam.digital.data.platform.starter.kafka.config.properties.KafkaProperties;
 import lombok.RequiredArgsConstructor;
+import org.camunda.bpm.engine.RepositoryService;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.kafka.core.KafkaTemplate;
 
 /**
@@ -40,18 +46,22 @@ import org.springframework.kafka.core.KafkaTemplate;
     matchIfMissing = true)
 public class KafkaConfig {
 
-  @Bean
-  @Qualifier("kafkaPublisher")
+  @Bean("kafkaPublisher")
   public ProcessHistoryEventPublisher kafkaPublisher(
           KafkaTemplate<String, Object> kafkaTemplate, KafkaProperties kafkaProperties) {
     return new ProcessHistoryEventKafkaPublisher(
         kafkaTemplate, kafkaProperties);
   }
 
-  @Bean
-  @Qualifier("kafkaProcessHistoryHandler")
+  @Bean("kafkaProcessHistoryHandler")
   public ProcessPublisherHistoryEventHandler kafkaHandler(
-      @Qualifier("kafkaPublisher") ProcessHistoryEventPublisher publisher) {
-    return new ProcessPublisherHistoryEventHandler(publisher);
+      @Qualifier("kafkaPublisher") ProcessHistoryEventPublisher publisher,
+      HistoryMapper historyMapper,
+      @Lazy RepositoryService repositoryService,
+      CamundaImpersonationFactory camundaImpersonationFactory,
+      @Lazy ProcessInstanceRuntimeService processInstanceRuntimeService,
+      TransactionListenerRegistar transactionListenerRegistar) {
+    return new ProcessPublisherHistoryEventHandler(publisher, historyMapper, repositoryService,
+        camundaImpersonationFactory, processInstanceRuntimeService, transactionListenerRegistar);
   }
 }

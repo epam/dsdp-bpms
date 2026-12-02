@@ -38,7 +38,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
-public class BpmSecuritySupportListenerTest {
+class BpmSecuritySupportListenerTest {
 
   @Mock
   private ActivityImpl activity;
@@ -58,13 +58,13 @@ public class BpmSecuritySupportListenerTest {
   private BpmSecuritySupportListener bpmSupportListener;
 
   @BeforeEach
-  public void init() {
+  void init() {
     bpmSupportListener = new BpmSecuritySupportListener(authorizationStartEventListener,
         initiatorTokenStartEventListener, completerTaskEventListener);
   }
 
   @Test
-  public void shouldAddTaskListener() {
+  void shouldAddTaskListener() {
     when(activity.getActivityBehavior()).thenReturn(userTaskActivityBehavior);
     when(userTaskActivityBehavior.getTaskDefinition()).thenReturn(taskDefinition);
 
@@ -76,7 +76,7 @@ public class BpmSecuritySupportListenerTest {
   }
 
   @Test
-  public void shouldAddStartEventListeners() {
+  void shouldAddStartEventListeners() {
     bpmSupportListener.parseStartEvent(null, processDefinition, activity);
 
     ArgumentCaptor<ExecutionListener> captor = ArgumentCaptor.forClass(ExecutionListener.class);

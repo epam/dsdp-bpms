@@ -16,35 +16,29 @@
 
 package com.epam.digital.data.platform.bpm.it.bpmn;
 
-import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
-import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assertThat;
-import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.historyService;
-
+import com.epam.digital.data.platform.bpm.it.BaseBpmnIT;
 import com.epam.digital.data.platform.bpm.it.builder.StubData;
 import com.epam.digital.data.platform.bpm.it.dto.AssertWaitingActivityDto;
 import com.epam.digital.data.platform.bpm.it.dto.CompleteActivityDto;
 import com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import java.util.Map;
 import org.assertj.core.api.Assertions;
 import org.camunda.bpm.engine.test.Deployment;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 
-public class NestedEntityBpmnIT extends BaseBpmnIT {
+import java.util.Map;
+
+import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
+import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assertThat;
+import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.historyService;
+
+class NestedEntityBpmnIT extends BaseBpmnIT {
 
   private static final String PROCESS_DEFINITION_KEY = "nested_entity_test_process";
 
   @Test
   @Deployment(resources = "bpmn/nested_entity_test_process.bpmn")
-  public void test() throws JsonProcessingException {
-    stubDigitalSignatureRequest(StubData.builder()
-        .httpMethod(HttpMethod.POST)
-        .headers(Map.of("X-Access-Token", testUserToken))
-        .requestBody(
-            "/json/nested_entity_test_process/createPersonProfileSystemSignatureRequest.json")
-        .response("{\"signature\": \"test\"}")
-        .build());
+  void test() {
 
     stubDataFactoryRequest(StubData.builder()
         .httpMethod(HttpMethod.POST)
@@ -52,14 +46,6 @@ public class NestedEntityBpmnIT extends BaseBpmnIT {
         .resource("person-profile")
         .requestBody("/json/nested_entity_test_process/createPersonProfileRequest.json")
         .response("{\"personProfileId\":\"personProfileId\"}")
-        .build());
-
-    stubDigitalSignatureRequest(StubData.builder()
-        .httpMethod(HttpMethod.POST)
-        .headers(Map.of("X-Access-Token", testUserToken))
-        .requestBody(
-            "/json/nested_entity_test_process/createNestedTransactionEntitySystemSignatureRequest.json")
-        .response("{\"signature\": \"test\"}")
         .build());
 
     stubDataFactoryRequest(StubData.builder()
@@ -110,21 +96,6 @@ public class NestedEntityBpmnIT extends BaseBpmnIT {
         .superProcessInstanceId(processInstanceId).orderByProcessInstanceEndTime().asc()
         .list();
     Assertions.assertThat(processInstances).hasSize(2);
-
-    var personProfileSystemSignatureCephKey = "lowcode_" + processInstanceId + "_" +
-        processInstances.get(0).getId() + "_system_signature_ceph_key";
-    addExpectedVariable("person_profile_system_signature_ceph_key",
-        personProfileSystemSignatureCephKey);
-
-    assertSystemSignature(processInstanceId, "person_profile_system_signature_ceph_key",
-        "/json/nested_entity_test_process/createPersonProfileSystemSignatureCephData.json");
-
-    var transactionSystemSignatureCephKey = "lowcode_" + processInstanceId + "_" +
-        processInstances.get(1).getId() + "_system_signature_ceph_key";
-    addExpectedVariable("transaction_system_signature_ceph_key", transactionSystemSignatureCephKey);
-
-    assertSystemSignature(processInstanceId, "transaction_system_signature_ceph_key",
-        "/json/nested_entity_test_process/createNestedTransactionEntitySystemCephData.json");
 
     assertThat(processInstance).isEnded();
     assertThat(processInstance).variables().containsAllEntriesOf(expectedVariablesMap);

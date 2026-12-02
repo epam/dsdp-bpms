@@ -39,7 +39,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class PaymentBpmnParseListener extends AbstractBpmnParseListener {
 
-  public final static String PAYMENT_PROPERTY = "payment";
+  public static final String PAYMENT_PROPERTY = "payment";
 
   private final CreatePaymentIntentListener createPaymentIntentListener;
   private final CheckPaymentStatusListener checkPaymentStatusListener;

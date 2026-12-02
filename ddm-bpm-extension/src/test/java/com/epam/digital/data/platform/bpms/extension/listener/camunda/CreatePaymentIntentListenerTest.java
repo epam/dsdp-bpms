@@ -22,8 +22,8 @@ import com.epam.digital.data.platform.bpms.extension.delegate.dto.enums.Supporte
 import com.epam.digital.data.platform.bpms.extension.service.PaymentStripeService;
 import com.epam.digital.data.platform.dataaccessor.named.NamedVariableAccessor;
 import com.epam.digital.data.platform.dataaccessor.utils.TestVariableScope;
-import com.epam.digital.data.platform.storage.form.model.ApplicationStepInfo;
-import com.epam.digital.data.platform.storage.form.service.ApplicationContextService;
+import com.epam.digital.data.platform.model.ApplicationStepInfo;
+import com.epam.digital.data.platform.storage.context.service.ApplicationContextService;
 import lombok.SneakyThrows;
 import org.assertj.core.api.Assertions;
 import org.camunda.bpm.engine.delegate.DelegateTask;
@@ -114,7 +114,7 @@ class CreatePaymentIntentListenerTest {
 
   @Test
   void testNoChargeAmountVariableDefined() {
-    testVariableScope.getLocalVariables().put("stripePaymentCurrency", "usd");
+    testVariableScope.localVariables().put("stripePaymentCurrency", "usd");
     Assertions.assertThatThrownBy(() -> createPaymentIntentListener.notify(delegateTask))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage("Variable stripePaymentChargeAmount not found");
@@ -122,8 +122,8 @@ class CreatePaymentIntentListenerTest {
 
   @Test
   void testInvalidChargeAmountVariableDefined() {
-    testVariableScope.getLocalVariables().put("stripePaymentCurrency", "usd");
-    testVariableScope.getLocalVariables().put("stripePaymentChargeAmount", "1.2.3");
+    testVariableScope.localVariables().put("stripePaymentCurrency", "usd");
+    testVariableScope.localVariables().put("stripePaymentChargeAmount", "1.2.3");
     Assertions.assertThatThrownBy(() -> createPaymentIntentListener.notify(delegateTask))
         .isInstanceOf(NumberFormatException.class);
   }
@@ -131,8 +131,8 @@ class CreatePaymentIntentListenerTest {
   @ParameterizedTest
   @ValueSource(strings = {"0", "-1"})
   void testNegativeOrZeroChargeAmountVariableDefined(String paymentChargeAmount) {
-    testVariableScope.getLocalVariables().put("stripePaymentCurrency", "usd");
-    testVariableScope.getLocalVariables().put("stripePaymentChargeAmount", paymentChargeAmount);
+    testVariableScope.localVariables().put("stripePaymentCurrency", "usd");
+    testVariableScope.localVariables().put("stripePaymentChargeAmount", paymentChargeAmount);
     Assertions.assertThatThrownBy(() -> createPaymentIntentListener.notify(delegateTask))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage("Charge amount cannot be negative or zero");
@@ -142,9 +142,9 @@ class CreatePaymentIntentListenerTest {
   @CsvSource({"'100,01',10001,usd,USD", "42.42,4242,eur,EUR", "42,4200,uah,UAH"})
   void testNoPrepopulateDefined(String paymentChargeAmount, Long paymentChargeAmountInLong,
                                 String currency, SupportedCurrencies supportedCurrencies) {
-    testVariableScope.getLocalVariables().put("stripePublishableKey", "somePublishableKey");
-    testVariableScope.getLocalVariables().put("stripePaymentCurrency", currency);
-    testVariableScope.getLocalVariables().put("stripePaymentChargeAmount", paymentChargeAmount);
+    testVariableScope.localVariables().put("stripePublishableKey", "somePublishableKey");
+    testVariableScope.localVariables().put("stripePaymentCurrency", currency);
+    testVariableScope.localVariables().put("stripePaymentChargeAmount", paymentChargeAmount);
 
     Mockito.doReturn("someTaskId").when(delegateTask).getTaskDefinitionKey();
     Mockito.doReturn(Optional.empty()).when(service)
@@ -160,7 +160,7 @@ class CreatePaymentIntentListenerTest {
 
     createPaymentIntentListener.notify(delegateTask);
 
-    Assertions.assertThat(testVariableScope.getGlobalVariables())
+    Assertions.assertThat(testVariableScope.globalVariables())
         .containsEntry("__activity_payment_intent_id", "paymentIntentId");
 
     Mockito.verify(service)
@@ -183,10 +183,10 @@ class CreatePaymentIntentListenerTest {
   @SneakyThrows
   void testPrepopulateDefined(String paymentChargeAmount, Long paymentChargeAmountInLong,
       String currency, SupportedCurrencies supportedCurrencies) {
-    testVariableScope.getLocalVariables().put("stripePublishableKey", "somePublishableKey");
-    testVariableScope.getLocalVariables().put("stripePaymentCurrency", currency);
-    testVariableScope.getLocalVariables().put("stripePaymentChargeAmount", paymentChargeAmount);
-    testVariableScope.getTransientVariables()
+    testVariableScope.localVariables().put("stripePublishableKey", "somePublishableKey");
+    testVariableScope.localVariables().put("stripePaymentCurrency", currency);
+    testVariableScope.localVariables().put("stripePaymentChargeAmount", paymentChargeAmount);
+    testVariableScope.transientVariables()
         .put("userTaskInputFormDataPrepopulate", Spin.JSON("{\"property\":\"value\"}"));
 
     Mockito.doReturn("someTaskId").when(delegateTask).getTaskDefinitionKey();
@@ -206,10 +206,10 @@ class CreatePaymentIntentListenerTest {
         .startPaymentIntent(paymentChargeAmountInLong, supportedCurrencies);
     createPaymentIntentListener.notify(delegateTask);
 
-    Assertions.assertThat(testVariableScope.getGlobalVariables())
+    Assertions.assertThat(testVariableScope.globalVariables())
         .containsEntry("__activity_payment_intent_id", "paymentIntentId");
     JSONAssert.assertEquals(
-        testVariableScope.getTransientVariables().get("userTaskInputFormDataPrepopulate")
+        testVariableScope.transientVariables().get("userTaskInputFormDataPrepopulate")
             .toString(),
         "{\"property\":\"value\", \"__paymentIntent\":{\"id\":\"paymentIntentId\","
             + "\"clientSecret\":\"paymentIntentSecret\",\"amount\":" + paymentChargeAmountInLong

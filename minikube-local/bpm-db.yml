@@ -29,7 +29,7 @@ spec:
         app: bpm-db
     spec:
       containers:
-        - image: postgres:17.7
+        - image: postgres:18.4
           name: bpm-db
           ports:
             - containerPort: 5432

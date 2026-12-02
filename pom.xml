@@ -16,14 +16,14 @@
   -->
 
 <project xmlns="http://maven.apache.org/POM/4.0.0"
-  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
   <parent>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
-    <version>3.5.5</version>
+    <version>4.1.2</version>
   </parent>
 
   <groupId>com.epam.digital.data.platform</groupId>
@@ -42,23 +42,25 @@
     <module>ddm-bpm-security</module>
     <module>ddm-bpm-history-event-handler</module>
     <module>ddm-bpm-storage</module>
-<!--    Temporarily disabled - fix tests for ApplicationContextService migration-->
-<!--    <module>ddm-bpm-integration-tests</module>-->
+    <module>ddm-bpm-integration-tests</module>
     <module>ddm-bpm-observation-plugin</module>
     <module>ddm-bpm-spi-ext-api</module>
+    <module>ddm-bpm-juel-function</module>
   </modules>
 
   <properties>
-    <maven.compiler.source>17</maven.compiler.source>
-    <maven.compiler.target>17</maven.compiler.target>
+    <java.version>21</java.version>
+    <maven.compiler.source>${java.version}</maven.compiler.source>
+    <maven.compiler.target>${java.version}</maven.compiler.target>
 
-    <spring-cloud.version>2025.0.0</spring-cloud.version>
-    <spring-kafka.version>3.3.12</spring-kafka.version>
-    <springdoc-openapi-ui.version>2.8.15</springdoc-openapi-ui.version>
+    <spring-boot.version>4.1.2</spring-boot.version>
+    <spring-cloud.version>2025.1.4</spring-cloud.version>
+    <springdoc-openapi-ui.version>3.1.1</springdoc-openapi-ui.version>
 
     <camunda.version>7.24.0</camunda.version>
+    <ddm-bpm-engine.version>1.0.0-SNAPSHOT</ddm-bpm-engine.version>
 
-    <dso.version>1.0.0-SNAPSHOT</dso.version>
+    <digital-signature-service.version>1.0.0-SNAPSHOT</digital-signature-service.version>
     <ddm-starter-error-handler.version>1.0.0-SNAPSHOT</ddm-starter-error-handler.version>
     <ddm-starter-logging.version>1.0.0-SNAPSHOT</ddm-starter-logging.version>
     <ddm-starter-security.version>1.0.0-SNAPSHOT</ddm-starter-security.version>
@@ -66,41 +68,43 @@
     <ddm-file-storage.version>1.0.0-SNAPSHOT</ddm-file-storage.version>
     <application-external-context-client.version>1.0.0-SNAPSHOT</application-external-context-client.version>
     <ddm-message-payload-storage.version>1.0.0-SNAPSHOT</ddm-message-payload-storage.version>
-    <ddm-form-data-storage.version>1.0.0-SNAPSHOT</ddm-form-data-storage.version>
+    <ddm-form-data-storage-application-external-context.version>1.0.0-SNAPSHOT</ddm-form-data-storage-application-external-context.version>
     <ddm-idm-client.version>1.0.0-SNAPSHOT</ddm-idm-client.version>
     <ddm-starter-kafka.version>1.0.0-SNAPSHOT</ddm-starter-kafka.version>
     <datafactory.client.version>1.0.0-SNAPSHOT</datafactory.client.version>
     <excerpt-model.version>1.0.0-SNAPSHOT</excerpt-model.version>
     <ddm-notification-service-client.version>1.0.0-SNAPSHOT</ddm-notification-service-client.version>
     <ddm-starter-notifications.version>1.0.0-SNAPSHOT</ddm-starter-notifications.version>
-    <ddm-starter-juel-function.version>1.0.0-SNAPSHOT</ddm-starter-juel-function.version>
     <process-history-model.version>1.0.0-SNAPSHOT</process-history-model.version>
     <ddm-starter-actuator.version>1.0.0-SNAPSHOT</ddm-starter-actuator.version>
+    <ddm-starter-audit.version>1.0.0-SNAPSHOT</ddm-starter-audit.version>
 
-    <common-io.version>2.15.1</common-io.version>
-    <guava.version>33.0.0-jre</guava.version>
-    <mapstruct.version>1.5.5.Final</mapstruct.version>
-    <datasource-micrometer-spring-boot.version>1.0.3</datasource-micrometer-spring-boot.version>
-    <stripe.version>24.16.0</stripe.version>
-    <snakeyaml.version>2.2</snakeyaml.version>
-    <json-path.version>2.9.0</json-path.version>
-    <commons-compress.version>1.26.1</commons-compress.version>
-    <snappy-java.version>1.1.10.5</snappy-java.version>
-    <embedded-postgres-binaries.version>17.7.0</embedded-postgres-binaries.version>
-    <embedded.database.spring-test.version>2.7.1</embedded.database.spring-test.version>
-    <zonky.embedded.postgres.version>2.2.0</zonky.embedded.postgres.version>
+    <mapstruct.version>1.6.3</mapstruct.version>
+    <datasource-micrometer-spring-boot.version>2.2.1</datasource-micrometer-spring-boot.version>
+    <stripe.version>33.1.0</stripe.version>
+    <json-path.version>3.0.0</json-path.version>
+    <embedded-postgres-binaries.version>18.4.0</embedded-postgres-binaries.version>
+    <embedded.database.spring-test.version>2.8.0</embedded.database.spring-test.version>
+    <zonky.embedded.postgres.version>2.2.2</zonky.embedded.postgres.version>
     <wiremock.version>3.13.2</wiremock.version>
-    <embedded-redis.version>1.4.3</embedded-redis.version>
-    <spring-kafka-test.version>3.3.12</spring-kafka-test.version>
-    <javax.activation.version>1.2.0</javax.activation.version>
-    <postgresql.version>42.7.9</postgresql.version>
-    <jaxb-api.version>2.3.1</jaxb-api.version>
+    <apache.tika.version>4.1.0</apache.tika.version>
 
     <deployable.module>ddm-bpm</deployable.module>
+
+    <!-- Explicit dependency versions: unmanaged libraries or newer security fixes. -->
+    <bouncycastle-bom.version>1.86.1</bouncycastle-bom.version>
+    <rabbit-amqp-client.version>5.35.0</rabbit-amqp-client.version>
   </properties>
 
   <dependencyManagement>
     <dependencies>
+      <dependency>
+        <groupId>org.bouncycastle</groupId>
+        <artifactId>bc-jdk18on-bom</artifactId>
+        <version>${bouncycastle-bom.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
       <!-- BPMS module dependencies -->
       <dependency>
         <groupId>com.epam.digital.data.platform</groupId>
@@ -109,12 +113,17 @@
       </dependency>
       <dependency>
         <groupId>com.epam.digital.data.platform</groupId>
+        <artifactId>ddm-bpm-engine-rest-core</artifactId>
+        <version>${ddm-bpm-engine.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.epam.digital.data.platform</groupId>
         <artifactId>ddm-bpm-data-accessor</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
         <groupId>com.epam.digital.data.platform</groupId>
-        <artifactId>ddm-bpm-engine</artifactId>
+        <artifactId>ddm-bpm-engine-extension</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
@@ -152,6 +161,11 @@
         <artifactId>ddm-bpm-spi-ext-api</artifactId>
         <version>${project.version}</version>
       </dependency>
+      <dependency>
+        <groupId>com.epam.digital.data.platform</groupId>
+        <artifactId>ddm-bpm-juel-function</artifactId>
+        <version>${project.version}</version>
+      </dependency>
 
       <!-- Spring dependencies -->
       <dependency>
@@ -160,6 +174,17 @@
         <version>${spring-cloud.version}</version>
         <type>pom</type>
         <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter</artifactId>
+        <version>${spring-boot.version}</version>
+        <exclusions>
+          <exclusion>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-logging</artifactId>
+          </exclusion>
+        </exclusions>
       </dependency>
       <dependency>
         <groupId>org.springframework.kafka</groupId>
@@ -174,28 +199,62 @@
 
       <!-- Camunda dependencies -->
       <dependency>
-        <groupId>org.camunda.bpm.springboot</groupId>
-        <artifactId>camunda-bpm-spring-boot-starter</artifactId>
-        <version>${camunda.version}</version>
-        <type>pom</type>
-        <scope>import</scope>
+        <groupId>com.epam.digital.data.platform</groupId>
+        <artifactId>ddm-bpm-spring-boot-starter</artifactId>
+        <version>${ddm-bpm-engine.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.epam.digital.data.platform</groupId>
+        <artifactId>ddm-bpm-spring-boot-starter-rest</artifactId>
+        <version>${ddm-bpm-engine.version}</version>
       </dependency>
       <dependency>
         <groupId>org.camunda.bpm</groupId>
         <artifactId>camunda-engine-rest-openapi</artifactId>
         <version>${camunda.version}</version>
       </dependency>
+      <dependency>
+        <groupId>com.epam.digital.data.platform</groupId>
+        <artifactId>ddm-bpm-engine</artifactId>
+        <version>${ddm-bpm-engine.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.epam.digital.data.platform</groupId>
+        <artifactId>ddm-bpm-engine-plugin-spin</artifactId>
+        <version>${ddm-bpm-engine.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.epam.digital.data.platform</groupId>
+        <artifactId>ddm-bpm-spin-dataformat-xml-dom</artifactId>
+        <version>${ddm-bpm-engine.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.epam.digital.data.platform</groupId>
+        <artifactId>ddm-bpm-spin-dataformat-json-jackson</artifactId>
+        <version>${ddm-bpm-engine.version}</version>
+      </dependency>
+
+      <dependency>
+        <groupId>org.camunda.spin</groupId>
+        <artifactId>camunda-spin-core</artifactId>
+        <version>${camunda.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.camunda.bpm</groupId>
+        <artifactId>camunda-bpm-assert</artifactId>
+        <version>${camunda.version}</version>
+      </dependency>
 
       <!-- DDM Libraries -->
       <dependency>
         <groupId>com.epam.digital.data.platform</groupId>
-        <artifactId>digital-signature-ops-api</artifactId>
-        <version>${dso.version}</version>
+        <artifactId>digital-signature-service-api</artifactId>
+        <version>${digital-signature-service.version}</version>
       </dependency>
       <dependency>
         <groupId>com.epam.digital.data.platform</groupId>
-        <artifactId>digital-signature-ops-client</artifactId>
-        <version>${dso.version}</version>
+        <artifactId>digital-signature-service-client</artifactId>
+        <version>${digital-signature-service.version}</version>
       </dependency>
       <dependency>
         <groupId>com.epam.digital.data.platform</groupId>
@@ -229,8 +288,8 @@
       </dependency>
       <dependency>
         <groupId>com.epam.digital.data.platform</groupId>
-        <artifactId>ddm-form-data-storage</artifactId>
-        <version>${ddm-form-data-storage.version}</version>
+        <artifactId>ddm-form-data-storage-application-external-context</artifactId>
+        <version>${ddm-form-data-storage-application-external-context.version}</version>
       </dependency>
       <dependency>
         <groupId>com.epam.digital.data.platform</groupId>
@@ -280,11 +339,6 @@
       </dependency>
       <dependency>
         <groupId>com.epam.digital.data.platform</groupId>
-        <artifactId>ddm-starter-juel-function</artifactId>
-        <version>${ddm-starter-juel-function.version}</version>
-      </dependency>
-      <dependency>
-        <groupId>com.epam.digital.data.platform</groupId>
         <artifactId>process-history-model</artifactId>
         <version>${process-history-model.version}</version>
       </dependency>
@@ -295,40 +349,20 @@
       </dependency>
       <dependency>
         <groupId>com.epam.digital.data.platform</groupId>
+        <artifactId>ddm-starter-audit</artifactId>
+        <version>${ddm-starter-audit.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.epam.digital.data.platform</groupId>
         <artifactId>application-external-context-client</artifactId>
         <version>${application-external-context-client.version}</version>
       </dependency>
 
       <!-- Other dependencies -->
       <dependency>
-        <groupId>org.xerial.snappy</groupId>
-        <artifactId>snappy-java</artifactId>
-        <version>${snappy-java.version}</version>
-      </dependency>
-      <dependency>
-        <groupId>org.yaml</groupId>
-        <artifactId>snakeyaml</artifactId>
-        <version>${snakeyaml.version}</version>
-      </dependency>
-      <dependency>
         <groupId>com.jayway.jsonpath</groupId>
         <artifactId>json-path</artifactId>
         <version>${json-path.version}</version>
-      </dependency>
-      <dependency>
-        <groupId>org.apache.commons</groupId>
-        <artifactId>commons-compress</artifactId>
-        <version>${commons-compress.version}</version>
-      </dependency>
-      <dependency>
-        <groupId>commons-io</groupId>
-        <artifactId>commons-io</artifactId>
-        <version>${common-io.version}</version>
-      </dependency>
-      <dependency>
-        <groupId>com.google.guava</groupId>
-        <artifactId>guava</artifactId>
-        <version>${guava.version}</version>
       </dependency>
       <dependency>
         <groupId>org.mapstruct</groupId>
@@ -351,9 +385,9 @@
         <version>${stripe.version}</version>
       </dependency>
       <dependency>
-        <groupId>javax.xml.bind</groupId>
-        <artifactId>jaxb-api</artifactId>
-        <version>${jaxb-api.version}</version>
+        <groupId>org.apache.tika</groupId>
+        <artifactId>tika-core</artifactId>
+        <version>${apache.tika.version}</version>
       </dependency>
 
       <!-- Testing dependencies -->
@@ -389,27 +423,6 @@
         <scope>test</scope>
       </dependency>
       <dependency>
-        <groupId>com.github.codemonstur</groupId>
-        <artifactId>embedded-redis</artifactId>
-        <version>${embedded-redis.version}</version>
-        <scope>test</scope>
-      </dependency>
-      <dependency>
-        <groupId>org.springframework.kafka</groupId>
-        <artifactId>spring-kafka-test</artifactId>
-        <version>${spring-kafka-test.version}</version>
-        <exclusions>
-          <exclusion>
-            <groupId>ch.qos.logback</groupId>
-            <artifactId>logback-classic</artifactId>
-          </exclusion>
-          <exclusion>
-            <groupId>ch.qos.logback</groupId>
-            <artifactId>logback-core</artifactId>
-          </exclusion>
-        </exclusions>
-      </dependency>
-      <dependency>
         <groupId>io.zonky.test.postgres</groupId>
         <artifactId>embedded-postgres-binaries-bom</artifactId>
         <version>${embedded-postgres-binaries.version}</version>
@@ -418,14 +431,6 @@
       </dependency>
     </dependencies>
   </dependencyManagement>
-
-  <dependencies>
-    <dependency>
-      <groupId>javax.activation</groupId>
-      <artifactId>javax.activation-api</artifactId>
-      <version>${javax.activation.version}</version>
-    </dependency>
-  </dependencies>
 
   <build>
     <plugins>
@@ -493,7 +498,6 @@
       <plugin>
         <groupId>org.cyclonedx</groupId>
         <artifactId>cyclonedx-maven-plugin</artifactId>
-        <version>2.7.4</version>
         <configuration>
           <outputName>bom-dt</outputName>
         </configuration>
@@ -509,3 +513,4 @@
     </plugins>
   </build>
 </project>
+

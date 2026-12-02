@@ -27,11 +27,6 @@
 
   <artifactId>ddm-bpm-history-event-handler</artifactId>
 
-  <properties>
-    <maven.compiler.source>17</maven.compiler.source>
-    <maven.compiler.target>17</maven.compiler.target>
-  </properties>
-
   <dependencies>
     <!-- BPMS module dependencies -->
     <dependency>
@@ -65,8 +60,8 @@
 
     <!-- Camunda dependencies -->
     <dependency>
-      <groupId>org.camunda.bpm.springboot</groupId>
-      <artifactId>camunda-bpm-spring-boot-starter-rest</artifactId>
+      <groupId>com.epam.digital.data.platform</groupId>
+      <artifactId>ddm-bpm-spring-boot-starter-rest</artifactId>
     </dependency>
 
     <!-- DDM libraries -->
@@ -83,6 +78,7 @@
     <dependency>
       <groupId>org.projectlombok</groupId>
       <artifactId>lombok</artifactId>
+      <scope>provided</scope>
     </dependency>
     <dependency>
       <groupId>org.mapstruct</groupId>
@@ -117,7 +113,7 @@
     </dependency>
     <dependency>
       <groupId>com.epam.digital.data.platform</groupId>
-      <artifactId>ddm-bpm-engine</artifactId>
+      <artifactId>ddm-bpm-engine-extension</artifactId>
       <scope>test</scope>
     </dependency>
     <dependency>

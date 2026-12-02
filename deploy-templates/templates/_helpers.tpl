@@ -1,3 +1,9 @@
+{{- define "bpms.certificate.kafkaSecretName" -}}
+{{- printf "%s-client-tls-kafka" (include "bpms.name" .) | trunc 63 | trimSuffix "-" -}}
+{{- end }}
+{{- define "bpms.certificate.postgresSecretName" -}}
+{{- printf "%s-client-tls-postgres" (include "bpms.name" .) | trunc 63 | trimSuffix "-" -}}
+{{- end }}
 {{- define "bpms.name" }}
 {{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix "-" }}
 {{- end }}
@@ -52,6 +58,10 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- printf "%s-%s" (include "keycloak.urlPrefix" .) .Values.keycloak.realms.admin -}}
 {{- end -}}
 
+{{- define "issuer.officer-portal" -}}
+{{- printf "%s-%s" (include "keycloak.urlPrefix" .) .Values.keycloak.realms.officerPortal -}}
+{{- end }}
+
 {{- define "jwksUri.mygov-biz" -}}
 {{- printf "%s-%s%s" (include "keycloak.urlPrefix" .) (index .Values "keycloak" "mygov-biz-client" "realm") .Values.keycloak.certificatesEndpoint -}}
 {{- end -}}
@@ -60,16 +70,14 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- printf "%s-%s%s" (include "keycloak.urlPrefix" .) .Values.keycloak.realms.admin .Values.keycloak.certificatesEndpoint -}}
 {{- end -}}
 
+{{- define "jwksUri.officer-portal" -}}
+{{- printf "%s-%s%s" (include "keycloak.urlPrefix" .) .Values.keycloak.realms.officerPortal .Values.keycloak.certificatesEndpoint -}}
+{{- end }}
+
 {{- define "traffic.excludeOutboundPorts" }}
 {{- $ports := list }}
 {{- if .Values.postgres.port }}
 {{- $ports = append $ports .Values.postgres.port }}
-{{- end }}
-{{- if .Values.s3.port }}
-{{- $ports = append $ports .Values.s3.port }}
-{{- end }}
-{{- if .Values.sentinel.port }}
-{{- $ports = append $ports .Values.sentinel.port }}
 {{- end }}
 {{- if .Values.extraTrafficExcludeOutboundPorts }}
 {{- $ports = append $ports .Values.extraTrafficExcludeOutboundPorts }}
@@ -95,19 +103,10 @@ sidecar.istio.io/proxyMemory: {{ .Values.istio.sidecar.resources.requests.memory
 {{- end -}}
 
 {{- define "s3.bucketName" }}
+{{- $clusterName := .clusterName }}
 {{- $namespace := .namespace }}
 {{- $bucketName := .bucketName }}
-{{- printf "%s-%s" $namespace $bucketName }}
-{{- end }}
-
-{{- define "s3.endpoint" }}
-{{- $protocol := ternary "https" "http" .Values.s3.tls }}
-{{- $s3BaseUrl := printf "%s://%s" $protocol .Values.s3.host }}
-{{- if .Values.s3.port }}
-{{- printf "%s:%v" $s3BaseUrl .Values.s3.port }}
-{{- else }}
-{{- $s3BaseUrl }}
-{{- end }}
+{{- printf "%s-%s-%s" $clusterName $namespace $bucketName }}
 {{- end }}
 
 {{- define "database.name" -}}
@@ -119,3 +118,6 @@ sidecar.istio.io/proxyMemory: {{ .Values.istio.sidecar.resources.requests.memory
 {{- printf "%s_%s_%s" $clusterName $releaseNameSpace .Values.postgres.database -}}
 {{- end -}}
 {{- end -}}
+{{- define "bpms.certificate.rabbitmqSecretName" -}}
+{{- printf "%s-client-tls-rabbitmq" (include "bpms.name" .) | trunc 63 | trimSuffix "-" -}}
+{{- end }}

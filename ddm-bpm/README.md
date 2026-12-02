@@ -14,7 +14,7 @@
 * Postgres database is configured and running;
 * Ceph-storage is configured and running;
 * Keycloak is configured and running;
-* digital-signature-ops service is configured and running.
+* The DSO endpoint configured for the local profile is running.
 
 #### Configuration
 
@@ -31,8 +31,8 @@ spring:
 registry-rest-api:
   url: data factory base url;
     
-dso:
-  url: digital signature ops service base url;
+digital-signature-service:
+  url: digital signature service base url;
   
 excerpt-service-api:
   url: base url for Excerpt connectors;

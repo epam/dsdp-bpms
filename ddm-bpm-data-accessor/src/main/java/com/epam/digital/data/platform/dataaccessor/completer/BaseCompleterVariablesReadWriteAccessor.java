@@ -19,8 +19,8 @@ package com.epam.digital.data.platform.dataaccessor.completer;
 import com.epam.digital.data.platform.dataaccessor.VariableAccessor;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.lang.NonNull;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Base class that is used for <i>completer</i> variables accessing

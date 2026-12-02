@@ -16,10 +16,11 @@
 
 package com.epam.digital.data.platform.dataaccessor.named;
 
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+
 import java.util.Objects;
 import java.util.Optional;
-import org.springframework.lang.NonNull;
-import org.springframework.lang.Nullable;
 
 /**
  * Class that is used for read accessing the variable with predefined name from variable storage
@@ -77,7 +78,7 @@ public interface NamedVariableReadAccessor<T> {
    * @param defaultValue value that will be returned in case of {@code null} variable value
    * @return return variable value if the variable present and not null or else default
    */
-  @NonNull
+  @Nullable
   default T getOrDefault(T defaultValue) {
     return Objects.requireNonNullElse(get(), defaultValue);
   }
@@ -88,7 +89,7 @@ public interface NamedVariableReadAccessor<T> {
    * @param defaultValue value that will be returned in case of {@code null} variable value
    * @return return variable value if the variable present and not null or else default
    */
-  @NonNull
+  @Nullable
   default T getLocalOrDefault(T defaultValue) {
     return Objects.requireNonNullElse(getLocal(), defaultValue);
   }

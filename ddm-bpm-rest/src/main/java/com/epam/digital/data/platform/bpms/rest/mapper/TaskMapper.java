@@ -16,14 +16,11 @@
 
 package com.epam.digital.data.platform.bpms.rest.mapper;
 
-import com.epam.digital.data.platform.bpms.api.dto.DdmTaskExpandedDto;
 import com.epam.digital.data.platform.bpms.api.dto.DdmLightweightTaskDto;
 import com.epam.digital.data.platform.bpms.api.dto.DdmTaskDto;
+import com.epam.digital.data.platform.bpms.api.dto.DdmTaskExpandedDto;
 import com.epam.digital.data.platform.bpms.api.dto.DdmTaskQueryDto;
 import com.epam.digital.data.platform.bpms.api.dto.DdmVariableValueDto;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 import org.camunda.bpm.engine.rest.dto.VariableValueDto;
 import org.camunda.bpm.engine.rest.dto.task.TaskDto;
 import org.camunda.bpm.engine.rest.dto.task.TaskQueryDto;
@@ -31,6 +28,9 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Named;
 import org.mapstruct.ReportingPolicy;
+
+import java.util.List;
+import java.util.Map;
 
 @Mapper(unmappedTargetPolicy = ReportingPolicy.IGNORE, componentModel = "spring",
     uses = LocalDateTimeMapper.class)
@@ -51,7 +51,7 @@ public interface TaskMapper {
           var businessKey = processBusinessKeys.get(dto.getProcessInstanceId());
 
           return toDdmTaskDto(dto, processDefinitionName, businessKey);
-        }).collect(Collectors.toList());
+        }).toList();
   }
 
   @Mapping(target = "created", qualifiedByName = "toLocalDateTime")

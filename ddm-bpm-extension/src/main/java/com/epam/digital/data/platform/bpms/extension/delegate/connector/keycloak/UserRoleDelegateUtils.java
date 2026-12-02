@@ -17,25 +17,27 @@
 package com.epam.digital.data.platform.bpms.extension.delegate.connector.keycloak;
 
 import com.epam.digital.data.platform.starter.security.dto.enums.KeycloakPlatformRole;
+import org.keycloak.representations.idm.RoleRepresentation;
+
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
-import java.util.stream.Collectors;
-import org.keycloak.representations.idm.RoleRepresentation;
 
-public class UserRoleDelegateUtils {
+public final class UserRoleDelegateUtils {
 
   public static final Map<String, UnaryOperator<List<RoleRepresentation>>> ROLES_BY_TYPE =
       Map.of(
           "REGISTRY ROLES", registryRoles -> registryRoles.stream()
               .filter(Predicate.not(UserRoleDelegateUtils::isPlatformRole))
-              .collect(Collectors.toList()),
+              .toList(),
           "PLATFORM ROLES", platformRoles -> platformRoles.stream()
               .filter(UserRoleDelegateUtils::isPlatformRole)
-              .collect(Collectors.toList()),
+              .toList(),
           "ALL ROLES", roles -> roles
       );
+
+  private UserRoleDelegateUtils() {}
 
   private static boolean isPlatformRole(RoleRepresentation role) {
     return KeycloakPlatformRole.containsRole(role.getName());

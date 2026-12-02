@@ -20,7 +20,7 @@ import com.epam.digital.data.platform.integration.idm.config.IdmClientServiceCon
 import com.epam.digital.data.platform.integration.idm.factory.IdmServiceFactory;
 import com.epam.digital.data.platform.integration.idm.model.KeycloakClientProperties;
 import com.epam.digital.data.platform.integration.idm.service.IdmService;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -29,11 +29,11 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 
 @Configuration
+@RequiredArgsConstructor
 @Import(IdmClientServiceConfig.class)
 public class IdmConfig {
 
-  @Autowired
-  public IdmServiceFactory idmServiceFactory;
+  public final IdmServiceFactory idmServiceFactory;
 
   @Bean
   @ConditionalOnProperty(prefix = "keycloak.officer", value = "realm")

@@ -20,7 +20,6 @@ import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalToJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
-import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -30,7 +29,7 @@ import org.camunda.bpm.engine.test.Deployment;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Qualifier;
 
-public class RegistryConnectorDelegatesIT extends BaseIT {
+class RegistryConnectorDelegatesIT extends BaseIT {
 
   @Inject
   @Qualifier("platformGatewayMockServer")
@@ -38,16 +37,15 @@ public class RegistryConnectorDelegatesIT extends BaseIT {
 
   @Test
   @Deployment(resources = "bpmn/connector/registryConnectors.bpmn")
-  public void searchInAnotherRegistry() {
-    platformGatewayMockServer.addStubMapping(
-        stubFor(post(urlPathEqualTo(
+  void searchInAnotherRegistry() {
+    platformGatewayMockServer.stubFor(post(urlPathEqualTo(
             "/data-factory/another_registry/search/test_resource"))
             .withRequestBody(equalTo("{\"searchVariable\":\"searchValue\"}"))
             .withHeader("Content-Type", equalTo("application/json"))
             .withHeader("X-Source-System", equalTo("Low-code Platform"))
             .withHeader("X-Source-Application", equalTo("ddm-bpm-extension"))
             .willReturn(aResponse().withStatus(200)
-                .withBody("[{\"variable\":\"test_value\"}]"))));
+                .withBody("[{\"variable\":\"test_value\"}]")));
 
     var processInstance = runtimeService
         .startProcessInstanceByKey("search_in_another_registry");
@@ -56,16 +54,15 @@ public class RegistryConnectorDelegatesIT extends BaseIT {
 
   @Test
   @Deployment(resources = "bpmn/connector/registryConnectors.bpmn")
-  public void startBpInAnotherRegistry() {
-    platformGatewayMockServer.addStubMapping(
-        stubFor(post(urlPathEqualTo(
+  void startBpInAnotherRegistry() {
+    platformGatewayMockServer.stubFor(post(urlPathEqualTo(
             "/bp-gateway/another_registry/api/start-bp"))
             .withRequestBody(equalToJson(
                 "{\"businessProcessDefinitionKey\":\"test_business_process_key\","
                     + "\"startVariables\":{\"startVariable\":\"startValue\"}}"))
             .withHeader("Content-Type", equalTo("application/json"))
             .willReturn(aResponse().withStatus(200)
-                .withBody("{\"resultVariables\":{\"variable\":\"test_value\"}}"))));
+                .withBody("{\"resultVariables\":{\"variable\":\"test_value\"}}")));
 
     var processInstance = runtimeService
         .startProcessInstanceByKey("start_bp_in_another_registry");

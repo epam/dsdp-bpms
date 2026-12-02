@@ -1,6 +1,8 @@
 spring:
   application:
     name: ddm-bpm-integration-tests
+  main:
+    allow-bean-definition-overriding: true
   jersey:
     application-path: api
   datasource:
@@ -23,22 +25,53 @@ camunda:
       password: camunda
     job-execution:
       enabled: false
+
 data-platform:
   kafka:
     bootstrap: ${spring.embedded.kafka.brokers}
-    enabled: false
+    producer:
+      enabled: true
+      custom-config:
+        "[transactional.id]": tx-${random.uuid}
+        "[enable.idempotence]": true
+    consumer:
+      enabled: true
+      group-id: bpms
+      key-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      trusted-packages:
+        - com.epam.digital.data.platform.bpms.extension.delegate.dto
+        - com.epam.digital.data.platform.bphistory.model
+      custom-config:
+        "[spring.deserializer.key.delegate.class]": org.apache.kafka.common.serialization.StringDeserializer
+        "[spring.deserializer.value.delegate.class]": org.springframework.kafka.support.serializer.JsonDeserializer
+        "[isolation.level]": read_committed
+        "[enable.auto.commit]": false
     topic-properties:
       creation:
-        enabled: false
+        enabled: true
+        num-partitions: 2
+        replication-factor: 1
+    topics:
+      history-process-instance-topic: bpm-history-process
+      history-task-topic: bpm-history-task
+      user-notifications: user-notifications
+      lowcode-file-storage-cleanup-topic: bpm-lowcode-file-storage-cleanup
+      data-load-csv-topic-inbound: data-load.csv.incoming
+      data-load-csv-topic-outbound: data-load.csv.outcoming
+    error-handler:
+      initial-interval: 1500
+      max-elapsed-time: 6000
+      multiplier: 2
     ssl:
       enabled: false
 
 digital-signature:
-  provider: dso
+  provider: nop
 data-factory:
   enabled: true
 
-dso:
+digital-signature-service:
   url: http://localhost:8081
 
 registry-rest-api:
@@ -47,6 +80,11 @@ registry-rest-api:
 storage:
   message-payload:
     type: external
+  application-context:
+    type: external
+  externalContext:
+    service:
+      base-url: http://localhost:8181
 
 platform-gateway:
   url: http://localhost:9779
@@ -91,6 +129,8 @@ registry-regulation:
       - name: head-officer
 
 management:
+  opentelemetry:
+    enabled: false
   health:
     kafka:
       enabled: false
@@ -98,3 +138,19 @@ management:
 kubernetes:
   namespace:
     current: current-namespace
+
+audit:
+  kafka:
+    bootstrap: ${spring.embedded.kafka.brokers}
+    topic: audit-events
+    schema-registry:
+      url: http://localhost:8081
+      ssl:
+        enabled: false
+    ssl:
+      enabled: false
+
+CSRF_SECRET: test-csrf-secret-for-integration-tests
+
+logging:
+  config: classpath:log4j2-local-console.xml

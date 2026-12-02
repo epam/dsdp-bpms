@@ -14,30 +14,23 @@
 
 package com.epam.digital.data.platform.bpms.extension.config;
 
+import com.epam.digital.data.platform.bpms.extension.service.DigitalSystemSignatureService;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import com.epam.digital.data.platform.bpms.extension.digitalsignature.dto.SystemSignatureDto;
-import com.epam.digital.data.platform.bpms.extension.service.DigitalSystemSignatureService;
-import com.fasterxml.jackson.core.JsonProcessingException;
 
 /**
  * No operation digital signature provider
  */
 @Configuration
 @ConditionalOnProperty(value = "digital-signature.provider", havingValue = "nop",
-    matchIfMissing = false)
+    matchIfMissing = true)
 public class NopDigitalSignatureConfig {
 
   @Bean
   public DigitalSystemSignatureService digitalSystemSignatureService() {
-    return new DigitalSystemSignatureService() {
-      @Override
-      public String sign(SystemSignatureDto systemSignatureDto) throws JsonProcessingException {
-        return StringUtils.EMPTY;
-      }
-    };
+    return systemSignatureDto -> StringUtils.EMPTY;
   }
 
 }

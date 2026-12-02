@@ -19,6 +19,8 @@ package com.epam.digital.data.platform.bpms.security.listener;
 import com.epam.digital.data.platform.dataaccessor.annotation.SystemVariable;
 import com.epam.digital.data.platform.dataaccessor.initiator.InitiatorVariablesAccessor;
 import com.epam.digital.data.platform.dataaccessor.named.NamedVariableAccessor;
+import com.epam.digital.data.platform.starter.security.dto.JwtClaimsDto;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.camunda.bpm.engine.delegate.DelegateExecution;
@@ -38,6 +40,10 @@ public class InitiatorTokenStartEventListener implements ExecutionListener {
   private final InitiatorVariablesAccessor initiatorVariablesAccessor;
   @SystemVariable(name = "_meta_previousActivityId")
   private NamedVariableAccessor<String> previousActivityIdVariableAccessor;
+  @SystemVariable(name = "rootProcessInstanceId")
+  private NamedVariableAccessor<String> rootProcessInstanceId;
+  @SystemVariable(name = "x_user_context")
+  private NamedVariableAccessor<Map<String, String>> xUserContextVariable;
 
   @Override
   public void notify(DelegateExecution execution) {
@@ -55,6 +61,12 @@ public class InitiatorTokenStartEventListener implements ExecutionListener {
     log.debug("Setting initiator access token. ProcessDefinitionId={}, processInstanceId={}",
         execution.getProcessDefinitionId(), execution.getProcessInstanceId());
 
+    if (auth != null && auth.getDetails() instanceof JwtClaimsDto claims) {
+      xUserContextVariable.on(execution).set(
+          Map.of("keycloakId", claims.getSubject(), "userName", claims.getPreferredUsername()));
+    }
+
     previousActivityIdVariableAccessor.on(execution).set(execution.getCurrentActivityId());
+    rootProcessInstanceId.on(execution).set(execution.getProcessInstanceId());
   }
 }

@@ -19,13 +19,11 @@ package com.epam.digital.data.platform.bpms.extension.it;
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
-import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 
 import com.epam.digital.data.platform.dso.api.dto.SignResponseDto;
 import com.epam.digital.data.platform.storage.form.dto.FormDataDto;
 import com.epam.digital.data.platform.storage.form.dto.FormDataInputWrapperDto;
-import com.fasterxml.jackson.core.JsonProcessingException;
 import java.util.LinkedHashMap;
 import org.camunda.bpm.engine.test.Deployment;
 import org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests;
@@ -37,15 +35,15 @@ class DigitalSystemSignatureDelegateIT extends BaseIT {
   @Test
   @Disabled("Not working functionality without dso service")
   @Deployment(resources = {"bpmn/connector/testDigitalSignatureConnectorDelegate.bpmn"})
-  void testDigitalSignatureConnectorDelegate() throws JsonProcessingException {
+  void testDigitalSignatureConnectorDelegate() {
     var response = SignResponseDto.builder().signature("test").build();
-    digitalSignatureMockServer.addStubMapping(
+    digitalSignatureMockServer.
         stubFor(post(urlPathEqualTo("/api/eseal/sign"))
             .withHeader("Content-Type", equalTo("application/json"))
             .withRequestBody(equalTo("{\"data\":\"{\\\"name\\\":\\\"John\\\"}\"}"))
             .willReturn(
                 aResponse().withHeader("Content-Type", "application/json").withStatus(200)
-                    .withBody(objectMapper.writeValueAsString(response)))));
+                    .withBody(objectMapper.writeValueAsString(response))));
 
     var processInstance = runtimeService
         .startProcessInstanceByKey("testDigitalSignatureConnectorDelegate_key");

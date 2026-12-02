@@ -16,26 +16,27 @@
 
 package com.epam.digital.data.platform.bpms.extension.delegate.notification;
 
-import com.epam.digital.data.platform.bpms.spi.api.delegate.BaseJavaDelegate;
 import com.epam.digital.data.platform.bpms.extension.delegate.LanguageUtils;
+import com.epam.digital.data.platform.bpms.spi.api.delegate.BaseJavaDelegate;
 import com.epam.digital.data.platform.dataaccessor.annotation.SystemVariable;
 import com.epam.digital.data.platform.dataaccessor.named.NamedVariableAccessor;
+import com.epam.digital.data.platform.notification.dto.NotificationCategory;
 import com.epam.digital.data.platform.notification.dto.NotificationContextDto;
+import com.epam.digital.data.platform.notification.dto.NotificationStatus;
 import com.epam.digital.data.platform.notification.dto.Recipient;
 import com.epam.digital.data.platform.notification.dto.Recipient.RecipientRealm;
 import com.epam.digital.data.platform.notification.dto.UserNotificationDto;
 import com.epam.digital.data.platform.notification.dto.UserNotificationMessageDto;
 import com.epam.digital.data.platform.starter.notifications.facade.UserNotificationFacade;
-
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-
 import lombok.RequiredArgsConstructor;
 import org.camunda.bpm.engine.delegate.DelegateExecution;
 import org.camunda.bpm.engine.impl.persistence.entity.ExecutionEntity;
 import org.camunda.spin.json.SpinJsonNode;
 import org.springframework.beans.factory.annotation.Value;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 @RequiredArgsConstructor
 public class SendUserNotificationDelegate extends BaseJavaDelegate {
@@ -54,6 +55,12 @@ public class SendUserNotificationDelegate extends BaseJavaDelegate {
   protected NamedVariableAccessor<String> notificationRecipientRealmVariable;
   @SystemVariable(name = "notificationLanguage", isTransient = true)
   protected NamedVariableAccessor<String> notificationLanguageVariable;
+  @SystemVariable(name = "notificationCategory", isTransient = true)
+  protected NamedVariableAccessor<String> notificationCategoryVariable;
+  @SystemVariable(name = "notificationStatus", isTransient = true)
+  protected NamedVariableAccessor<String> notificationStatusVariable;
+  @SystemVariable(name = "notificationData", isTransient = true)
+  protected NamedVariableAccessor<Map<String, Object>> notificationDataVariable;
   @Value("${spring.application.name}")
   private String springAppName;
 
@@ -70,10 +77,20 @@ public class SendUserNotificationDelegate extends BaseJavaDelegate {
 
     var notificationSubject = notificationSubjectVariable.from(execution).get();
     var notificationTemplate = notificationTemplateVariable.from(execution).get();
-    var notificationTemplateModel = (Map<String, Object>) Objects.requireNonNull(
+    var notificationTemplateModel = Objects.requireNonNull(
         notificationTemplateModelVariable.from(execution).get()).mapTo(Map.class);
     var notificationLanguage = notificationLanguageVariable.from(execution).get();
     LanguageUtils.validateLanguage(notificationLanguage);
+
+    var notificationCategoryStr = notificationCategoryVariable.from(execution).get();
+    var notificationCategory = notificationCategoryStr != null
+        ? NotificationCategory.valueOf(notificationCategoryStr)
+        : null;
+    var notificationStatusStr = notificationStatusVariable.from(execution).get();
+    var notificationStatus = notificationStatusStr != null
+        ? NotificationStatus.valueOf(notificationStatusStr)
+        : null;
+    var data = notificationDataVariable.from(execution).getLocal();
 
     var notificationMessage = UserNotificationMessageDto.builder()
         .recipients(List.of(Recipient.builder()
@@ -95,6 +112,9 @@ public class SendUserNotificationDelegate extends BaseJavaDelegate {
             .templateName(notificationTemplate)
             .title(notificationSubject)
             .language(notificationLanguage)
+            .category(notificationCategory)
+            .status(notificationStatus)
+            .data(data)
             .build())
         .build();
 

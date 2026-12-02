@@ -58,7 +58,8 @@ public class ExcerptConnectorStatusDelegate extends BaseJavaDelegate {
         .processExecutionHttpHeaders()
         .digitalSignatureHttpHeaders()
         .accessTokenHeader()
-        .build();
+        .build()
+        .toSingleValueMap();
     var response = excerptFeignClient.performGet(excerptIdentifier, headers);
     log.debug("Got excerpt status by id {}", excerptIdentifier);
 

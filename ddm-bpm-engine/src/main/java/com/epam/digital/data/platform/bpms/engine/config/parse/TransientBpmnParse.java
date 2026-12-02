@@ -16,10 +16,10 @@
 
 package com.epam.digital.data.platform.bpms.engine.config.parse;
 
-import java.util.List;
-import java.util.Objects;
-import java.util.stream.Collectors;
-
+import com.epam.digital.data.platform.bpms.engine.config.rabbitmq.ExternalTaskRabbitProperties;
+import com.epam.digital.data.platform.bpms.engine.rabbitmq.ExternalTaskRabbitPublisher;
+import com.epam.digital.data.platform.bpms.engine.rabbitmq.RabbitMqExternalTaskActivityBehavior;
+import lombok.extern.slf4j.Slf4j;
 import org.camunda.bpm.engine.ActivityTypes;
 import org.camunda.bpm.engine.impl.HistoryTimeToLiveParser;
 import org.camunda.bpm.engine.impl.bpmn.parser.BpmnParse;
@@ -29,8 +29,11 @@ import org.camunda.bpm.engine.impl.persistence.entity.ProcessDefinitionEntity;
 import org.camunda.bpm.engine.impl.pvm.process.ActivityImpl;
 import org.camunda.bpm.engine.impl.task.TaskDefinition;
 import org.camunda.bpm.engine.impl.util.xml.Element;
+import org.jspecify.annotations.Nullable;
 
-import lombok.extern.slf4j.Slf4j;
+import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * The class represents an implementation of {@link BpmnParse} that is used for overriding default
@@ -39,8 +42,21 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class TransientBpmnParse extends BpmnParse {
 
+  @Nullable
+  private final ExternalTaskRabbitPublisher publisher;
+  @Nullable
+  private final ExternalTaskRabbitProperties properties;
+
   public TransientBpmnParse(BpmnParser parser) {
+    this(parser, null, null);
+  }
+
+  public TransientBpmnParse(BpmnParser parser,
+                            @Nullable ExternalTaskRabbitPublisher publisher,
+                            @Nullable ExternalTaskRabbitProperties properties) {
     super(parser);
+    this.publisher = publisher;
+    this.properties = properties;
   }
 
   @Override
@@ -79,13 +95,26 @@ public class TransientBpmnParse extends BpmnParse {
     try {
       String processDefinitionKey = processDefinition.getKey();
       Integer historyTimeToLive = HistoryTimeToLiveParser.create()
-        .parse(processElement, processDefinitionKey, skipEnforceTtl);
+          .parse(processElement, processDefinitionKey, skipEnforceTtl);
       processDefinition.setHistoryTimeToLive(historyTimeToLive);
     } catch (Exception e) {
       // set default httl if not set in the bpmn file
-      log.debug("HTTL is not defined for process {}, fallback to default value: 180. Exception details: {}",
-        processDefinition.getKey(), e);
+      log.warn("HTTL is not defined for process {}, fallback to default value: 180. Exception details: {}",
+          processDefinition.getKey(), e);
       processDefinition.setHistoryTimeToLive(180);
+    }
+  }
+
+  @Override
+  protected void parseExternalServiceTask(ActivityImpl activity,
+                                          Element serviceTaskElement,
+                                          Element camundaPropertiesElement) {
+    super.parseExternalServiceTask(activity, serviceTaskElement, camundaPropertiesElement);
+    if (Objects.nonNull(publisher) && Objects.nonNull(properties)) {
+      var topicNameProvider = parseTopic(serviceTaskElement, PROPERTYNAME_EXTERNAL_TASK_TOPIC);
+      var priorityProvider = parsePriority(serviceTaskElement, PROPERTYNAME_TASK_PRIORITY);
+      activity.setActivityBehavior(new RabbitMqExternalTaskActivityBehavior(topicNameProvider, priorityProvider,
+          publisher, properties));
     }
   }
 }

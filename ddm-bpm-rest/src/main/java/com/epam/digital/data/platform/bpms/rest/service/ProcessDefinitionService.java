@@ -22,10 +22,15 @@ import com.epam.digital.data.platform.bpms.rest.service.repository.ProcessDefini
 import jakarta.ws.rs.core.Response.Status;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.camunda.bpm.engine.AuthorizationService;
+import org.camunda.bpm.engine.IdentityService;
+import org.camunda.bpm.engine.authorization.Permissions;
+import org.camunda.bpm.engine.authorization.Resources;
 import org.camunda.bpm.engine.rest.dto.repository.ProcessDefinitionDto;
 import org.camunda.bpm.engine.rest.dto.repository.ProcessDefinitionQueryDto;
 import org.camunda.bpm.engine.rest.exception.RestException;
@@ -42,8 +47,9 @@ public class ProcessDefinitionService {
 
   private final ProcessDefinitionRepositoryService processDefinitionRepositoryService;
   private final BatchFormService batchFormService;
-
   private final ProcessDefinitionMapper processDefinitionMapper;
+  private final IdentityService identityService;
+  private final AuthorizationService authorizationService;
 
   /**
    * Get extended process definition by key
@@ -96,18 +102,54 @@ public class ProcessDefinitionService {
   private ProcessDefinitionDto getProcessDefinitionByKey(String processDefinitionKey) {
     log.debug("Selecting camunda process definition by key {}", processDefinitionKey);
 
-    var result = processDefinitionRepositoryService.getProcessDefinitionDtoByKey(
-        processDefinitionKey);
+    var resultWithoutAuthCheck = getProcessDefinitionByKeyWithoutAuth(processDefinitionKey);
 
-    if (result.isEmpty()) {
+    if (resultWithoutAuthCheck.isEmpty()) {
       String errorMessage = String.format(
           "No matching process definition with key: %s and no tenant-id", processDefinitionKey);
       throw new RestException(Status.NOT_FOUND, errorMessage);
     }
 
+    checkReadPermission(processDefinitionKey);
+
     log.debug("Selected process definition by key {}. Id - {}", processDefinitionKey,
-        result.get().getId());
-    return result.get();
+        resultWithoutAuthCheck.get().getId());
+    return resultWithoutAuthCheck.get();
+  }
+
+  private Optional<ProcessDefinitionDto> getProcessDefinitionByKeyWithoutAuth(String processDefinitionKey) {
+    var currentAuth = identityService.getCurrentAuthentication();
+    identityService.clearAuthentication();
+    try {
+      return processDefinitionRepositoryService
+          .getProcessDefinitionDtoByKey(processDefinitionKey);
+    } finally {
+      identityService.setAuthentication(currentAuth);
+    }
+  }
+
+  private void checkReadPermission(String processDefinitionKey) {
+    var currentAuth = identityService.getCurrentAuthentication();
+
+    if (currentAuth == null) {
+      log.info("No authentication context found, skipping authorization check");
+      return;
+    }
+
+    var isAuthorized = authorizationService.isUserAuthorized(
+        currentAuth.getUserId(),
+        currentAuth.getGroupIds(),
+        Permissions.READ,
+        Resources.PROCESS_DEFINITION,
+        processDefinitionKey);
+
+    if (!isAuthorized) {
+      log.warn("Access denied: user '{}' has no READ permission on process definition '{}'",
+          currentAuth.getUserId(), processDefinitionKey);
+      throw new RestException(Status.FORBIDDEN,
+          String.format("The user is not authorized to access process definition with key: %s",
+              processDefinitionKey));
+    }
   }
 
   private String getFormKey(String processDefinitionId) {

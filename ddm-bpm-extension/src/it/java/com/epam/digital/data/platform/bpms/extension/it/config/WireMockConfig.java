@@ -44,7 +44,7 @@ public class WireMockConfig {
 
   @Bean(destroyMethod = "stop")
   @Qualifier("digitalSignatureMockServer")
-  public WireMockServer digitalSignatureMockServer(@Value("${dso.url}") String urlStr)
+  public WireMockServer digitalSignatureMockServer(@Value("${digital-signature-service.url}") String urlStr)
       throws MalformedURLException {
     return WireMockUtil.createAndStartMockServerForUrl(urlStr);
   }

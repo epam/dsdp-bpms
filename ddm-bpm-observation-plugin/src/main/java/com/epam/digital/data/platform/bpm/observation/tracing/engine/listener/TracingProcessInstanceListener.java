@@ -21,7 +21,6 @@ import java.security.SecureRandom;
 import java.util.Objects;
 import org.camunda.bpm.engine.delegate.DelegateExecution;
 import org.camunda.bpm.engine.impl.persistence.entity.ExecutionEntity;
-import org.springframework.lang.NonNull;
 import com.epam.digital.data.platform.bpm.observation.tracing.Constants;
 import com.epam.digital.data.platform.bpm.observation.tracing.DdmSpanData;
 import com.epam.digital.data.platform.bpm.observation.tracing.dataaccessor.TracingVariablesAccessor;
@@ -31,6 +30,7 @@ import io.opentelemetry.api.common.Attributes;
 import io.opentelemetry.sdk.resources.Resource;
 import io.opentelemetry.sdk.trace.IdGenerator;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NonNull;
 
 /**
  * Base class for handling process-instances tracing.

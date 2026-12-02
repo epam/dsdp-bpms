@@ -19,10 +19,12 @@ package com.epam.digital.data.platform.bpms.extension.it.config;
 import com.epam.digital.data.platform.bpms.api.dto.enums.PlatformHttpHeader;
 import java.util.Map;
 import lombok.AllArgsConstructor;
+import lombok.Getter;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.messaging.Message;
 import org.springframework.stereotype.Component;
 
+@Getter
 @AllArgsConstructor
 @Component
 public class DataLoadListener {
@@ -38,7 +40,4 @@ public class DataLoadListener {
         .get(PlatformHttpHeader.X_SOURCE_BUSINESS_PROCESS_INSTANCE_ID.getName()), input);
   }
 
-  public Map<String, Message<String>> getStorage() {
-    return storage;
-  }
 }

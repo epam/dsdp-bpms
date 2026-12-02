@@ -4,10 +4,40 @@ spring:
     url: jdbc:h2:mem:db;DB_CLOSE_DELAY=-1
     username: bpms
     password: password
+  main:
+    allow-bean-definition-overriding: true
 
 data-platform:
   kafka:
-    enabled: false
+    bootstrap: ${spring.embedded.kafka.brokers}
+    consumer:
+      enabled: true
+      group-id: process-history-api
+      key-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      trusted-packages:
+        - com.epam.digital.data.platform.bphistory.model
+      custom-config:
+        "[spring.deserializer.key.delegate.class]": org.apache.kafka.common.serialization.StringDeserializer
+        "[spring.deserializer.value.delegate.class]": org.springframework.kafka.support.serializer.JsonDeserializer
+        "[isolation.level]": read_committed
+        "[enable.auto.commit]": false
+    producer:
+      enabled: true
+      custom-config:
+        "[transactional.id]": tx-${random.uuid}
+        "[enable.idempotence]": true
+    topic-properties:
+      creation:
+        enabled: false
+        num-partitions: 2
+        replication-factor: 1
+    topics:
+      lowcode-file-storage-cleanup-topic: lowcode-file-storage-cleanup-topic
+    error-handler:
+      initial-interval: 1500
+      max-elapsed-time: 6000
+      multiplier: 2
 
 storage:
   message-payload:
@@ -27,3 +57,15 @@ keycloak:
     realm: test-realm
     client-id: system-user-client-id
     client-secret: system-user-client-secret
+bpms:
+  scheduled:
+    clean-process:
+      cron: "-"
+      timezone: UTC
+
+CSRF_SECRET: test-csrf-secret-for-integration-tests
+
+cleanup:
+  bp-end-listeners:
+    form-data-cleaner:
+      delay-seconds: 1

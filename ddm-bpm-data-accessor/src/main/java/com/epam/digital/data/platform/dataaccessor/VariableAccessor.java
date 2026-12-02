@@ -16,8 +16,8 @@
 
 package com.epam.digital.data.platform.dataaccessor;
 
-import org.springframework.lang.NonNull;
-import org.springframework.lang.Nullable;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Class that is used for base accessing variables from variable storage

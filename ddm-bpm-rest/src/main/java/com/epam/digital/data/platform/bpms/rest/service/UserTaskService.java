@@ -96,7 +96,7 @@ public class UserTaskService {
     var processInstances = getProcessInstances(taskDtos);
     var tasksByActiveProcesses = taskDtos.stream()
         .filter(task -> Objects.nonNull(processInstances.get(task.getProcessInstanceId())))
-        .collect(Collectors.toList());
+        .toList();
 
     var processDefinitionNames = getProcessDefinitionNames(tasksByActiveProcesses,
         processInstances);
@@ -250,6 +250,7 @@ public class UserTaskService {
       return taskRuntimeService.completeTask(id, dto);
     } catch (RestException e) {
       String errorMessage = String.format("Cannot complete task %s: %s", id, e.getMessage());
+      log.error(errorMessage, e);
       throw new InvalidRequestException(e.getStatus(), e, errorMessage);
     } catch (ProcessEngineException e) {
       String errorMessage = String.format("Cannot complete task %s: %s", id, e.getMessage());

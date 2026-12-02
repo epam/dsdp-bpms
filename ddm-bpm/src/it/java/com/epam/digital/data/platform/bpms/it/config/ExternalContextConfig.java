@@ -1,12 +1,14 @@
 package com.epam.digital.data.platform.bpms.it.config;
 
-import com.epam.digital.data.platform.storage.form.model.ApplicationContextType;
-import com.epam.digital.data.platform.storage.form.repository.ApplicationContextRepository;
-import com.epam.digital.data.platform.storage.form.service.ApplicationContextService;
+import com.epam.digital.data.platform.storage.context.model.ApplicationContextType;
+import com.epam.digital.data.platform.storage.context.repository.ApplicationContextRepository;
+import com.epam.digital.data.platform.storage.context.service.ApplicationContextService;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+
+import org.jspecify.annotations.NonNull;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
@@ -25,16 +27,16 @@ public class ExternalContextConfig {
     return new ApplicationContextService(repositories);
   }
 
-  public class MockserviceExternalContext implements ApplicationContextRepository{
-    private Map<String,Object> storage = new HashMap<>();
+  public static class MockserviceExternalContext implements ApplicationContextRepository{
+    private final Map<String,Object> storage = new HashMap<>();
 
     @Override
-    public <T> void put(String contextId, String entryName, T value) {
+    public <T> void put(@NonNull String contextId, @NonNull String entryName, T value) {
       storage.put(contextId+entryName, value);
     }
 
     @Override
-    public <T> Optional<T> get(String contextId, String entryName) {
+    public <T> Optional<T> get(@NonNull String contextId, @NonNull String entryName) {
       if(!storage.containsKey(contextId+entryName)){
         return Optional.empty();
       }
@@ -42,24 +44,24 @@ public class ExternalContextConfig {
     }
 
     @Override
-    public Map<String, Object> getAll(String contextId) {
+    public Map<String, Object> getAll(@NonNull String contextId) {
       return storage;
     }
 
     @Override
-    public boolean delete(String contextId, String entryName) {
+    public boolean delete(@NonNull String contextId, @NonNull String entryName) {
       storage.remove(contextId+entryName);
       return true;
     }
 
     @Override
-    public boolean deleteAll(String contextId) {
+    public boolean deleteAll(@NonNull String contextId) {
       storage.keySet().removeIf(key -> key.contains(contextId));
       return true;
     }
 
     @Override
-    public boolean exists(String contextId, String entryName) {
+    public boolean exists(@NonNull String contextId, @NonNull String entryName) {
       return storage.containsKey(contextId+entryName);
     }
   }

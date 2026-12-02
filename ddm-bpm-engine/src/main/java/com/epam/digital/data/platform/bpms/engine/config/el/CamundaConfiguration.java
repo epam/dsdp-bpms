@@ -1,5 +1,5 @@
 /*
- * Copyright 2021 EPAM Systems.
+ * Copyright 2026 EPAM Systems.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,8 +16,10 @@
 
 package com.epam.digital.data.platform.bpms.engine.config.el;
 
+import com.epam.digital.data.platform.bpms.engine.service.RetryAwareExternalTaskService;
 import com.epam.digital.data.platform.bpms.engine.service.SynchronizedTaskServiceImpl;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.camunda.bpm.engine.impl.cfg.CompositeProcessEnginePlugin;
 import org.camunda.bpm.engine.impl.cfg.ProcessEngineConfigurationImpl;
@@ -40,6 +42,9 @@ public class CamundaConfiguration {
   private final LowcodeSpringProcessEngineConfiguration configuration;
   private final SynchronizedTaskServiceImpl synchronizedTaskService;
 
+  /** Optional: only present when {@code bpm.rabbitmq.enabled=true}. */
+  private final Optional<RetryAwareExternalTaskService> retryAwareExternalTaskService;
+
   @Bean
   public ProcessEngineConfigurationImpl processEngineConfigurationImpl(
       List<ProcessEnginePlugin> processEnginePlugins) {
@@ -51,6 +56,7 @@ public class CamundaConfiguration {
         configuration.getBeans());
     configuration.setExpressionManager(expressionManager);
     configuration.setTaskService(synchronizedTaskService);
+    retryAwareExternalTaskService.ifPresent(configuration::setExternalTaskService);
     return configuration;
   }
 }

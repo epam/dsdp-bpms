@@ -17,20 +17,25 @@
 package com.epam.digital.data.platform.bpms.api.dto;
 
 import java.util.Map;
+
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.ToString;
 
 @Getter
 @Builder
 @ToString
 @EqualsAndHashCode
+@NoArgsConstructor
+@AllArgsConstructor
 public class DdmCompletedTaskDto {
 
-  private final String id;
-  private final String processInstanceId;
-  private final String rootProcessInstanceId;
-  private final boolean rootProcessInstanceEnded;
-  private final Map<String, DdmVariableValueDto> variables;
+  private String id;
+  private String processInstanceId;
+  private String rootProcessInstanceId;
+  private boolean rootProcessInstanceEnded;
+  private Map<String, DdmVariableValueDto> variables;
 }

@@ -24,11 +24,14 @@ import org.camunda.bpm.engine.impl.persistence.entity.ExecutionEntity;
 
 import java.util.List;
 
-public class UserDataValidationUtils {
+public final class UserDataValidationUtils {
 
   public static final String VALIDATION_ERROR_MSG_PATTERN =
       "Business validation failure occurred during process execution: "
           + "process definition key %s, process instance id %s, activity id %s";
+
+  private UserDataValidationUtils() {
+  }
 
   public static ValidationErrorDto createUserDataValidationErrorDto(
       List<ErrorDetailDto> validationErrorDtos, DelegateExecution execution) {

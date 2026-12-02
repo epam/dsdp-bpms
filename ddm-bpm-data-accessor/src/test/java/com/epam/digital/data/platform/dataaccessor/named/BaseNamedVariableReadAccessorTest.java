@@ -38,7 +38,7 @@ class BaseNamedVariableReadAccessorTest {
   private BaseNamedVariableReadAccessor<String> fixedVariableReadAccessor;
 
   @BeforeEach
-  public void setUp() {
+  void setUp() {
     fixedVariableReadAccessor = new BaseNamedVariableReadAccessor<>(VARIABLE_NAME,
         variableAccessor);
   }

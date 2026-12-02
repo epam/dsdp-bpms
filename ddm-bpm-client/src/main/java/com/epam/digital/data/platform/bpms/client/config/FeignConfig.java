@@ -20,12 +20,10 @@ import com.epam.digital.data.platform.bpms.client.BaseFeignClient;
 import com.epam.digital.data.platform.bpms.client.decoder.BpmsResponseDecoder;
 import feign.codec.Decoder;
 import feign.optionals.OptionalDecoder;
-import org.springframework.beans.factory.ObjectFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.http.HttpMessageConverters;
 import org.springframework.cloud.openfeign.EnableFeignClients;
-import org.springframework.cloud.openfeign.support.HttpMessageConverterCustomizer;
+import org.springframework.cloud.openfeign.support.FeignHttpMessageConverters;
 import org.springframework.cloud.openfeign.support.ResponseEntityDecoder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
@@ -42,8 +40,7 @@ public class FeignConfig {
 
   @Bean
   public Decoder feignDecoder(
-      ObjectFactory<HttpMessageConverters> messageConverters,
-      ObjectProvider<HttpMessageConverterCustomizer> customizers) {
-    return new OptionalDecoder(new ResponseEntityDecoder(new BpmsResponseDecoder(messageConverters, customizers)));
+      ObjectProvider<FeignHttpMessageConverters> messageConverters) {
+    return new OptionalDecoder(new ResponseEntityDecoder(new BpmsResponseDecoder(messageConverters)));
   }
 }

@@ -24,8 +24,8 @@ plugin and OpenTelemetry exporter in your service:
   </dependency>
   <!-- OR use this exporter for OTLP integration-->
   <dependency>
-    <groupId>io.opentelemetry</groupId>
-    <artifactId>opentelemetry-exporter-otlp</artifactId>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-opentelemetry</artifactId>
   </dependency>
   ...
 </dependencies>

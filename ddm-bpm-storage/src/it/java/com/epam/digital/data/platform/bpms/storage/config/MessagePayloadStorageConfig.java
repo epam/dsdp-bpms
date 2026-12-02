@@ -25,12 +25,14 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
+import org.springframework.context.annotation.Profile;
 
 @Configuration
+@Profile("test")
 @ConditionalOnProperty(prefix = "storage.message-payload", name = "type", havingValue = "external")
 public class MessagePayloadStorageConfig {
 
-  @Bean
+  @Bean("mockMessagePayloadStorageService")
   @Primary
   public MessagePayloadStorageService messagePayloadStorageService() {
     return new MockMessagePayloadStorageService();

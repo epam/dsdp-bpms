@@ -16,6 +16,7 @@
 
 package com.epam.digital.data.platform.bpms.storage.config;
 
+import com.epam.digital.data.platform.bpms.storage.listener.CompleteTaskListener;
 import com.epam.digital.data.platform.bpms.storage.listener.FileCleanerEndEventListener;
 import com.epam.digital.data.platform.bpms.storage.listener.FormDataCleanerEndEventListener;
 import com.epam.digital.data.platform.bpms.storage.listener.InitStepInfoListener;
@@ -43,6 +44,7 @@ import org.springframework.stereotype.Component;
 public class StorageBpmnParseListener extends AbstractBpmnParseListener {
 
   private final PutFormDataToStorageTaskListener putFormDataToStorageTaskListener;
+  private final CompleteTaskListener completeTaskListener;
   private final FileCleanerEndEventListener fileCleanerEndEventListener;
   private final FormDataCleanerEndEventListener formDataCleanerEndEventListener;
   private final MessagePayloadCleanerEndEventListener messagePayloadCleanerEndEventListener;
@@ -78,5 +80,9 @@ public class StorageBpmnParseListener extends AbstractBpmnParseListener {
     var userTaskActivityBehavior = ((UserTaskActivityBehavior) activity.getActivityBehavior());
     var taskDefinition = userTaskActivityBehavior.getTaskDefinition();
     taskDefinition.addTaskListener(TaskListener.EVENTNAME_CREATE, putFormDataToStorageTaskListener);
+    // considering that the task is completed when it's deleted or timed out
+    taskDefinition.addTaskListener(TaskListener.EVENTNAME_COMPLETE, completeTaskListener);
+    taskDefinition.addTaskListener(TaskListener.EVENTNAME_DELETE, completeTaskListener);
+    taskDefinition.addTaskListener(TaskListener.EVENTNAME_TIMEOUT, completeTaskListener);
   }
 }

@@ -29,7 +29,7 @@ import io.micrometer.core.instrument.binder.MeterBinder;
 import java.util.Arrays;
 import lombok.RequiredArgsConstructor;
 import org.camunda.bpm.engine.ProcessEngine;
-import org.springframework.lang.NonNull;
+import org.jspecify.annotations.NonNull;
 
 /**
  * Implementation of {@link MeterBinder} that registers Camunda metrics.

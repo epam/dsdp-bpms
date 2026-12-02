@@ -16,9 +16,7 @@
 
 package com.epam.digital.data.platform.bpm.it.bpmn;
 
-import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
-import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assertThat;
-
+import com.epam.digital.data.platform.bpm.it.BaseBpmnIT;
 import com.epam.digital.data.platform.bpm.it.builder.StubData;
 import com.epam.digital.data.platform.bpm.it.dto.AssertWaitingActivityDto;
 import com.epam.digital.data.platform.bpm.it.dto.CompleteActivityDto;
@@ -26,26 +24,29 @@ import com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil;
 import com.epam.digital.data.platform.bpm.it.util.TestUtils;
 import com.epam.digital.data.platform.dataaccessor.sysvar.ProcessCompletionResultVariable;
 import com.epam.digital.data.platform.dataaccessor.sysvar.StartFormCephKeyVariable;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import java.io.IOException;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.util.Map;
 import org.assertj.core.api.Assertions;
 import org.camunda.bpm.engine.test.Deployment;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 
-public class CitizenCreateAppExpanseIT extends BaseBpmnIT {
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.Map;
 
-  private final String PROCESS_DEFINITION_KEY = "citizen-create-app-expanse";
+import static com.epam.digital.data.platform.bpm.it.util.CamundaAssertionUtil.processInstance;
+import static org.camunda.bpm.engine.test.assertions.bpmn.BpmnAwareTests.assertThat;
+
+class CitizenCreateAppExpanseIT extends BaseBpmnIT {
+
+  private static final String PROCESS_DEFINITION_KEY = "citizen-create-app-expanse";
 
   private final String officerUserName = "officerusername";
   private final String headOfficerUserName = "headofficer";
   private String headOfficerToken;
   private String officerToken;
 
+  @Override
   @BeforeEach
   public void init() {
     super.init();
@@ -57,7 +58,7 @@ public class CitizenCreateAppExpanseIT extends BaseBpmnIT {
 
   @Test
   @Deployment(resources = "bpmn/citizen-create-app-expanse.bpmn")
-  public void happyPath() throws JsonProcessingException {
+  void happyPath() {
     var labId = "bb652d3f-a36f-465a-b7ba-232a5a1680c5";
     var createdDate = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
 
@@ -132,15 +133,6 @@ public class CitizenCreateAppExpanseIT extends BaseBpmnIT {
         .requestBody("{\"constantCode\":\"EXPANSE\"}")
         .response(
             "/json/citizen-create-expanse/data-factory/applicationTypeResponse.json")
-        .build());
-    var sinResponseBody = addFiledToSignatureFormData(
-        "/json/citizen-create-expanse/dso/primaryIncludeSystemSignatureRequest.json", "createdDate",
-        createdDate);
-    stubDigitalSignatureRequest(StubData.builder()
-        .httpMethod(HttpMethod.POST)
-        .headers(Map.of("X-Access-Token", headOfficerToken))
-        .requestBody(sinResponseBody)
-        .response("{\"signature\": \"test\"}")
         .build());
     var responseBody = addFiledToJson(
         "/json/citizen-create-expanse/data-factory/createApplicationIncludeRequest.json",
@@ -338,7 +330,7 @@ public class CitizenCreateAppExpanseIT extends BaseBpmnIT {
   }
 
   @Test
-  public void woConsiderFlowWithHeadOfficerAgreeFlagTrue() throws JsonProcessingException {
+  void woConsiderFlowWithHeadOfficerAgreeFlagTrue() {
     var labId = "bb652d3f-a36f-465a-b7ba-232a5a1680c5";
     var createdDate = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
 
@@ -414,15 +406,6 @@ public class CitizenCreateAppExpanseIT extends BaseBpmnIT {
         .response(
             "/json/citizen-create-expanse/data-factory/applicationTypeResponse.json")
         .build());
-    var sinResponseBody = addFiledToSignatureFormData(
-        "/json/citizen-create-expanse/dso/primaryDenySystemSignatureRequest.json", "createdDate",
-        createdDate);
-    stubDigitalSignatureRequest(StubData.builder()
-        .httpMethod(HttpMethod.POST)
-        .headers(Map.of("X-Access-Token", headOfficerToken))
-        .requestBody(sinResponseBody)
-        .response("{\"signature\": \"test\"}")
-        .build());
     var responseBody = addFiledToJson(
         "/json/citizen-create-expanse/data-factory/createApplicationDenyRequest.json",
         "createdDate", createdDate);
@@ -439,7 +422,7 @@ public class CitizenCreateAppExpanseIT extends BaseBpmnIT {
     var processInstanceId = startProcessInstanceWithStartFormAndGetId(PROCESS_DEFINITION_KEY,
         testUserToken, startFormData);
     var processInstance = runtimeService.createProcessInstanceQuery()
-        .processInstanceId(processInstanceId).list().get(0);
+        .processInstanceId(processInstanceId).list().getFirst();
 
     CamundaAssertionUtil.assertWaitingActivity(AssertWaitingActivityDto.builder()
         .processDefinitionKey(PROCESS_DEFINITION_KEY)
@@ -657,7 +640,7 @@ public class CitizenCreateAppExpanseIT extends BaseBpmnIT {
   }
 
   @Test
-  public void testAppAlreadyCreated() throws JsonProcessingException {
+  void testAppAlreadyCreated() {
     var labId = "bb652d3f-a36f-465a-b7ba-232a5a1680c5";
 
     stubDataFactoryRequest(StubData.builder()
@@ -697,14 +680,14 @@ public class CitizenCreateAppExpanseIT extends BaseBpmnIT {
 
     var errors = errorMap.get("details").get("errors");
     Assertions.assertThat(errors).hasSize(1);
-    Assertions.assertThat(errors.get(0)).contains(Map.entry("field", "laboratory"),
+    Assertions.assertThat(errors.getFirst()).contains(Map.entry("field", "laboratory"),
         Map.entry("message",
             "Відсутня заява на первинне внесення або створена заява на видалення з Реєстру"),
         Map.entry("value", labId));
   }
 
   @Test
-  public void testValidationError() throws IOException {
+  void testValidationError() {
     var labId = "bb652d3f-a36f-465a-b7ba-232a5a1680c5";
 
     stubDataFactoryRequest(StubData.builder()
@@ -759,13 +742,13 @@ public class CitizenCreateAppExpanseIT extends BaseBpmnIT {
 
     var errors = resultMap.get("details").get("errors");
     Assertions.assertThat(errors).hasSize(1);
-    Assertions.assertThat(errors.get(0)).contains(Map.entry("field", "laboratory"),
+    Assertions.assertThat(errors.getFirst()).contains(Map.entry("field", "laboratory"),
         Map.entry("message", "Додайте кадровий склад до лабораторії"),
         Map.entry("value", labId));
   }
 
   @Test
-  public void testWrongSubjectStatus() throws JsonProcessingException {
+  void testWrongSubjectStatus() {
     var labId = "bb652d3f-a36f-465a-b7ba-232a5a1680c5";
 
     stubDataFactoryRequest(StubData.builder()
@@ -784,7 +767,7 @@ public class CitizenCreateAppExpanseIT extends BaseBpmnIT {
 
     var errors = result.get("details").get("errors");
     Assertions.assertThat(errors).hasSize(1);
-    Assertions.assertThat(errors.get(0)).contains(Map.entry("field", "laboratory"),
+    Assertions.assertThat(errors.getFirst()).contains(Map.entry("field", "laboratory"),
         Map.entry("message", "Статус в ЄДР 'Скаcовано' або 'Припинено'"),
         Map.entry("value", labId));
   }
